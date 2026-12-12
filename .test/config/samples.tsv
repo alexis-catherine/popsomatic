@@ -1,0 +1,11 @@
+sample	animal	line	mode	tissue	sex	diet	population	germline_vcf
+B6_1	B6m1	B6	inbred	liver	M	control		
+B6_2	B6m2	B6	inbred	liver	M	HFHS		
+B6_3	B6m3	B6	inbred	liver	M	control		
+CAST_1	CASTm1	CAST	inbred	liver	M	control		
+CAST_2	CASTm2	CAST	inbred	liver	M	HFHS		
+CAST_3	CASTm3	CAST	inbred	liver	M	control		
+DO1_liver	DO1	DO	do	liver	F	chow	DO_test	
+DO1_kidney	DO1	DO	do	kidney	F	chow	DO_test	
+DO2_liver	DO2	DO	do	liver	F	chow	DO_test	
+DO2_kidney	DO2	DO	do	kidney	F	chow	DO_test	

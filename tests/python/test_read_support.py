@@ -1,0 +1,59 @@
+"""Unit tests for workflow/scripts/read_support.py (run: python -m pytest tests/python)."""
+import sys
+from pathlib import Path
+
+import pysam
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "workflow" / "scripts"))
+import read_support  # noqa: E402
+
+REF = "ACGT" * 50  # 200 bp
+
+
+def make_bam(tmp_path, reads):
+    path = str(tmp_path / "t.bam")
+    header = {"HD": {"VN": "1.6", "SO": "coordinate"}, "SQ": [{"SN": "1", "LN": len(REF)}]}
+    with pysam.AlignmentFile(path, "wb", header=header) as out:
+        for name, start, seq, cigar, flag, mapq in sorted(reads, key=lambda r: r[1]):
+            a = pysam.AlignedSegment()
+            a.query_name, a.reference_id, a.reference_start = name, 0, start
+            a.query_sequence, a.cigarstring, a.flag, a.mapping_quality = seq, cigar, flag, mapq
+            a.query_qualities = pysam.qualitystring_to_array("I" * len(seq))
+            out.write(a)
+    pysam.index(path)
+    return pysam.AlignmentFile(path)
+
+
+def with_alt(start, length, pos0, alt):
+    s = list(REF[start:start + length])
+    s[pos0 - start] = alt
+    return "".join(s)
+
+
+def test_masking_dedup_and_filters(tmp_path):
+    pos = 100  # 1-based; pos0 = 99, REF[99] = 'T'
+    alt = "A"
+    reads = [
+        ("mid_f", 70, with_alt(70, 60, 99, alt), "60M", 0, 60),     # alt, 29 bp from ends
+        ("mid_r", 80, with_alt(80, 50, 99, alt), "50M", 16, 60),    # alt, reverse
+        ("end", 95, with_alt(95, 30, 99, alt), "30M", 0, 60),       # alt 4 bp from start: masked
+        ("dup", 70, with_alt(70, 60, 99, alt), "60M", 1024, 60),    # duplicate: skipped
+        ("lowmq", 70, with_alt(70, 60, 99, alt), "60M", 0, 3),      # low MAPQ: skipped
+        ("ref1", 60, REF[60:140], "80M", 0, 60),                    # reference read
+        ("ref1", 90, REF[90:150], "60M", 16, 60),                   # its mate: counted once
+        ("edge", 50, REF[50:100], "50M", 0, 60),                    # ref base at block end: masked
+    ]
+    bam = make_bam(tmp_path, reads)
+    c = read_support.count_site(bam, "1", pos, "T", alt, mapq=60, bq=20, end_mask=6)
+    assert c["alt_f"] == 1 and c["alt_r"] == 1
+    assert c["alt_masked_out"] == 1
+    assert c["ref_f"] == 1 and c["ref_r"] == 0  # mate de-duplicated
+    assert c["alt_median_dist"] == 24  # distances 29 and 19
+
+
+def test_junction_block_is_masked(tmp_path):
+    # read spliced right after pos: block ends 2 bp after the site
+    seq = with_alt(80, 22, 99, "A") + REF[150:170]
+    bam = make_bam(tmp_path, [("spl", 80, seq, "22M28N20M", 0, 60)])
+    c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
+    assert c["alt_masked_out"] == 1 and c["alt_f"] == 0

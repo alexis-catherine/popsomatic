@@ -1,0 +1,20 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: One row per sequencing unit (run or lane) of a sample.
+type: object
+properties:
+  sample:
+    type: string
+  unit:
+    type: string
+    pattern: '^[A-Za-z0-9_.-]+$'
+  layout:
+    type: string
+    enum: [PE, SE]
+  srr:
+    type: string
+    description: SRA run accession. If set, FASTQs are downloaded and fq1/fq2 are ignored.
+  fq1:
+    type: string
+  fq2:
+    type: string
+required: [sample, unit, layout]

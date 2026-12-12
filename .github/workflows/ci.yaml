@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "snakemake>=8,<10" pandas
+      - name: Dry run on the toy dataset
+        working-directory: .test
+        run: snakemake -s ../workflow/Snakefile -n --quiet rules
+
+  unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pysam pytest
+      - run: sudo apt-get update && sudo apt-get install -y r-base-core r-cran-data.table
+      - name: R tests
+        run: Rscript tests/r/test_popsomatic.R
+      - name: Python tests
+        run: python -m pytest -q tests/python
+
+  smoke-run:
+    # Runs the whole DAG on the toy data with real STAR, samtools, bcftools,
+    # bedtools and minimap2. GATK is replaced by tests/shims/gatk, so Mutect2
+    # returns no calls here; the beta-binomial caller must find the three
+    # planted SNVs per cohort.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "snakemake>=8,<10" pandas pysam
+      - run: >
+          sudo apt-get update && sudo apt-get install -y rna-star samtools bcftools
+          bedtools minimap2 tabix r-base-core r-cran-data.table
+      - name: Run workflow
+        working-directory: .test
+        run: PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake -s ../workflow/Snakefile -c 2
+      - name: Check planted SNVs are called
+        working-directory: .test
+        run: |
+          for c in results/calls/B6toy/inbred-B6 results/calls/CASTtoy/inbred-CAST; do
+            n=$(awk -F'\t' 'NR>1' $c.pass.tsv | wc -l)
+            echo "$c: $n PASS calls"; test "$n" -eq 3
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-logs
+          path: .test/logs

@@ -1,0 +1,32 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: One row per tissue sample (one library).
+type: object
+properties:
+  sample:
+    type: string
+    pattern: '^[A-Za-z0-9_.-]+$'
+    description: Unique sample (library) ID, e.g. a GSM accession.
+  animal:
+    type: string
+    pattern: '^[A-Za-z0-9_.-]+$'
+    description: ID shared by all tissues of one mouse.
+  line:
+    type: string
+    pattern: '^[A-Za-z0-9_.-]+$'
+    description: Strain or line (B6, CAST, NZO, BXD32, CC001, DO for outbred).
+  mode:
+    type: string
+    enum: [inbred, bxd, cc, do]
+  tissue:
+    type: string
+  sex:
+    type: string
+  diet:
+    type: string
+  population:
+    type: string
+    description: Cohort label for population-scope modes (bxd, cc, do). Defaults to the mode name.
+  germline_vcf:
+    type: string
+    description: Optional VCF of germline SNVs for this animal or line on the common reference; used for STAR WASP filtering and as a germline mask.
+required: [sample, animal, line, mode, tissue]

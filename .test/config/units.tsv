@@ -1,0 +1,11 @@
+sample	unit	layout	srr	fq1	fq2
+B6_1	L1	PE		data/B6_1_R1.fastq.gz	data/B6_1_R2.fastq.gz
+B6_2	L1	PE		data/B6_2_R1.fastq.gz	data/B6_2_R2.fastq.gz
+B6_3	L1	PE		data/B6_3_R1.fastq.gz	data/B6_3_R2.fastq.gz
+CAST_1	L1	PE		data/CAST_1_R1.fastq.gz	data/CAST_1_R2.fastq.gz
+CAST_2	L1	PE		data/CAST_2_R1.fastq.gz	data/CAST_2_R2.fastq.gz
+CAST_3	L1	PE		data/CAST_3_R1.fastq.gz	data/CAST_3_R2.fastq.gz
+DO1_liver	L1	PE		data/DO1_liver_R1.fastq.gz	data/DO1_liver_R2.fastq.gz
+DO1_kidney	L1	PE		data/DO1_kidney_R1.fastq.gz	data/DO1_kidney_R2.fastq.gz
+DO2_liver	L1	PE		data/DO2_liver_R1.fastq.gz	data/DO2_liver_R2.fastq.gz
+DO2_kidney	L1	PE		data/DO2_kidney_R1.fastq.gz	data/DO2_kidney_R2.fastq.gz

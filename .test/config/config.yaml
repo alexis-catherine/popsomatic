@@ -1,0 +1,108 @@
+# Test config: toy genomes in .test/data. Regenerate data with
+#   python tests/make_test_data.py
+# Exercises inbred (own + common reference, concordance, IBD) and DO modes.
+samples: config/samples.tsv
+units: config/units.tsv
+references:
+  B6toy:
+    fasta: data/B6.fa
+    annotation:
+      method: ensembl
+      gtf: data/B6.gtf
+  CASTtoy:
+    fasta: data/CAST.fa
+    annotation:
+      method: ensembl
+      gtf: data/CAST.gtf
+line_reference:
+  B6: B6toy
+  CAST: CASTtoy
+common_reference:
+  name: B6toy
+  enabled: true
+ibd_b6:
+  enabled: true
+  method: assembly_divergence
+  reference: B6toy
+  window: 1000
+  max_divergence: 0.0005
+  min_aligned_frac: 0.8
+  bed: {}
+contigs_regex: ^([0-9]+|X|Y)$
+scatter_count: 2
+modes:
+  inbred:
+    reference: own
+    cohort: line
+    pon_min_animals: 2
+    expect_het: false
+    matched_normals: false
+    min_tissues: 1
+    max_vaf: 0.35
+  bxd:
+    reference: common
+    cohort: population
+    pon_min_animals: 2
+    expect_het: false
+    matched_normals: false
+    min_tissues: 1
+    max_vaf: 0.35
+  cc:
+    reference: common
+    cohort: population
+    pon_min_animals: 2
+    expect_het: false
+    matched_normals: false
+    min_tissues: 1
+    max_vaf: 0.35
+  do:
+    reference: common
+    cohort: population
+    pon_min_animals: 2
+    expect_het: true
+    matched_normals: true
+    min_tissues: 2
+    max_vaf: 0.35
+star:
+  sjdb_overhang: 99
+  genome_sa_index_nbases: 5
+  extra: --twopassMode Basic --alignSJoverhangMin 8 --alignSJDBoverhangMin 1 --outFilterMismatchNmax
+    10 --outFilterMismatchNoverReadLmax 0.06 --outFilterMultimapNmax 10 --outFilterType
+    BySJout --outSAMstrandField intronMotif --outSAMmapqUnique 60
+reads:
+  min_mapq: 60
+  min_baseq: 20
+  end_mask: 6
+callable:
+  min_depth: 10
+candidates:
+  min_alt_reads: 2
+pon:
+  min_alt_reads: 2
+  min_vaf: 0.0
+cross_tissue:
+  min_alt_reads: 2
+mutect2:
+  extra: --dont-use-soft-clipped-bases --min-base-quality-score 20
+  germline_resource: {}
+shearwater:
+  rho: 0.0001
+  pseudocount: 0.5
+  fdr: 0.05
+  min_alt_reads: 3
+filters:
+  min_alt_reads: 3
+  min_alt_per_strand: 1
+  apobec_flag_only: true
+editing:
+  ag_policy: strand_aware
+  sine_bed: {}
+  source: ''
+  format: rediportal_mm10
+  chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
+  anchor: B6toy
+  strip_chr: true
+exclude_bed: {}
+liftover:
+  flank: 50
+  min_mapq: 30

@@ -1,0 +1,9 @@
+.snakemake/
+results/
+logs/
+.test/results/
+.test/logs/
+.test/.snakemake/
+__pycache__/
+*.pyc
+.Rhistory
