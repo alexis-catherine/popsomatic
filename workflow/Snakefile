@@ -1,0 +1,36 @@
+# popsomatic: somatic SNVs from bulk RNA-seq in inbred, BXD, CC and DO mice.
+from snakemake.utils import min_version
+
+min_version("8.0")
+
+
+configfile: "config/config.yaml"
+
+
+include: "rules/common.smk"
+
+
+wildcard_constraints:
+    ref="|".join(re.escape(r) for r in config["references"]),
+    sample="|".join(re.escape(s) for s in samples.index),
+    unit=SAFE,
+    cohort="|".join(re.escape(c) for c in sorted(set(samples["cohort"]))),
+    chunk=r"\d{4}",
+
+
+include: "rules/reference.smk"
+include: "rules/fetch.smk"
+include: "rules/align.smk"
+include: "rules/callable.smk"
+include: "rules/candidates.smk"
+include: "rules/pon.smk"
+include: "rules/mutect2.smk"
+include: "rules/shearwater.smk"
+include: "rules/filters.smk"
+include: "rules/concordance.smk"
+include: "rules/manifest.smk"
+
+
+rule all:
+    input:
+        final_targets(),

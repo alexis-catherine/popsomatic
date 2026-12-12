@@ -1,0 +1,206 @@
+# popsomatic configuration.
+# Paths are relative to the working directory Snakemake is run from.
+
+samples: config/samples.tsv
+units: config/units.tsv
+
+# ---------------------------------------------------------------------------
+# References and annotation
+# ---------------------------------------------------------------------------
+# Each reference needs a FASTA and an annotation. Values can be URLs or local
+# paths, gzipped or not. Soft-masked FASTA (dna_sm) is used so that repeats can
+# be flagged; aligners and GATK treat lowercase bases as normal bases.
+#
+# Annotation is a swappable module (annotation.method):
+#   ensembl : download a GTF (gtf:). Ensembl 114+ ships gene builds for the
+#             Ferraj et al. 2023 assemblies (CAST_EiJ_v3, NZO_HlLtJ_v3),
+#             projected from GRCm39 (records carry projection_parent_transcript).
+#   liftoff : lift source_gtf (on reference source_ref, e.g. GENCODE M36 on
+#             GRCm39) onto this assembly with Liftoff.
+#   none    : no gene models. STAR still finds junctions de novo (two-pass);
+#             the territory becomes the whole of each primary contig, and
+#             strand-aware classes fall back to the reference strand.
+# Use the same method for all strains being compared.
+references:
+  GRCm39:
+    fasta: https://ftp.ensembl.org/pub/release-116/fasta/mus_musculus/dna/Mus_musculus.GRCm39.dna_sm.primary_assembly.fa.gz
+    annotation:
+      method: ensembl
+      gtf: https://ftp.ensembl.org/pub/release-116/gtf/mus_musculus/Mus_musculus.GRCm39.116.gtf.gz
+  CAST_EiJ_v3:
+    fasta: https://ftp.ensembl.org/pub/release-116/fasta/mus_musculus_casteij/dna/Mus_musculus_casteij.CAST_EiJ_v3.dna_sm.toplevel.fa.gz
+    annotation:
+      method: ensembl
+      gtf: https://ftp.ensembl.org/pub/release-116/gtf/mus_musculus_casteij/Mus_musculus_casteij.CAST_EiJ_v3.116.gtf.gz
+      # method: liftoff
+      # source_gtf: https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M36/gencode.vM36.primary_assembly.annotation.gtf.gz
+      # source_ref: GRCm39
+  NZO_HlLtJ_v3:
+    fasta: https://ftp.ensembl.org/pub/release-116/fasta/mus_musculus_nzohlltj/dna/Mus_musculus_nzohlltj.NZO_HlLtJ_v3.dna_sm.toplevel.fa.gz
+    annotation:
+      method: ensembl
+      gtf: https://ftp.ensembl.org/pub/release-116/gtf/mus_musculus_nzohlltj/Mus_musculus_nzohlltj.NZO_HlLtJ_v3.116.gtf.gz
+
+# Own-strain reference for each line in `inbred` mode (sample sheet `line`).
+line_reference:
+  B6: GRCm39
+  CAST: CAST_EiJ_v3
+  NZO: NZO_HlLtJ_v3
+
+# Optional second alignment of every sample to one common reference, with a
+# cross-reference concordance report. Off for the GxDiet pilot (decided Dec
+# 2026: strain references only). bxd/cc/do modes always use this reference as
+# their primary one, whether or not `enabled` is set.
+common_reference:
+  name: GRCm39
+  enabled: false
+
+# Regions identical by descent with B6: a sensitivity set reported next to the
+# main burden. Each own-strain assembly is aligned to `reference` (minimap2
+# asm5); windows that are >= min_aligned_frac aligned with divergence
+# <= max_divergence are IBD. Calls and callable bases in IBD windows that also
+# fall in exons of transcripts annotated in every strain are reported as the
+# "ibd" set. Set method: bed and give per-reference BEDs to use your own.
+ibd_b6:
+  enabled: true
+  method: assembly_divergence   # assembly_divergence | bed
+  reference: GRCm39
+  window: 50000
+  max_divergence: 0.0005
+  min_aligned_frac: 0.8
+  bed: {}
+
+# Contigs that are called on. Matches Ensembl naming; MT is excluded on purpose
+# (heteroplasmy needs its own model).
+contigs_regex: '^([0-9]+|X|Y)$'
+
+# Number of interval chunks used to scatter Mutect2 and the joint pileup.
+scatter_count: 24
+
+# ---------------------------------------------------------------------------
+# Population modes
+# ---------------------------------------------------------------------------
+# The sample sheet `mode` column picks one of these per sample. Each mode sets
+# which reference a sample uses, which samples form its cohort (the set used
+# for the panel of normals and the beta-binomial background), and the germline
+# expectations used by the filters. See README "Population modes".
+modes:
+  inbred:            # founder / classical inbred strains (B6, NZO, CAST, ...)
+    reference: own           # own: line_reference; common: common_reference
+    cohort: line             # line: one cohort per line; population: one per `population`
+    pon_min_animals: 2       # drop sites with alt reads in >= this many animals of the cohort
+    expect_het: false        # no germline heterozygosity expected
+    matched_normals: false   # pass other tissues of the same animal to Mutect2 as normals
+    min_tissues: 1
+    max_vaf: 0.35            # somatic = VAF <= 0.35 in every mode (decided Dec 2026)
+  bxd:               # BXD recombinant inbred: B6 / DBA/2J mosaic, few animals per line
+    reference: common
+    cohort: population       # DBA/2J alleles recur across lines sharing the D haplotype
+    pon_min_animals: 2
+    expect_het: false        # mostly fixed, but residual segregating regions exist
+    matched_normals: false
+    min_tissues: 1
+    max_vaf: 0.35            # guards against line-private germline when a line has 1 animal
+  cc:                # Collaborative Cross: 8-founder mosaic, ~2 animals per line
+    reference: common
+    cohort: population
+    pon_min_animals: 2
+    expect_het: false        # residual heterozygosity in some lines
+    matched_normals: false
+    min_tissues: 1
+    max_vaf: 0.35
+  do:                # Diversity Outbred: heterozygous almost everywhere
+    reference: common
+    cohort: population
+    pon_min_animals: 2       # removes common germline alleles and recurrent artifacts
+    expect_het: true
+    matched_normals: true    # other tissues of the same animal are the normal
+    min_tissues: 2           # required: without a second tissue germline hets cannot be removed
+    max_vaf: 0.35
+
+# ---------------------------------------------------------------------------
+# Alignment
+# ---------------------------------------------------------------------------
+star:
+  sjdb_overhang: 99          # read length - 1 (GxDiet liver is 100 bp PE; islets are 150 bp)
+  genome_sa_index_nbases: 14 # 14 for mouse; the test config lowers it
+  # Ported from threeBears _01_alignment_script.sh, plus two-pass mode,
+  # MAPQ 60 for unique reads (GATK drops MAPQ 255) and strand field.
+  extra: >-
+    --twopassMode Basic
+    --alignSJoverhangMin 8
+    --alignSJDBoverhangMin 1
+    --outFilterMismatchNmax 10
+    --outFilterMismatchNoverReadLmax 0.06
+    --outFilterMultimapNmax 10
+    --outFilterType BySJout
+    --outSAMstrandField intronMotif
+    --outSAMmapqUnique 60
+
+# ---------------------------------------------------------------------------
+# Read and base filters shared by callable bases, pileups and read support
+# ---------------------------------------------------------------------------
+reads:
+  min_mapq: 60           # STAR unique reads (set by --outSAMmapqUnique 60)
+  min_baseq: 20
+  end_mask: 6            # ignore bases within this many bp of a read end or splice junction
+
+callable:
+  min_depth: 10          # per-sample, per-base depth after read and base filters
+
+candidates:
+  min_alt_reads: 2       # per-sample screen for the beta-binomial caller and the PoN
+
+pon:
+  min_alt_reads: 2       # alt reads in an animal for it to count towards recurrence
+  min_vaf: 0.0
+
+cross_tissue:
+  min_alt_reads: 2       # alt reads in another tissue of the same animal that remove a site
+
+mutect2:
+  extra: "--dont-use-soft-clipped-bases --min-base-quality-score 20"
+  # Optional per-reference germline resource (VCF with INFO/AF), e.g. MGP strain
+  # SNPs for GRCm39. Leave empty to run without one.
+  germline_resource: {}
+
+shearwater:
+  rho: 1.0e-4            # beta-binomial overdispersion
+  pseudocount: 0.5
+  fdr: 0.05
+  min_alt_reads: 3
+
+# Somatic call criteria (decided Dec 2026): >= 3 alt reads, VAF <= 0.35
+# (modes: max_vaf), alt reads on both strands.
+filters:
+  min_alt_reads: 3            # after read-end/junction masking
+  min_alt_per_strand: 1       # read-orientation support on both strands
+  apobec_flag_only: true      # flag C>T in TCW context; rates given with and without
+
+# ---------------------------------------------------------------------------
+# RNA editing
+# ---------------------------------------------------------------------------
+# source: REDIportal mouse table (mm10, columns Region, Position, ...) or a BED
+# already on the anchor reference. Sites are lifted to the anchor with the UCSC
+# chain, then to every other reference by aligning flanking sequence.
+# Leave source empty to skip known sites (A>G stays excluded from rates anyway).
+editing:
+  # strand_aware: only sense-strand A>G (plus A:T>G:C of unknown strand) is the
+  #   editing-confounded class; sense-strand T>C stays in the rate.
+  # all_AT_GC: every A:T>G:C call goes in the class (the brief's original rule).
+  # Rates are reported with and without the class either way.
+  ag_policy: strand_aware
+  sine_bed: {}               # optional per-reference BED of SINE B1/B2 for the editing index
+  source: ""
+  format: rediportal_mm10     # rediportal_mm10 | bed
+  chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
+  anchor: GRCm39
+  strip_chr: true
+
+# Optional BED per reference of extra regions to exclude (paralogs, multicopy
+# genes, assembly gaps). IG_* and TR_* genes from the GTF are always excluded.
+exclude_bed: {}
+
+liftover:
+  flank: 50
+  min_mapq: 30

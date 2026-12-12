@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Smoke-test stand-in for gatk: lets CI run the whole DAG on toy data without
+# Java/GATK. MarkDuplicates -> samtools markdup, SplitNCigarReads -> copy,
+# Mutect2 -> empty VCF. NOT the real tool; never put this on PATH for real runs.
+args=("$@"); [ "$1" = "--java-options" ] && args=("${@:3}")
+tool=${args[0]}; set -- "${args[@]:1}"
+get(){ local k=$1; shift; while [ $# -gt 0 ]; do [ "$1" = "$k" ] && { echo "$2"; return; }; shift; done; }
+case $tool in
+  MarkDuplicates) samtools sort -n -o /tmp/shim_n.$$.bam $(get -I "$@") && samtools fixmate -m /tmp/shim_n.$$.bam - | samtools sort - | samtools markdup - $(get -O "$@") && echo shim > $(get -M "$@"); rm -f /tmp/shim_n.$$.bam;;
+  SplitNCigarReads) cp $(get -I "$@") $(get -O "$@");;
+  Mutect2) o=$(get -O "$@"); sm=$(samtools samples $(get -I "$@") | cut -f1); printf "##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t$sm\n" | bgzip > $o; tabix -p vcf $o; : > $o.stats; tar czf $(get --f1r2-tar-gz "$@") -T /dev/null;;
+  MergeVcfs) cp $(get -I "$@") $(get -O "$@");;
+  MergeMutectStats) : > $(get -O "$@");;
+  LearnReadOrientationModel) tar czf $(get -O "$@") -T /dev/null;;
+  FilterMutectCalls) cp $(get -V "$@") $(get -O "$@");;
+esac

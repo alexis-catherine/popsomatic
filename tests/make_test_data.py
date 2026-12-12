@@ -1,0 +1,101 @@
+"""Generate the tiny deterministic dataset in .test/data (run from repo root).
+
+Two toy assemblies ("B6" and "CAST", the latter with 1% SNPs), a GTF per
+assembly, and small paired-end FASTQs. Real enough for a full local run with
+all tools installed; CI only uses it for the dry run.
+"""
+import gzip
+import random
+from pathlib import Path
+
+rng = random.Random(1)
+out = Path(".test/data")
+out.mkdir(parents=True, exist_ok=True)
+CONTIGS = {"1": 20000, "2": 15000}
+B = "ACGT"
+
+
+def wrap(s, n=60):
+    return "\n".join(s[i:i + n] for i in range(0, len(s), n))
+
+
+b6 = {c: "".join(rng.choice(B) for _ in range(n)) for c, n in CONTIGS.items()}
+# soft-mask one 300 bp "repeat" per contig
+for c in b6:
+    b6[c] = b6[c][:1000] + b6[c][1000:1300].lower() + b6[c][1300:]
+cast = {}
+for c, s in b6.items():
+    s = list(s)
+    for i in range(len(s)):
+        if rng.random() < 0.01:
+            s[i] = rng.choice([x for x in B if x != s[i].upper()])
+    cast[c] = "".join(s)
+
+genes = [("1", 2000, 2400, 3000, 3600, "+", "GeneA", "ENSMUST0000001"),
+         ("1", 9000, 9500, 11000, 11800, "-", "GeneB", "ENSMUST0000002"),
+         ("2", 4000, 4600, 6000, 6500, "+", "GeneC", "ENSMUST0000003")]
+
+for name, genome, strain in (("B6", b6, None), ("CAST", cast, "casteij")):
+    with open(out / f"{name}.fa", "w") as fh:
+        for c, s in genome.items():
+            fh.write(f">{c}\n{wrap(s)}\n")
+    with open(out / f"{name}.gtf", "w") as fh:
+        for i, (c, s1, e1, s2, e2, st, gn, tid) in enumerate(genes):
+            gid = f"G{i}"
+            t = tid if strain is None else f"ENSCAST{i}"
+            par = "" if strain is None else f' projection_parent_transcript "{tid}.1";'
+            common = f'gene_id "{gid}"; gene_name "{gn}"; gene_biotype "protein_coding";'
+            fh.write(f"{c}\ttest\tgene\t{s1}\t{e2}\t.\t{st}\t.\t{common}\n")
+            fh.write(f'{c}\ttest\ttranscript\t{s1}\t{e2}\t.\t{st}\t.\t{common} transcript_id "{t}";{par}\n')
+            for (s, e) in ((s1, e1), (s2, e2)):
+                fh.write(f'{c}\ttest\texon\t{s}\t{e}\t.\t{st}\t.\t{common} transcript_id "{t}";{par}\n')
+
+COMP = str.maketrans("ACGTacgt", "TGCAtgca")
+
+
+def reads(genome, n, path1, path2, muts=()):
+    """muts: (contig, 1-based pos, alt, fraction of fragments carrying it)."""
+    with gzip.open(path1, "wt") as f1, gzip.open(path2, "wt") as f2:
+        for k in range(n):
+            c, s1, e1, s2, e2, *_ = rng.choice(genes)
+            gpos = list(range(s1, e1 + 1)) + list(range(s2, e2 + 1))
+            tx = genome[c][s1 - 1:e1] + genome[c][s2 - 1:e2]
+            start = rng.randrange(0, len(tx) - 250)
+            frag = list(tx[start:start + 250].upper())
+            for mc, mp, alt, frac in muts:
+                if mc == c and mp in gpos[start:start + 250] and rng.random() < frac:
+                    frag[gpos.index(mp) - start] = alt
+            frag = "".join(frag)
+            r1, r2 = frag[:100], frag[-100:].translate(COMP)[::-1]
+            q = "I" * 100
+            f1.write(f"@r{k}/1\n{r1}\n+\n{q}\n")
+            f2.write(f"@r{k}/2\n{r2}\n+\n{q}\n")
+
+
+samples = [("B6_1", "B6m1", "B6"), ("B6_2", "B6m2", "B6"), ("B6_3", "B6m3", "B6"),
+           ("CAST_1", "CASTm1", "CAST"), ("CAST_2", "CASTm2", "CAST"), ("CAST_3", "CASTm3", "CAST")]
+with open(".test/config/samples.tsv", "w") as s, open(".test/config/units.tsv", "w") as u:
+    s.write("sample\tanimal\tline\tmode\ttissue\tsex\tdiet\tpopulation\tgermline_vcf\n")
+    u.write("sample\tunit\tlayout\tsrr\tfq1\tfq2\n")
+    for sid, animal, line in samples:
+        g = b6 if line == "B6" else cast
+        p1, p2 = out / f"{sid}_R1.fastq.gz", out / f"{sid}_R2.fastq.gz"
+        # one clonal somatic SNV per sample at a sample-specific exonic site
+        # (GeneA exon 2 / GeneC exon 2), at ~25% of fragments
+        i = int(sid[-1])
+        site = ("1", 3100 + 37 * i) if line == "B6" else ("2", 6100 + 41 * i)
+        ref_base = g[site[0]][site[1] - 1].upper()
+        alt = "T" if ref_base != "T" else "C"
+        reads(g, 2000, p1, p2, muts=[(site[0], site[1], alt, 0.25)])
+        diet = "control" if sid.endswith(("1", "3")) else "HFHS"
+        s.write(f"{sid}\t{animal}\t{line}\tinbred\tliver\tM\t{diet}\t\t\n")
+        u.write(f"{sid}\tL1\tPE\t\tdata/{p1.name}\tdata/{p2.name}\n")
+    # DO: two animals x two tissues, on the common reference (B6 toy genome)
+    for animal in ("DO1", "DO2"):
+        for tissue in ("liver", "kidney"):
+            sid = f"{animal}_{tissue}"
+            p1, p2 = out / f"{sid}_R1.fastq.gz", out / f"{sid}_R2.fastq.gz"
+            reads(b6, 2000, p1, p2)
+            s.write(f"{sid}\t{animal}\tDO\tdo\t{tissue}\tF\tchow\tDO_test\t\n")
+            u.write(f"{sid}\tL1\tPE\t\tdata/{p1.name}\tdata/{p2.name}\n")
+print("test data written")

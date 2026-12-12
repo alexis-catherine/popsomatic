@@ -1,0 +1,106 @@
+"""Masked read support for candidate SNVs of one sample.
+
+Candidates are the sample's Mutect2 PASS SNVs plus its beta-binomial calls.
+For each site, reads are counted once per fragment (mates de-duplicated),
+skipping duplicates, secondary/supplementary/QC-fail reads, MAPQ < min_mapq
+and base quality < min_baseq. A base is masked when it lies within
+end_mask bp of the end of its aligned block. Blocks end at read ends, soft
+clips, deletions and (after SplitNCigarReads) splice junctions, so this
+masks read ends and junction-adjacent bases in one rule.
+
+Output columns: chrom pos ref alt depth alt_f alt_r ref_f ref_r
+                alt_masked_out alt_median_dist context
+"""
+import gzip
+import statistics
+import sys
+
+import pysam
+
+
+def candidates(mutect_tsv, shearwater_tsv, sample):
+    sites = set()
+    with open(mutect_tsv) as fh:
+        header = fh.readline().rstrip("\n").split("\t")
+        for line in fh:
+            d = dict(zip(header, line.rstrip("\n").split("\t")))
+            sites.add((d["chrom"], int(d["pos"]), d["ref"], d["alt"]))
+    with gzip.open(shearwater_tsv, "rt") as fh:
+        header = fh.readline().rstrip("\n").split("\t")
+        for line in fh:
+            d = dict(zip(header, line.rstrip("\n").split("\t")))
+            if d.get("sample") == sample and d.get("call") == "TRUE":
+                sites.add((d["chrom"], int(d["pos"]), d["ref"], d["alt"]))
+    return sorted(sites)
+
+
+def block_distance(aln, pos0):
+    for bs, be in aln.get_blocks():
+        if bs <= pos0 < be:
+            return min(pos0 - bs, be - 1 - pos0)
+    return -1
+
+
+def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask):
+    pos0 = pos - 1
+    seen = set()
+    c = dict(depth=0, alt_f=0, alt_r=0, ref_f=0, ref_r=0, alt_masked_out=0)
+    dists = []
+    for col in bam.pileup(chrom, pos0, pos0 + 1, truncate=True, stepper="nofilter",
+                          ignore_overlaps=False, max_depth=1_000_000,
+                          min_base_quality=0, ignore_orphans=False):
+        for pr in col.pileups:
+            aln = pr.alignment
+            if pr.is_del or pr.is_refskip or pr.query_position is None:
+                continue
+            if (aln.is_unmapped or aln.is_secondary or aln.is_supplementary
+                    or aln.is_duplicate or aln.is_qcfail or aln.mapping_quality < mapq):
+                continue
+            if aln.query_qualities is not None and aln.query_qualities[pr.query_position] < bq:
+                continue
+            if aln.query_name in seen:
+                continue
+            seen.add(aln.query_name)
+            base = aln.query_sequence[pr.query_position].upper()
+            d = block_distance(aln, pos0)
+            if d < end_mask:
+                if base == alt:
+                    c["alt_masked_out"] += 1
+                continue
+            c["depth"] += 1
+            strand = "r" if aln.is_reverse else "f"
+            if base == alt:
+                c["alt_" + strand] += 1
+                dists.append(d)
+            elif base == ref:
+                c["ref_" + strand] += 1
+    c["alt_median_dist"] = statistics.median(dists) if dists else "NA"
+    return c
+
+
+def main(sm):
+    bam = pysam.AlignmentFile(sm.input.bam)
+    fa = pysam.FastaFile(sm.input.fa)
+    sites = candidates(sm.input.mutect, sm.input.shearwater, sm.wildcards.sample)
+    cols = ["chrom", "pos", "ref", "alt", "depth", "alt_f", "alt_r", "ref_f", "ref_r",
+            "alt_masked_out", "alt_median_dist", "context"]
+    with open(sm.output[0], "w") as out:
+        out.write("\t".join(cols) + "\n")
+        for chrom, pos, ref, alt in sites:
+            c = count_site(bam, chrom, pos, ref, alt, int(sm.params.mapq), int(sm.params.bq),
+                           int(sm.params.end_mask))
+            start = max(0, pos - 2)
+            ctx = fa.fetch(chrom, start, pos + 1).upper()
+            if len(ctx) != 3:
+                ctx = "NNN"
+            out.write("\t".join(map(str, [chrom, pos, ref, alt, c["depth"], c["alt_f"], c["alt_r"],
+                                          c["ref_f"], c["ref_r"], c["alt_masked_out"],
+                                          c["alt_median_dist"], ctx])) + "\n")
+    print(f"{len(sites)} candidate sites", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sm = snakemake  # noqa: F821
+    with open(sm.log[0], "w") as lg:
+        sys.stderr = lg
+        main(sm)

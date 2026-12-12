@@ -1,0 +1,129 @@
+# Read-level support and the final artifact filters.
+#
+# read_support (per sample): recount every candidate call from either caller
+# with bases within reads.end_mask bp of a read end or splice junction
+# removed, mates counted once, and reference trinucleotide context.
+#
+# filter_calls (per cohort, R): joins both callers with the count matrix and
+# applies the recurrence, cross-tissue, VAF, strand, editing and region
+# filters, then writes calls, per-sample burden and spectra.
+
+
+rule read_support:
+    input:
+        bam="results/bam/{ref}/{sample}.bam",
+        bai="results/bam/{ref}/{sample}.bam.bai",
+        fa="results/refs/{ref}/genome.fa",
+        fai="results/refs/{ref}/genome.fa.fai",
+        mutect="results/mutect2/{ref}/{sample}.pass_snvs.tsv",
+        shearwater=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/shearwater.tsv.gz",
+    output:
+        "results/support/{ref}/{sample}.tsv",
+    params:
+        mapq=config["reads"]["min_mapq"],
+        bq=config["reads"]["min_baseq"],
+        end_mask=config["reads"]["end_mask"],
+    resources:
+        mem_mb=4000,
+        runtime=120,
+    log:
+        "logs/support/{ref}/{sample}.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/read_support.py"
+
+
+rule filter_calls:
+    input:
+        samples="results/samples.resolved.tsv",
+        counts="results/cohort/{ref}/{cohort}/counts.tsv.gz",
+        recurrence="results/cohort/{ref}/{cohort}/recurrence.tsv.gz",
+        shearwater="results/cohort/{ref}/{cohort}/shearwater.tsv.gz",
+        mutect=lambda wc: expand(
+            "results/mutect2/{{ref}}/{s}.pass_snvs.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+        support=lambda wc: expand("results/support/{{ref}}/{s}.tsv", s=cohort_samples(wc.ref, wc.cohort)),
+        callable=lambda wc: expand(
+            "results/callable/{{ref}}/{s}.summary.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+        genes="results/refs/{ref}/genes.bed",
+        repeats="results/refs/{ref}/repeats.bed",
+        exclude="results/refs/{ref}/exclude.bed",
+        ibd="results/refs/{ref}/ibd_b6_territory.bed",
+        editing=editing_sites,
+        editing_index=lambda wc: expand(
+            "results/editing/{{ref}}/{s}.index.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+    output:
+        calls="results/calls/{ref}/{cohort}.calls.tsv.gz",
+        editing="results/calls/{ref}/{cohort}.editing.tsv",
+        passed="results/calls/{ref}/{cohort}.pass.tsv",
+        burden="results/calls/{ref}/{cohort}.burden.tsv",
+        spectrum="results/calls/{ref}/{cohort}.spectrum.tsv",
+    params:
+        mode=lambda wc: cohort_mode(wc.cohort),
+        mode_cfg=lambda wc: config["modes"][cohort_mode(wc.cohort)],
+        pon_min_alt=config["pon"]["min_alt_reads"],
+        pon_min_vaf=config["pon"]["min_vaf"],
+        cross_min_alt=config["cross_tissue"]["min_alt_reads"],
+        min_depth=config["callable"]["min_depth"],
+        min_alt=config["filters"]["min_alt_reads"],
+        min_alt_strand=config["filters"]["min_alt_per_strand"],
+        sw_fdr=config["shearwater"]["fdr"],
+        apobec_flag_only=config["filters"].get("apobec_flag_only", True),
+        ag_policy=config["editing"].get("ag_policy", "strand_aware"),
+    resources:
+        mem_mb=16000,
+        runtime=120,
+    log:
+        "logs/calls/{ref}/{cohort}.log",
+    conda:
+        "../envs/r.yaml"
+    script:
+        "../scripts/filter_calls.R"
+
+
+rule editing_index:
+    """AEI-style editing index per sample: A:T>G:C mismatches over A+T
+    coverage in repeats (SINE-rich) inside the sample's callable territory,
+    with A:T>C:G mismatches as the noise baseline. editing.sine_bed can
+    restrict it to SINE B1/B2 from a RepeatMasker table; otherwise all
+    soft-masked repeats are used."""
+    input:
+        bam="results/bam/{ref}/{sample}.bam",
+        bai="results/bam/{ref}/{sample}.bam.bai",
+        callable="results/callable/{ref}/{sample}.bed",
+        repeats=lambda wc: config["editing"].get("sine_bed", {}).get(wc.ref)
+        or f"results/refs/{wc.ref}/repeats.bed",
+        fa="results/refs/{ref}/genome.fa",
+        fai="results/refs/{ref}/genome.fa.fai",
+    output:
+        "results/editing/{ref}/{sample}.index.tsv",
+    params:
+        mpileup=MPILEUP,
+    resources:
+        mem_mb=4000,
+        runtime=240,
+    log:
+        "logs/editing/{ref}/{sample}.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        tmp={resources.tmpdir}/aei_{wildcards.ref}_{wildcards.sample}
+        mkdir -p $tmp
+        bedtools intersect -a {input.callable} -b {input.repeats} | sort -k1,1 -k2,2n | bedtools merge > $tmp/r.bed 2> {log}
+        printf 'sample\\tAT_cov\\tAT_GC\\tAT_CG\\tAT_TA\\n' > {output}
+        if [ ! -s $tmp/r.bed ]; then printf '{wildcards.sample}\\t0\\t0\\t0\\t0\\n' >> {output}; exit 0; fi
+        bcftools mpileup -f {input.fa} -R $tmp/r.bed {params.mpileup} -Ou {input.bam} 2>> {log} \
+          | bcftools query -f '%REF\\t%ALT\\t[%AD]\\n' 2>> {log} \
+          | awk -v s={wildcards.sample} 'BEGIN{{OFS="\\t"; split("A:G T:C A:C T:G A:T T:A",x," ")}}
+              {{ r=toupper($1); if (r!="A" && r!="T") next
+                 n=split($2,al,","); split($3,ad,","); tot=ad[1]; for(i=1;i<=n;i++) tot+=ad[i+1]; cov+=tot
+                 for(i=1;i<=n;i++) {{ a=al[i]; k=r":"a; c=ad[i+1]
+                   if (k=="A:G"||k=="T:C") ag+=c; else if (k=="A:C"||k=="T:G") ac+=c; else if (k=="A:T"||k=="T:A") at+=c }} }}
+              END {{ print s, cov+0, ag+0, ac+0, at+0 }}' >> {output}
+        rm -rf $tmp
+        """

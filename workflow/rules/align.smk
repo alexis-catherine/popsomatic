@@ -1,0 +1,112 @@
+# STAR alignment to each reference, then GATK RNA prep.
+# Ported from threeBears _01 (STAR) and _03/_04 (read groups, MarkDuplicates,
+# SplitNCigarReads), with the audit's fixes:
+#   * calling uses STAR's genome BAM, never RSEM's transcriptome-projected BAM
+#   * read groups set at alignment, LB = sample, so duplicates are marked
+#     after merging lanes of the same library
+#   * unique reads get MAPQ 60 (GATK discards MAPQ 255)
+#   * optional WASP filtering with a germline VCF (bxd / cc / do)
+
+
+def star_rg(wc):
+    return f"ID:{wc.unit} SM:{wc.sample} LB:{wc.sample} PL:ILLUMINA PU:{wc.unit}"
+
+
+def star_wasp(wc):
+    vcf = germline_vcf(wc.sample)
+    if vcf and wc.ref == COMMON:
+        return (f"--waspOutputMode SAMtag --varVCFfile <(bcftools view -v snps -H {vcf} "
+                "| cut -f1-10) --outSAMattributes NH HI AS nM NM MD vA vG vW")
+    return "--outSAMattributes NH HI AS nM NM MD"
+
+
+rule star_align:
+    input:
+        fq=fastqs,
+        index="results/refs/{ref}/star_index",
+    output:
+        bam=temp("results/star/{ref}/{sample}/{unit}.bam"),
+        sj="results/star/{ref}/{sample}/{unit}.SJ.out.tab",
+        final_log="results/star/{ref}/{sample}/{unit}.Log.final.out",
+    params:
+        rg=star_rg,
+        wasp=star_wasp,
+        extra=config["star"]["extra"],
+    threads: 8
+    resources:
+        mem_mb=40000,
+        runtime=360,
+    log:
+        "logs/star/{ref}/{sample}/{unit}.log",
+    conda:
+        "../envs/star.yaml"
+    shell:
+        """
+        set -euo pipefail
+        pfx={resources.tmpdir}/star_{wildcards.ref}_{wildcards.sample}_{wildcards.unit}/
+        mkdir -p $pfx
+        STAR --runThreadN {threads} --genomeDir {input.index} \
+            --readFilesIn {input.fq} --readFilesCommand zcat \
+            --outFileNamePrefix $pfx --outSAMtype BAM SortedByCoordinate \
+            --outSAMattrRGline {params.rg} {params.wasp} {params.extra} > {log} 2>&1
+        mv $pfx/Aligned.sortedByCoord.out.bam {output.bam}
+        mv $pfx/SJ.out.tab {output.sj}
+        mv $pfx/Log.final.out {output.final_log}
+        rm -rf $pfx
+        """
+
+
+rule merge_markdup:
+    """Merge units of a sample, drop WASP failures, then mark duplicates
+    across all lanes of the library."""
+    input:
+        lambda wc: expand("results/star/{{ref}}/{{sample}}/{unit}.bam", unit=sample_units(wc.sample)),
+    output:
+        bam=temp("results/bam/{ref}/{sample}.markdup.bam"),
+        metrics="results/qc/{ref}/{sample}.markdup_metrics.txt",
+    threads: 4
+    resources:
+        mem_mb=24000,
+        runtime=360,
+    log:
+        "logs/bam/{ref}/{sample}.markdup.log",
+    conda:
+        "../envs/gatk.yaml"
+    shell:
+        """
+        set -euo pipefail
+        tmp={resources.tmpdir}/md_{wildcards.ref}_{wildcards.sample}
+        mkdir -p $tmp
+        samtools merge -@ {threads} -f -o $tmp/merged.bam {input} 2> {log}
+        # WASP: keep reads without vW or with vW:i:1 (passed).
+        samtools view -@ {threads} -b -e '!([vW]) || [vW]==1' -o $tmp/wasp.bam $tmp/merged.bam 2>> {log}
+        gatk --java-options "-Xmx20g" MarkDuplicates -I $tmp/wasp.bam -O {output.bam} \
+            -M {output.metrics} --TMP_DIR $tmp >> {log} 2>&1
+        rm -rf $tmp
+        """
+
+
+rule split_n_cigar:
+    """SplitNCigarReads: one record per exon block, with overhangs into
+    introns clipped. Read-end masking later therefore also masks junctions."""
+    input:
+        bam="results/bam/{ref}/{sample}.markdup.bam",
+        fa="results/refs/{ref}/genome.fa",
+        fai="results/refs/{ref}/genome.fa.fai",
+        dict="results/refs/{ref}/genome.dict",
+    output:
+        bam="results/bam/{ref}/{sample}.bam",
+        bai="results/bam/{ref}/{sample}.bam.bai",
+    resources:
+        mem_mb=16000,
+        runtime=600,
+    log:
+        "logs/bam/{ref}/{sample}.split.log",
+    conda:
+        "../envs/gatk.yaml"
+    shell:
+        """
+        gatk --java-options "-Xmx12g" SplitNCigarReads -R {input.fa} -I {input.bam} \
+            -O {output.bam} --tmp-dir {resources.tmpdir} > {log} 2>&1
+        samtools index {output.bam} 2>> {log}
+        """

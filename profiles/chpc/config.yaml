@@ -1,0 +1,35 @@
+# Snakemake >= 8 profile for Utah CHPC (SLURM), Quinlan Lab allocation.
+# Run from the repository root:
+#   snakemake --profile profiles/chpc
+# Before the first run, confirm the account and partition with
+#   myallocation
+# and edit slurm_account / slurm_partition below (CHPC names them like
+# <pi>-<cluster>, e.g. quinlan-np on notchpeak; the values here are guesses).
+executor: slurm
+jobs: 200
+latency-wait: 60
+retries: 1
+rerun-incomplete: true
+keep-going: true
+printshellcmds: true
+software-deployment-method: conda
+conda-prefix: .snakemake/conda   # move to group space if home quota is tight
+
+# One SLURM array per rule for the per-sample / per-chunk steps.
+slurm-array-jobs: "fetch_sra,star_align,merge_markdup,split_n_cigar,callable_bases,sample_candidates,cohort_counts_chunk,mutect2_chunk,mutect2_filter,read_support"
+slurm-logdir: logs/slurm
+slurm-keep-successful-logs: true
+slurm-delete-logfiles-older-than: 0
+
+default-resources:
+  slurm_account: "quinlan-np"
+  slurm_partition: "quinlan-np"
+  runtime: 120
+  mem_mb: 8000
+  tmpdir: "/scratch/general/vast/$USER/popsomatic_tmp"
+
+set-resources:
+  star_index:
+    mem_mb: 48000
+  ibd_b6_windows:
+    mem_mb: 64000

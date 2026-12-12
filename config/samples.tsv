@@ -1,0 +1,6 @@
+sample	animal	line	mode	tissue	sex	diet	population	germline_vcf
+# Template for the GxDiet liver pilot (GSE235054). Fill from the SRA run table
+# and GEO sample sheets on CHPC; one row per liver library. Example rows:
+# GSMxxxxxx1	B6_M_01	B6	inbred	liver	M	control
+# GSMxxxxxx2	CAST_F_03	CAST	inbred	liver	F	HFHS
+# GSMxxxxxx3	NZO_M_02	NZO	inbred	liver	M	HFHS

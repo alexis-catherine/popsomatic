@@ -1,0 +1,57 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: popsomatic config
+type: object
+properties:
+  samples: {type: string}
+  units: {type: string}
+  references:
+    type: object
+    additionalProperties:
+      type: object
+      properties:
+        fasta: {type: string}
+        gtf: {type: string}
+      required: [fasta]
+  line_reference: {type: object}
+  common_reference:
+    type: object
+    properties:
+      name: {type: string}
+      enabled: {type: boolean}
+    required: [name, enabled]
+  contigs_regex: {type: string}
+  scatter_count: {type: integer, minimum: 1}
+  modes:
+    type: object
+    properties:
+      inbred: {$ref: "#/definitions/mode"}
+      bxd: {$ref: "#/definitions/mode"}
+      cc: {$ref: "#/definitions/mode"}
+      do: {$ref: "#/definitions/mode"}
+    required: [inbred, bxd, cc, do]
+  star:
+    type: object
+    required: [sjdb_overhang, genome_sa_index_nbases]
+  reads:
+    type: object
+    required: [min_mapq, min_baseq, end_mask]
+  callable: {type: object, required: [min_depth]}
+  candidates: {type: object, required: [min_alt_reads]}
+  pon: {type: object, required: [min_alt_reads, min_vaf]}
+  cross_tissue: {type: object, required: [min_alt_reads]}
+  shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
+  filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
+  editing: {type: object, required: [source, format, anchor]}
+required: [samples, units, references, common_reference, modes, star, reads, callable, candidates, pon, cross_tissue, shearwater, filters, editing, scatter_count, contigs_regex]
+definitions:
+  mode:
+    type: object
+    properties:
+      reference: {type: string, enum: [own, common]}
+      cohort: {type: string, enum: [line, population]}
+      pon_min_animals: {type: integer, minimum: 2}
+      expect_het: {type: boolean}
+      matched_normals: {type: boolean}
+      min_tissues: {type: integer, minimum: 1}
+      max_vaf: {type: ["number", "null"]}
+    required: [reference, cohort, pon_min_animals, expect_het, matched_normals, min_tissues, max_vaf]

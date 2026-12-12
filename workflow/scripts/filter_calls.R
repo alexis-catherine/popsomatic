@@ -1,0 +1,55 @@
+source(file.path(snakemake@scriptdir, "_common.R"))
+p <- snakemake@params
+samples <- read_samples(snakemake@input$samples)
+counts <- read_counts(snakemake@input$counts)
+cohort_s <- unique(counts$sample)
+rec <- fread(snakemake@input$recurrence, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt")))
+sw <- fread(snakemake@input$shearwater, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "sample")))
+if (!nrow(sw)) sw <- data.table(sample = character(), chrom = character(), pos = integer(),
+                                ref = character(), alt = character(), q = numeric(), call = logical())
+mutect <- rbindlist(lapply(snakemake@input$mutect, fread, sep = "\t",
+                           colClasses = list(character = c("sample", "chrom", "ref", "alt"))),
+                    fill = TRUE)
+if (!nrow(mutect)) mutect <- data.table(sample = character(), chrom = character(), pos = integer(),
+                                        ref = character(), alt = character())
+support <- rbindlist(lapply(seq_along(snakemake@input$support), function(i) {
+  f <- snakemake@input$support[[i]]
+  s <- sub("\\.tsv$", "", basename(f))
+  d <- fread(f, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "context")))
+  if (nrow(d)) d[, sample := s] else NULL
+}), fill = TRUE)
+if (!nrow(support)) support <- data.table(sample = character(), chrom = character(), pos = integer(),
+                                          ref = character(), alt = character(), depth = integer(),
+                                          alt_f = integer(), alt_r = integer(), alt_masked_out = integer(),
+                                          alt_median_dist = numeric(), context = character())
+callable <- rbindlist(lapply(snakemake@input$callable, fread, sep = "\t",
+                             colClasses = list(character = c("sample", "ref"))))
+mode_cfg <- p$mode_cfg
+if (is.null(mode_cfg$max_vaf) || identical(mode_cfg$max_vaf, "None")) mode_cfg$max_vaf <- NULL
+cohort_samples <- samples[sample %chin% callable$sample]
+
+calls <- build_calls(
+  mutect = mutect, sw = sw, counts = counts, rec = rec, support = support,
+  samples = cohort_samples, mode_cfg = mode_cfg,
+  p = list(cross_min_alt = p$cross_min_alt, min_depth = p$min_depth, min_alt = p$min_alt,
+           min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
+           ag_policy = p$ag_policy),
+  genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
+  repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
+  ibd = read_bed(snakemake@input$ibd)
+)
+message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))
+fwrite(calls, snakemake@output$calls, sep = "\t")
+pass_cols <- c("sample", "chrom", "pos", "ref", "alt", "caller", "class_tx", "vaf")
+fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample = character(), chrom = character(), pos = integer(), ref = character(), alt = character(), caller = character(), class_tx = character(), vaf = numeric()),
+       snakemake@output$passed, sep = "\t")
+fwrite(burden_table(calls, callable, cohort_samples), snakemake@output$burden, sep = "\t")
+fwrite(spectrum_table(calls), snakemake@output$spectrum, sep = "\t")
+
+idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",
+                        colClasses = list(character = "sample")))
+ed <- editing_estimates(calls, rec, genes = read_genes(snakemake@input$genes),
+                        editing = read_bed(snakemake@input$editing),
+                        repeats = read_bed(snakemake@input$repeats), index = idx,
+                        samples = cohort_samples)
+fwrite(ed, snakemake@output$editing, sep = "\t")

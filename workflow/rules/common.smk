@@ -1,0 +1,216 @@
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+from snakemake.utils import validate
+
+SAFE = r"[A-Za-z0-9_.\-]+"
+MODES = ("inbred", "bxd", "cc", "do")
+SCRIPTS = str(Path(workflow.basedir) / "scripts")
+
+validate(config, "../../config/schemas/config.schema.yaml")
+
+
+def _read_sheet(path):
+    df = pd.read_csv(path, sep="\t", dtype=str, comment="#").fillna("")
+    df.columns = [c.strip() for c in df.columns]
+    return df
+
+
+samples = _read_sheet(config["samples"])
+units = _read_sheet(config["units"])
+if samples.empty:
+    raise WorkflowError(f"No samples in {config['samples']}.")
+for col in ("sex", "diet", "population", "germline_vcf"):
+    if col not in samples.columns:
+        samples[col] = ""
+for col in ("srr", "fq1", "fq2"):
+    if col not in units.columns:
+        units[col] = ""
+validate(samples, "../../config/schemas/samples.schema.yaml")
+validate(units, "../../config/schemas/units.schema.yaml")
+
+if samples["sample"].duplicated().any():
+    dups = samples.loc[samples["sample"].duplicated(), "sample"].tolist()
+    raise WorkflowError(f"Duplicate sample IDs: {dups}")
+samples = samples.set_index("sample", drop=False)
+units = units.set_index(["sample", "unit"], drop=False)
+missing = set(samples.index) - set(units["sample"])
+if missing:
+    raise WorkflowError(f"Samples without units: {sorted(missing)}")
+extra = set(units["sample"]) - set(samples.index)
+if extra:
+    raise WorkflowError(f"Units for unknown samples: {sorted(extra)}")
+
+
+# ---------------------------------------------------------------------------
+# Population modes: reference and cohort for every sample
+# ---------------------------------------------------------------------------
+def mode_cfg(sample):
+    return config["modes"][samples.loc[sample, "mode"]]
+
+
+COMMON = config["common_reference"]["name"]
+USE_COMMON = bool(config["common_reference"]["enabled"])
+
+
+def own_reference(sample):
+    row = samples.loc[sample]
+    if mode_cfg(sample)["reference"] == "own":
+        ref = config.get("line_reference", {}).get(row["line"])
+        if ref is None:
+            raise WorkflowError(
+                f"Sample {sample}: line '{row['line']}' is in mode '{row['mode']}' "
+                "(own-strain reference) but has no entry in line_reference."
+            )
+        return ref
+    return COMMON
+
+
+def references_for(sample):
+    refs = [own_reference(sample)]
+    if USE_COMMON and COMMON not in refs:
+        refs.append(COMMON)
+    for r in refs:
+        if r not in config["references"]:
+            raise WorkflowError(f"Reference '{r}' (sample {sample}) is not in config references.")
+    return refs
+
+
+def cohort_of(sample):
+    """Cohort = the set of samples that form the panel of normals and the
+    beta-binomial background. Named <mode>-<line> or <mode>-<population>."""
+    row = samples.loc[sample]
+    if mode_cfg(sample)["cohort"] == "line":
+        key = row["line"]
+    else:
+        key = row["population"] or row["mode"]
+    return f"{row['mode']}-{key}"
+
+
+samples["cohort"] = [cohort_of(s) for s in samples.index]
+samples["refs"] = [",".join(references_for(s)) for s in samples.index]
+
+# A cohort must not mix modes (the cohort name carries the mode, so it can't).
+REF_COHORTS = sorted(
+    {(r, c) for s, c in zip(samples.index, samples["cohort"]) for r in references_for(s)}
+)
+USED_REFS = sorted({r for r, _ in REF_COHORTS})
+
+
+def cohort_samples(ref, cohort):
+    return [s for s in samples.index if samples.loc[s, "cohort"] == cohort and ref in references_for(s)]
+
+
+def cohort_mode(cohort):
+    return cohort.split("-", 1)[0]
+
+
+# ---------------------------------------------------------------------------
+# Design checks (warnings and hard errors that depend on the mode)
+# ---------------------------------------------------------------------------
+def _design_checks():
+    for (ref, cohort) in REF_COHORTS:
+        ss = cohort_samples(ref, cohort)
+        mode = cohort_mode(cohort)
+        mcfg = config["modes"][mode]
+        animals = samples.loc[ss, "animal"].unique()
+        if len(animals) < mcfg["pon_min_animals"] + 1:
+            print(
+                f"WARNING: cohort {cohort} on {ref} has {len(animals)} animals; the recurrence "
+                f"panel of normals needs > {mcfg['pon_min_animals']} to be informative.",
+                file=sys.stderr,
+            )
+        tissues_per_animal = samples.loc[ss].groupby("animal")["tissue"].nunique()
+        few = tissues_per_animal[tissues_per_animal < mcfg["min_tissues"]]
+        if len(few):
+            raise WorkflowError(
+                f"Mode '{mode}' needs >= {mcfg['min_tissues']} tissues per animal "
+                f"(the other tissues are the normal). Too few for: {list(few.index)}"
+            )
+        if mode in ("bxd", "cc"):
+            per_line = samples.loc[ss].groupby("line")["animal"].nunique()
+            singles = per_line[per_line < 2]
+            if len(singles):
+                print(
+                    f"NOTE: {len(singles)} {mode} line(s) in {cohort} have one animal; their "
+                    "line-private germline variants are only caught by max_vaf and by "
+                    "cross-tissue evidence. Calls are tagged line_singleton.",
+                    file=sys.stderr,
+                )
+
+
+_design_checks()
+
+
+# ---------------------------------------------------------------------------
+# Units and FASTQs
+# ---------------------------------------------------------------------------
+def sample_units(sample):
+    return units.loc[sample, "unit"].tolist() if sample in units["sample"].values else []
+
+
+def unit_row(sample, unit):
+    return units.loc[(sample, unit)]
+
+
+def fastqs(wildcards):
+    u = unit_row(wildcards.sample, wildcards.unit)
+    if u["srr"]:
+        base = f"results/fastq/{wildcards.sample}/{wildcards.unit}"
+        if u["layout"] == "PE":
+            return [f"{base}_R1.fastq.gz", f"{base}_R2.fastq.gz"]
+        return [f"{base}_R1.fastq.gz"]
+    if u["layout"] == "PE":
+        return [u["fq1"], u["fq2"]]
+    return [u["fq1"]]
+
+
+def germline_vcf(sample):
+    return samples.loc[sample, "germline_vcf"]
+
+
+# ---------------------------------------------------------------------------
+# Scatter chunks
+# ---------------------------------------------------------------------------
+CHUNKS = [f"{i:04d}" for i in range(int(config["scatter_count"]))]
+
+
+# ---------------------------------------------------------------------------
+# Targets
+# ---------------------------------------------------------------------------
+def concordance_cohorts():
+    """Cohorts whose own reference differs from the common one."""
+    out = []
+    if not USE_COMMON:
+        return out
+    for cohort in sorted(set(samples["cohort"])):
+        ss = samples.index[samples["cohort"] == cohort]
+        owns = {own_reference(s) for s in ss}
+        for own in owns:
+            if own != COMMON:
+                out.append((own, cohort))
+    return out
+
+
+def final_targets():
+    t = ["results/manifest.tsv"]
+    for ref, cohort in REF_COHORTS:
+        t += [
+            f"results/calls/{ref}/{cohort}.calls.tsv.gz",
+            f"results/calls/{ref}/{cohort}.burden.tsv",
+            f"results/calls/{ref}/{cohort}.spectrum.tsv",
+            f"results/calls/{ref}/{cohort}.editing.tsv",
+        ]
+    for own, cohort in concordance_cohorts():
+        t.append(f"results/concordance/{own}/{cohort}.tsv")
+    return t
+
+
+def ref_src(ref, key):
+    return config["references"][ref].get(key, "") or ""
+
+
+def own_refs_in_use():
+    return sorted({own_reference(s) for s in samples.index})
