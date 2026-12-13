@@ -1,6 +1,48 @@
-sample	animal	line	mode	tissue	sex	diet	population	germline_vcf
-# Template for the GxDiet liver pilot (GSE235054). Fill from the SRA run table
-# and GEO sample sheets on CHPC; one row per liver library. Example rows:
-# GSMxxxxxx1	B6_M_01	B6	inbred	liver	M	control
-# GSMxxxxxx2	CAST_F_03	CAST	inbred	liver	F	HFHS
-# GSMxxxxxx3	NZO_M_02	NZO	inbred	liver	M	HFHS
+sample	animal	line	mode	tissue	sex	diet
+GSM7494035	ORSAM7685	B6	inbred	liver	F	control
+GSM7494053	ORSAM8109	B6	inbred	liver	F	control
+GSM7494054	ORSAM8110	B6	inbred	liver	F	control
+GSM7494067	ORSAM8955	B6	inbred	liver	F	control
+GSM7494037	ORSAM7687	B6	inbred	liver	M	control
+GSM7494056	ORSAM8112	B6	inbred	liver	M	control
+GSM7494069	ORSAM8957	B6	inbred	liver	M	control
+GSM7494070	ORSAM8958	B6	inbred	liver	M	control
+GSM7494039	ORSAM7689	CAST	inbred	liver	F	control
+GSM7494059	ORSAM8115	CAST	inbred	liver	F	control
+GSM7494073	ORSAM8961	CAST	inbred	liver	F	control
+GSM7494074	ORSAM8962	CAST	inbred	liver	F	control
+GSM7494041	ORSAM7691	CAST	inbred	liver	M	control
+GSM7494062	ORSAM8118	CAST	inbred	liver	M	control
+GSM7494076	ORSAM8964	CAST	inbred	liver	M	control
+GSM7494043	ORSAM7693	NZO	inbred	liver	F	control
+GSM7494044	ORSAM7694	NZO	inbred	liver	F	control
+GSM7494063	ORSAM8119	NZO	inbred	liver	F	control
+GSM7494064	ORSAM8120	NZO	inbred	liver	F	control
+GSM7494047	ORSAM7697	NZO	inbred	liver	M	control
+GSM7494048	ORSAM7698	NZO	inbred	liver	M	control
+GSM7494080	ORSAM8968	NZO	inbred	liver	M	control
+GSM7494081	ORSAM8969	NZO	inbred	liver	M	control
+GSM7494036	ORSAM7686	B6	inbred	liver	F	HFHS
+GSM7494051	ORSAM8107	B6	inbred	liver	F	HFHS
+GSM7494052	ORSAM8108	B6	inbred	liver	F	HFHS
+GSM7494068	ORSAM8956	B6	inbred	liver	F	HFHS
+GSM7494038	ORSAM7688	B6	inbred	liver	M	HFHS
+GSM7494055	ORSAM8111	B6	inbred	liver	M	HFHS
+GSM7494071	ORSAM8959	B6	inbred	liver	M	HFHS
+GSM7494072	ORSAM8960	B6	inbred	liver	M	HFHS
+GSM7494040	ORSAM7690	CAST	inbred	liver	F	HFHS
+GSM7494057	ORSAM8113	CAST	inbred	liver	F	HFHS
+GSM7494058	ORSAM8114	CAST	inbred	liver	F	HFHS
+GSM7494075	ORSAM8963	CAST	inbred	liver	F	HFHS
+GSM7494042	ORSAM7692	CAST	inbred	liver	M	HFHS
+GSM7494060	ORSAM8116	CAST	inbred	liver	M	HFHS
+GSM7494061	ORSAM8117	CAST	inbred	liver	M	HFHS
+GSM7494077	ORSAM8965	CAST	inbred	liver	M	HFHS
+GSM7494045	ORSAM7695	NZO	inbred	liver	F	HFHS
+GSM7494046	ORSAM7696	NZO	inbred	liver	F	HFHS
+GSM7494078	ORSAM8966	NZO	inbred	liver	F	HFHS
+GSM7494079	ORSAM8967	NZO	inbred	liver	F	HFHS
+GSM7494049	ORSAM7699	NZO	inbred	liver	M	HFHS
+GSM7494050	ORSAM7700	NZO	inbred	liver	M	HFHS
+GSM7494065	ORSAM8121	NZO	inbred	liver	M	HFHS
+GSM7494066	ORSAM8122	NZO	inbred	liver	M	HFHS

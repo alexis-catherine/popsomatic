@@ -1,0 +1,12 @@
+# Overlay for a chr19-only smoke test on CHPC (3 B6 + 3 CAST livers):
+#   snakemake --profile profiles/chpc --configfile config/config.yaml config/chpc_smoke.yaml
+# Alignment is still genome-wide (so reads map where they belong); the
+# territory, callable bases, PoN and calling are restricted to chr19.
+samples: config/samples_smoke.tsv
+units: config/units_smoke.tsv
+contigs_regex: '^19$'
+scatter_count: 4
+pon:
+  min_covered_animals: 2     # 3 animals per strain: each base needs the other 2 covered
+signatures:
+  enabled: false             # too few calls on one chromosome for NMF
