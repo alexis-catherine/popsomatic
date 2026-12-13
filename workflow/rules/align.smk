@@ -44,6 +44,8 @@ rule star_align:
         bam=temp("results/star/{ref}/{sample}/{unit}.bam"),
         sj="results/star/{ref}/{sample}/{unit}.SJ.out.tab",
         final_log="results/star/{ref}/{sample}/{unit}.Log.final.out",
+    # align (and free temporary FASTQs) before starting more downloads
+    priority: 10
     params:
         rg=star_rg,
         wasp=star_wasp,

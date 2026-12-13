@@ -153,6 +153,12 @@ genotypes:
     chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
 
 # ---------------------------------------------------------------------------
+# Download
+# ---------------------------------------------------------------------------
+fetch:
+  keep_fastq: true             # false: delete each FASTQ once its sample is aligned
+
+# ---------------------------------------------------------------------------
 # Alignment
 # ---------------------------------------------------------------------------
 star:

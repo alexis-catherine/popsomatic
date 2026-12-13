@@ -169,3 +169,62 @@ snakemake --profile profiles/chpc $(cat b6.targets)
 Outputs are in `results/` (see README "Outputs"). The main tables are
 `results/calls/{ref}/{cohort}.burden.tsv`, `.spectrum.tsv`, `.pass.tsv` and
 `.editing.tsv`, and `results/signatures/`.
+
+## 7. Full GxDiet run: all tissues
+
+`config/samples_all.tsv` and `config/units_all.tsv` list every B6, NZO and CAST
+library in GEO SuperSeries GSE235498: 375 libraries, 558 SRA runs, 10 tissues
+(liver, kidney, muscle, adipose, islets, heart, hypothalamus, DVC, ovary,
+testis), about 1.8 TB of SRA data. Islets are 150 bp reads at ~100M pairs and
+are 40% of the total. The 45 islet libraries listed in both islet series are
+one sample each, with all their runs as units.
+
+The overlay `config/gxdiet_all.yaml` points at those sheets, turns on
+`fetch.keep_fastq: false` (each FASTQ is deleted once its sample is aligned)
+and sets the RNA-SBS file. STAR jobs have priority over downloads, and
+`--resources sra_downloads=8` caps parallel downloads:
+
+```bash
+snakemake --profile profiles/chpc --configfile config/config.yaml config/gxdiet_all.yaml \
+  --resources sra_downloads=8
+```
+
+Final BAMs are kept (every cohort pileup reads all of a strain's BAMs), so
+plan for roughly 4-6 GB per library, about 2 TB in all, plus temporary space
+for the downloads in flight.
+
+**Mouse IDs.** GEO gives no mouse ID: the ORSAM barcode in each title is per
+library. Without a mapping every library is its own animal, so the
+cross-tissue filter and mosaic calling see one tissue per animal and find
+nothing, and a variant shared by two tissues of one mouse is treated as
+recurrent (panel of normals). The mapping is not public, so it never goes in
+this repository. Build the mouse-linked sheets on the cluster instead:
+
+```bash
+mkdir -p resources/private            # git ignores this folder
+cp /path/to/ThreeBears_metadata1.csv resources/private/
+python scripts/gxdiet_all_sheet.py resources/gxdiet/gsm.tsv resources/gxdiet/runs.tsv \
+  config/samples_all_mice.tsv config/units_all_mice.tsv \
+  resources/private/ThreeBears_metadata1.csv
+```
+
+The script reads the JAX CSV directly (`Organism.Sample.Barcode` -> ORSAM,
+`From.Organism` -> mouse, age in weeks from birth and death dates); a TSV with
+columns `orsam`, `mouse`, `age_weeks` also works. It should report "375
+libraries mapped to animals" (81 mice). Then point a local overlay at the new sheets
+(`config/local*.yaml` and `config/*_mice.tsv` are git-ignored):
+
+```bash
+cat > config/local_all.yaml <<'YAML'
+samples: config/samples_all_mice.tsv
+units: config/units_all_mice.tsv
+YAML
+snakemake --profile profiles/chpc \
+  --configfile config/config.yaml config/gxdiet_all.yaml config/local_all.yaml \
+  --resources sra_downloads=8
+```
+
+The public sheets come from `resources/gxdiet/gsm.tsv` (GEO record of
+GSE235498, `acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief`) and
+`resources/gxdiet/runs.tsv` (NCBI eutils `efetch db=sra rettype=runinfo` of
+its SRX accessions); see the script's docstring.
