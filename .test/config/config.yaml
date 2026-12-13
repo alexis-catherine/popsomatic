@@ -39,7 +39,8 @@ modes:
     min_tissues: 1
     max_vaf: 0.35
   bxd:
-    reference: common
+    reference: pseudo
+    genotypes: bxd_geno
     cohort: population
     pon_min_animals: 2
     matched_normals: false
@@ -103,3 +104,27 @@ exclude_bed: {}
 liftover:
   flank: 50
   min_mapq: 30
+signatures:
+  enabled: false
+  callers: [both]
+  pool_by: [line, tissue]
+  genome: mm10
+  cosmic_version: 3.4
+qtl2:
+  enabled: true
+  n_perm: 20
+  alpha: 1.0                 # toy: every top peak counts, so the plot code runs
+  drop: 1.5
+  primary: [log_burden, frac_CA]
+  min_individuals: 6
+  burden_caller: shearwater  # the GATK shim makes no Mutect2 calls
+  cc_variants: ""
+  mgi_genes: ""
+genotypes:
+  founder_vcf: data/founders.vcf.gz
+  founders:
+    bxd_geno: {B: "", D: DBA_2J}
+  bxd:
+    geno: data/BXD.geno
+    pos_column: Mb
+    lift: false

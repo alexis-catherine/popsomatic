@@ -99,4 +99,61 @@ with open(".test/config/samples.tsv", "w") as s, open(".test/config/units.tsv", 
             reads(b6, 2000, p1, p2)
             s.write(f"{sid}\t{animal}\tDO\tdo\t{tissue}\tF\tchow\tDO_test\t\n")
             u.write(f"{sid}\tL1\tPE\t\tdata/{p1.name}\tdata/{p2.name}\n")
+
+# BXD: eight lines, one animal each, mosaics of B6 and "DBA" (the CAST toy
+# genome stands in for DBA/2J). Founder SNPs (B6 vs DBA) as an MGP-style
+# VCF, line genotypes as a GeneNetwork .geno file every 2 kb.
+import subprocess
+lines = [f"BXD{i}" for i in range(1, 9)]
+MARK = 2000
+geno = {}
+for ln in lines:
+    geno[ln] = {}
+    for c, n in CONTIGS.items():
+        bp = rng.randrange(MARK, n - MARK)
+        first = rng.choice("BD")
+        second = "D" if first == "B" else "B"
+        geno[ln][c] = [(first if m < bp else second) for m in range(MARK // 2, n, MARK)]
+with open(out / "BXD.geno", "w") as fh:
+    fh.write("#toy BXD genotypes\n@name:BXD\n@type:riset\n@mat:B\n@pat:D\n@het:H\n@unk:U\n")
+    fh.write("Chr\tLocus\tcM\tMb\t" + "\t".join(lines) + "\n")
+    for c, n in CONTIGS.items():
+        for k, m in enumerate(range(MARK // 2, n, MARK)):
+            fh.write(f"{c}\tm{c}_{m}\t{m / 1000:.3f}\t{(m + 1) / 1e6:.6f}\t"
+                     + "\t".join(geno[ln][c][k] for ln in lines) + "\n")
+with open(out / "founders.vcf", "w") as fh:
+    fh.write("##fileformat=VCFv4.2\n")
+    for c, n in CONTIGS.items():
+        fh.write(f"##contig=<ID={c},length={n}>\n")
+    fh.write('##FILTER=<ID=PASS,Description="All filters passed">\n')
+    fh.write('##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n')
+    fh.write("#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tDBA_2J\n")
+    for c in CONTIGS:
+        for i, (a, b) in enumerate(zip(b6[c].upper(), cast[c].upper())):
+            if a != b:
+                fh.write(f"{c}\t{i + 1}\t.\t{a}\t{b}\t.\tPASS\t.\tGT\t1/1\n")
+subprocess.run(["bcftools", "view", "-Oz", "-o", str(out / "founders.vcf.gz"), str(out / "founders.vcf")], check=True)
+subprocess.run(["bcftools", "index", "-f", str(out / "founders.vcf.gz")], check=True)
+(out / "founders.vcf").unlink()
+with open(".test/config/samples.tsv", "a") as s, open(".test/config/units.tsv", "a") as u:
+    for k, ln in enumerate(lines):
+        mosaic = {}
+        for c, n in CONTIGS.items():
+            seq = []
+            for m0 in range(0, n, MARK):
+                src = b6 if geno[ln][c][min(m0 // MARK, len(geno[ln][c]) - 1)] == "B" else cast
+                seq.append(src[c][m0:m0 + MARK])
+            mosaic[c] = "".join(seq)
+        sid = f"{ln}_liver"
+        p1, p2 = out / f"{sid}_R1.fastq.gz", out / f"{sid}_R2.fastq.gz"
+        # 1-3 planted somatic SNVs per line, so burden varies for the qtl2 test
+        sites = [("1", 3240 + 23 * k), ("2", 6120 + 17 * k), ("1", 11200 + 19 * k)][: k % 3 + 1]
+        muts = []
+        for c, pos in sites:
+            ref_base = mosaic[c][pos - 1].upper()
+            muts.append((c, pos, "T" if ref_base != "T" else "C", 0.25))
+        reads(mosaic, 2000, p1, p2, muts=muts)
+        sex = "M" if k % 2 else "F"
+        s.write(f"{sid}\t{ln}m1\t{ln}\tbxd\tliver\t{sex}\tchow\tBXD_test\t\n")
+        u.write(f"{sid}\tL1\tPE\t\tdata/{p1.name}\tdata/{p2.name}\n")
 print("test data written")

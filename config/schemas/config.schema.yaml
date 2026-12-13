@@ -42,12 +42,41 @@ properties:
   shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
   filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
   editing: {type: object, required: [source, format, anchor]}
-required: [samples, units, references, common_reference, modes, star, reads, callable, candidates, pon, cross_tissue, shearwater, filters, editing, scatter_count, contigs_regex]
+  genotypes:
+    type: object
+    properties:
+      founder_vcf: {type: string}
+      founders: {type: object}
+      gbrs: {type: object}
+      bxd: {type: object}
+  signatures:
+    type: object
+    properties:
+      enabled: {type: boolean}
+      callers: {type: array, items: {type: string, enum: [both, mutect2, shearwater]}}
+      pool_by: {type: array, items: {type: string, enum: [line, tissue, line_tissue]}}
+      rna_sbs: {type: string}
+      genome: {type: string}
+      cosmic_version: {type: number}
+      min_signatures: {type: integer, minimum: 1}
+      max_signatures: {type: integer, minimum: 1}
+      nmf_replicates: {type: integer, minimum: 1}
+    required: [enabled, callers, pool_by, genome, cosmic_version]
+  qtl2:
+    type: object
+    properties:
+      enabled: {type: boolean}
+      n_perm: {type: integer, minimum: 0}
+      alpha: {type: number}
+      drop: {type: number}
+    required: [enabled, n_perm, alpha, drop]
+required: [samples, units, references, common_reference, modes, star, reads, callable, candidates, pon, cross_tissue, shearwater, filters, editing, signatures, scatter_count, contigs_regex]
 definitions:
   mode:
     type: object
     properties:
-      reference: {type: string, enum: [own, common]}
+      reference: {type: string, enum: [own, common, pseudo]}
+      genotypes: {type: string, enum: [none, gbrs, bxd_geno]}
       cohort: {type: string, enum: [line, population]}
       pon_min_animals: {type: integer, minimum: 2}
       matched_normals: {type: boolean}

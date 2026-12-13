@@ -9,7 +9,11 @@ clips, deletions and (after SplitNCigarReads) splice junctions, so this
 masks read ends and junction-adjacent bases in one rule.
 
 Output columns: chrom pos ref alt depth alt_f alt_r ref_f ref_r
-                alt_masked_out alt_median_dist context flank
+                alt_masked_out alt_median_dist alt_tx_plus alt_tx_minus context flank
+
+alt_tx_plus / alt_tx_minus: alt-supporting fragments whose transcript of
+origin is on the + / - strand, from the library strandedness (NA when the
+library is unstranded). They resolve sites in overlapping antisense genes.
 """
 import gzip
 import statistics
@@ -34,17 +38,46 @@ def candidates(mutect_tsv, shearwater_tsv, sample):
     return sorted(sites)
 
 
+def ref_blocks(aln):
+    """Aligned blocks on the reference, [start, end). Consecutive M/=/X ops
+    are one block, as in mask_block_ends; I, D, N, S and H end a block."""
+    out, rpos, start = [], aln.reference_start, None
+    for op, n in aln.cigartuples or []:
+        if op in (0, 7, 8):
+            if start is None:
+                start = rpos
+        elif start is not None:
+            out.append((start, rpos))
+            start = None
+        if op in (0, 2, 3, 7, 8):  # consumes reference
+            rpos += n
+    if start is not None:
+        out.append((start, rpos))
+    return out
+
+
 def block_distance(aln, pos0):
-    for bs, be in aln.get_blocks():
+    for bs, be in ref_blocks(aln):
         if bs <= pos0 < be:
             return min(pos0 - bs, be - 1 - pos0)
     return -1
 
 
-def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask):
+def tx_strand(aln, strandedness):
+    """Transcript strand a fragment came from, or None if unstranded."""
+    if strandedness not in ("forward", "reverse"):
+        return None
+    r1_plus = (not aln.is_reverse) if not aln.is_read2 else aln.is_reverse
+    plus = r1_plus if strandedness == "forward" else not r1_plus
+    return "+" if plus else "-"
+
+
+def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask, strandedness="unstranded"):
     pos0 = pos - 1
     seen = set()
-    c = dict(depth=0, alt_f=0, alt_r=0, ref_f=0, ref_r=0, alt_masked_out=0)
+    masked_alt = set()  # fragments with the alt only inside the end mask
+    c = dict(depth=0, alt_f=0, alt_r=0, ref_f=0, ref_r=0, alt_masked_out=0,
+             alt_tx_plus=0, alt_tx_minus=0)
     dists = []
     for col in bam.pileup(chrom, pos0, pos0 + 1, truncate=True, stepper="nofilter",
                           ignore_overlaps=False, max_depth=1_000_000,
@@ -64,7 +97,7 @@ def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask):
             # already lowered BQ there, and masked alt reads are still counted.
             if d < end_mask:
                 if base == alt:
-                    c["alt_masked_out"] += 1
+                    masked_alt.add(aln.query_name)
                 continue  # masked mate: leave the fragment open for its other mate
             if aln.query_qualities is not None and aln.query_qualities[pr.query_position] < bq:
                 continue
@@ -74,9 +107,17 @@ def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask):
             if base == alt:
                 c["alt_" + strand] += 1
                 dists.append(d)
+                ts = tx_strand(aln, strandedness)
+                if ts:
+                    c["alt_tx_plus" if ts == "+" else "alt_tx_minus"] += 1
             elif base == ref:
                 c["ref_" + strand] += 1
+    # fragments whose alt fell in the mask and that were not counted through
+    # their other mate (a fragment-level count, like alt_f + alt_r)
+    c["alt_masked_out"] = len(masked_alt - seen)
     c["alt_median_dist"] = statistics.median(dists) if dists else "NA"
+    if strandedness not in ("forward", "reverse"):
+        c["alt_tx_plus"] = c["alt_tx_minus"] = "NA"
     return c
 
 
@@ -84,13 +125,16 @@ def main(sm):
     bam = pysam.AlignmentFile(sm.input.bam)
     fa = pysam.FastaFile(sm.input.fa)
     sites = candidates(sm.input.mutect, sm.input.shearwater, sm.wildcards.sample)
+    with open(sm.input.strandedness) as fh:
+        fh.readline()
+        strandedness = fh.readline().rstrip("\n").split("\t")[3]
     cols = ["chrom", "pos", "ref", "alt", "depth", "alt_f", "alt_r", "ref_f", "ref_r",
-            "alt_masked_out", "alt_median_dist", "context", "flank"]
+            "alt_masked_out", "alt_median_dist", "alt_tx_plus", "alt_tx_minus", "context", "flank"]
     with open(sm.output[0], "w") as out:
         out.write("\t".join(cols) + "\n")
         for chrom, pos, ref, alt in sites:
             c = count_site(bam, chrom, pos, ref, alt, int(sm.params.mapq), int(sm.params.bq),
-                           int(sm.params.end_mask))
+                           int(sm.params.end_mask), strandedness)
             start = max(0, pos - 2)
             ctx = fa.fetch(chrom, start, pos + 1).upper()
             if len(ctx) != 3:
@@ -101,7 +145,8 @@ def main(sm):
                 fl = "N" * 21
             out.write("\t".join(map(str, [chrom, pos, ref, alt, c["depth"], c["alt_f"], c["alt_r"],
                                           c["ref_f"], c["ref_r"], c["alt_masked_out"],
-                                          c["alt_median_dist"], ctx, fl])) + "\n")
+                                          c["alt_median_dist"], c["alt_tx_plus"],
+                                          c["alt_tx_minus"], ctx, fl])) + "\n")
     print(f"{len(sites)} candidate sites", file=sys.stderr)
 
 

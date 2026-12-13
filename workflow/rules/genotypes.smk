@@ -1,0 +1,295 @@
+# Founder haplotypes, per-unit germline variants and pseudo-references for
+# the multi-parent modes. A "genome" (wildcard gid) is the genome a sample
+# comes from: the line for BXD and CC (inbred), the animal for DO.
+#
+#   CC / DO : GBRS reconstructs founder haplotypes from each sample's own
+#             RNA-seq (genoprobs on the GRCm39 grid); samples of the same
+#             genome are averaged.
+#   BXD     : the standard BXD genotypes (GeneNetwork .geno), B vs D.
+#
+# Haplotypes x founder SNPs (MGP REL-2112, GRCm39) -> one germline VCF per
+# population (a column per genome). It is used three ways:
+#   1. SNV-only pseudo-reference per genome (homozygous-alt SNVs substituted
+#      into GRCm39, so coordinates, annotation and territory are unchanged);
+#   2. STAR WASP filtering at the genome's heterozygous sites;
+#   3. a known_germline filter on calls.
+# The same founder probabilities are exported to r/qtl2 (mapping.smk).
+
+GENO = config.get("genotypes", {})
+
+
+import os
+
+
+rule founder_snps:
+    """MGP founder SNPs on the exon territory (+/- 1 kb), PASS biallelic,
+    restricted to the founder strains in use."""
+    input:
+        territory=f"results/refs/{COMMON}/territory.bed",
+    output:
+        vcf="results/genotypes/founder_snps.vcf.gz",
+        csi="results/genotypes/founder_snps.vcf.gz.csi",
+    params:
+        url=GENO.get("founder_vcf", ""),
+        strains=lambda wc: ",".join(sorted({s for m in GENO.get("founders", {}).values() for s in m.values() if s})),
+    resources:
+        runtime=480,
+        mem_mb=8000,
+    log:
+        "logs/genotypes/founder_snps.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        awk 'BEGIN{{OFS="\\t"}}{{s=$2-1000; if (s<0) s=0; print $1,s,$3+1000}}' {input.territory} \
+          | sort -k1,1 -k2,2n | bedtools merge > {output.vcf}.regions.bed
+        bcftools view -R {output.vcf}.regions.bed -s {params.strains} -v snps -f PASS -m2 -M2 \
+            '{params.url}' -Ou 2> {log} \
+          | bcftools view -c 1 -Oz -o {output.vcf} 2>> {log}
+        bcftools index {output.vcf} 2>> {log}
+        rm -f {output.vcf}.regions.bed
+        """
+
+
+def gbrs_transition(wc):
+    row = samples.loc[wc.sample]
+    g = GENO.get("gbrs", {})
+    if row["mode"] == "cc":
+        return g.get("cc_transition", "tranprob.DO.G20.F.npz")
+    gen = row.get("generation", "") or g.get("do_generation", 20)
+    gen = min(int(gen), 100)
+    sex = "M" if str(row["sex"]).upper().startswith("M") else "F"
+    return f"tranprob.DO.G{gen}.{sex}.npz"
+
+
+rule gbrs_sample:
+    """GBRS on one sample: bowtie to the founder transcriptome, EMASE,
+    quantify, reconstruct, interpolate to the GRCm39 grid, export founder
+    probabilities. Commands follow the GBRS README (v1.x)."""
+    input:
+        fq=lambda wc: sample_fastqs(wc.sample),
+    output:
+        export="results/genotypes/gbrs/{sample}.founder_probs.tsv",
+        genotypes="results/genotypes/gbrs/{sample}.genotypes.tsv",
+    params:
+        data=GENO.get("gbrs", {}).get("data_dir", ""),
+        bowtie=GENO.get("gbrs", {}).get("bowtie_index", "bowtie.transcripts"),
+        transition=gbrs_transition,
+        paired=lambda wc: all(unit_row(wc.sample, u)["layout"] == "PE" for u in sample_units(wc.sample)),
+        r1=lambda wc: " ".join(sample_fastqs(wc.sample)[: len(sample_units(wc.sample))]),
+        r2=lambda wc: " ".join(sample_fastqs(wc.sample)[len(sample_units(wc.sample)):]),
+    threads: 8
+    resources:
+        mem_mb=32000,
+        runtime=720,
+    log:
+        "logs/genotypes/gbrs/{sample}.log",
+    container:
+        GENO.get("gbrs", {}).get("container", "docker://quay.io/jaxcompsci/gbrs_py3:latest")
+    shell:
+        """
+        set -euo pipefail
+        exec > {log} 2>&1
+        D={params.data}; T={resources.tmpdir}/gbrs_{wildcards.sample}; rm -rf $T; mkdir -p $T
+        align() {{ zcat $1 | bowtie -p {threads} -q -a --best --strata --sam -v 3 $D/{params.bowtie} - \
+                     | samtools view -bS - > $2; }}
+        align "{params.r1}" $T/r1.bam
+        emase bam2emase -i $T/r1.bam -m $D/emase.fullTranscripts.info -h A,B,C,D,E,F,G,H -o $T/r1.h5
+        if [ "{params.paired}" = "True" ]; then
+            align "{params.r2}" $T/r2.bam
+            emase bam2emase -i $T/r2.bam -m $D/emase.fullTranscripts.info -h A,B,C,D,E,F,G,H -o $T/r2.h5
+            emase get-common-alignments -i $T/r1.h5 -i $T/r2.h5 -o $T/all.h5
+        else
+            mv $T/r1.h5 $T/all.h5
+        fi
+        gbrs compress -i $T/all.h5 -o $T/all.compressed.h5
+        gbrs quantify -i $T/all.compressed.h5 -g $D/emase.gene2transcripts.tsv \
+            -L $D/emase.pooled.fullTranscripts.info -M 4 -a -o $T/s
+        gbrs reconstruct -e $T/s.multiway.genes.tpm -t $D/{params.transition} \
+            -x $D/gbrs_emissions_all_tissues.avecs.npz -g $D/ref.gene_pos.ordered_ensBuild_105.npz -o $T/s
+        gbrs interpolate -i $T/s.genoprobs.npz -g $D/ref.genome_grid.GRCm39.tsv \
+            -p $D/ref.gene_pos.ordered_ensBuild_105.npz -o $T/s.interpolated.genoprobs.npz
+        gbrs plot -i $T/s.interpolated.genoprobs.npz -o results/genotypes/gbrs/{wildcards.sample}.genome.pdf -n {wildcards.sample} || true
+        gbrs export -i $T/s.interpolated.genoprobs.npz -s A,B,C,D,E,F,G,H \
+            -g $D/ref.genome_grid.GRCm39.tsv -o {output.export}
+        cp $T/s.genotypes.tsv {output.genotypes}
+        rm -rf $T
+        """
+
+
+def cohort_samples_all(cohort):
+    return [s for s in samples.index if samples.loc[s, "cohort"] == cohort]
+
+
+GBRS_COHORTS = [c for c in sorted(set(samples["cohort"])) if geno_source(c) == "gbrs"]
+BXD_COHORTS = [c for c in sorted(set(samples["cohort"])) if geno_source(c) == "bxd_geno"]
+
+
+def _alt(xs, none):
+    return "|".join(re.escape(x) for x in xs) or none
+
+
+rule genome_haplotypes_gbrs:
+    """Average GBRS founder probabilities over the samples of each genome
+    (all tissues of a DO animal; all animals of a CC line)."""
+    input:
+        exports=lambda wc: expand(
+            "results/genotypes/gbrs/{s}.founder_probs.tsv", s=cohort_samples_all(wc.cohort)
+        ),
+        grid=os.path.join(GENO.get("gbrs", {}).get("data_dir", "gbrs"), "ref.genome_grid.GRCm39.tsv"),
+        fai=f"results/refs/{COMMON}/genome.fa.fai",
+    output:
+        alleleprobs="results/genotypes/{cohort}/alleleprobs.tsv.gz",
+        haplotypes="results/genotypes/{cohort}/haplotypes.tsv",
+    params:
+        units=lambda wc: [samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)],
+    wildcard_constraints:
+        cohort=_alt(GBRS_COHORTS, "NO_GBRS_COHORT"),
+    log:
+        "logs/genotypes/{cohort}/combine.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/combine_gbrs.py"
+
+
+rule genome_haplotypes_bxd:
+    """BXD line haplotypes from the standard GeneNetwork genotypes."""
+    input:
+        geno=GENO.get("bxd", {}).get("geno", "BXD.geno"),
+        chain=GENO.get("bxd", {}).get("chain", []) if GENO.get("bxd", {}).get("lift") else [],
+        fai=f"results/refs/{COMMON}/genome.fa.fai",
+    output:
+        alleleprobs="results/genotypes/{cohort}/alleleprobs.tsv.gz",
+        haplotypes="results/genotypes/{cohort}/haplotypes.tsv",
+    params:
+        units=lambda wc: sorted({samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)}),
+        pos_column=GENO.get("bxd", {}).get("pos_column", ""),
+        lift=bool(GENO.get("bxd", {}).get("lift", False)),
+    wildcard_constraints:
+        cohort=_alt(BXD_COHORTS, "NO_BXD_COHORT"),
+    log:
+        "logs/genotypes/{cohort}/bxd.log",
+    conda:
+        "../envs/crossmap.yaml"
+    script:
+        "../scripts/bxd_haplotypes.py"
+
+
+rule genome_germline:
+    """Germline SNV genotypes of every genome in a cohort (one VCF column
+    per genome) from its founder haplotypes and the founder SNPs."""
+    input:
+        haplotypes="results/genotypes/{cohort}/haplotypes.tsv",
+        founder_vcf="results/genotypes/founder_snps.vcf.gz",
+        csi="results/genotypes/founder_snps.vcf.gz.csi",
+    output:
+        vcf=temp("results/genotypes/{cohort}/germline.unsorted.vcf"),
+    params:
+        founders=lambda wc: GENO["founders"][geno_source(wc.cohort)],
+    resources:
+        mem_mb=8000,
+        runtime=480,
+    log:
+        "logs/genotypes/{cohort}/germline.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/founder_germline.py"
+
+
+rule genome_germline_index:
+    input:
+        "results/genotypes/{cohort}/germline.unsorted.vcf",
+    output:
+        vcf="results/genotypes/{cohort}/germline.vcf.gz",
+        tbi="results/genotypes/{cohort}/germline.vcf.gz.tbi",
+        sites="results/genotypes/{cohort}/germline_sites.tsv.gz",
+    log:
+        "logs/genotypes/{cohort}/germline_index.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        bcftools sort {input} -Oz -o {output.vcf} 2> {log}
+        bcftools index -t {output.vcf} 2>> {log}
+        ( printf 'genome\tchrom\tpos\n'
+          bcftools query -i 'GT="alt"' -f '[%SAMPLE\t%CHROM\t%POS\n]' {output.vcf} ) \
+          | gzip > {output.sites} 2>> {log}
+        """
+
+
+rule pseudo_fasta:
+    """SNV-only pseudo-reference of one genome: its homozygous-alt germline
+    SNVs written into the common reference (coordinates unchanged, so the
+    common annotation, territory and callable bases apply as they are)."""
+    input:
+        fa=f"results/refs/{COMMON}/genome.fa",
+        vcf=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz",
+        tbi=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz.tbi",
+    output:
+        temp("results/pseudo/{gid}/genome.fa"),
+    log:
+        "logs/pseudo/{gid}/consensus.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        bcftools view -s {wildcards.gid} -i 'GT="AA"' {input.vcf} -Oz -o {output}.vcf.gz 2> {log}
+        bcftools index -t {output}.vcf.gz 2>> {log}
+        echo "hom-alt SNVs: $(bcftools view -H {output}.vcf.gz | wc -l)" >> {log}
+        bcftools consensus -f {input.fa} -s {wildcards.gid} {output}.vcf.gz > {output} 2>> {log}
+        rm -f {output}.vcf.gz {output}.vcf.gz.tbi
+        """
+
+
+rule pseudo_star_index:
+    """STAR index of a pseudo-reference with the common annotation. Kept
+    only until the genome's samples are aligned (temp)."""
+    input:
+        fa="results/pseudo/{gid}/genome.fa",
+        gtf=f"results/refs/{COMMON}/annotation.gtf",
+    output:
+        temp(directory("results/pseudo/{gid}/star_index")),
+    params:
+        overhang=config["star"]["sjdb_overhang"],
+        sa=config["star"]["genome_sa_index_nbases"],
+    threads: 8
+    resources:
+        mem_mb=40000,
+        runtime=240,
+    log:
+        "logs/pseudo/{gid}/star_index.log",
+    conda:
+        "../envs/star.yaml"
+    shell:
+        """
+        mkdir -p {output} {resources.tmpdir}
+        rm -rf {resources.tmpdir}/star_index_pseudo_{wildcards.gid}
+        GTF_ARGS=""
+        if [ -s {input.gtf} ]; then
+            GTF_ARGS="--sjdbGTFfile {input.gtf} --sjdbOverhang {params.overhang}"
+        fi
+        STAR --runMode genomeGenerate --runThreadN {threads} \
+            --genomeDir {output} --genomeFastaFiles {input.fa} \
+            --genomeSAindexNbases {params.sa} $GTF_ARGS \
+            --outTmpDir {resources.tmpdir}/star_index_pseudo_{wildcards.gid} > {log} 2>&1
+        """
+
+
+rule genome_het_vcf:
+    """Heterozygous germline SNVs of one genome, for STAR WASP."""
+    input:
+        vcf=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz",
+        tbi=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz.tbi",
+    output:
+        "results/genotypes/genomes/{gid}.het.vcf",
+    log:
+        "logs/genotypes/genomes/{gid}.het.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        "bcftools view -s {wildcards.gid} -i 'GT=\"het\"' -H {input.vcf} 2> {log} | cut -f1-10 > {output}"

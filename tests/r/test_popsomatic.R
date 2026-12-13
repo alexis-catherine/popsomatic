@@ -131,4 +131,19 @@ cu <- data.table(sample = "a1_liv", pass = TRUE, mutect = TRUE, shearwater = TRU
 sp <- spectrum_table(cu)
 check(sp[set == "both" & scheme == "apobec3_split" & class == "C>T_TCW", n] == 2 &&
       sp[set == "both" & scheme == "apobec3_split", sum(n)] == 2, "APOBEC split counts unknown-strand G>A only")
+# signatures: SBS96 / RNA192 channels, folding, expansion, EM fit, QC
+source("R/signatures.R")
+check(length(SBS96) == 96 && length(RNA192) == 192 && !anyDuplicated(RNA192), "channel sets")
+check(identical(rna192_class(c("TCA", "TGA", "TCA"), c("C", "G", "C"), c("T", "A", "T"), c("+", "-", ".")),
+                c("T[C>T]A", "T[C>T]A", NA_character_)), "RNA channel on the transcript strand")
+rs <- data.table(MutationType = RNA192, s1 = as.numeric(RNA192 == "A[A>G]A"), s2 = 1 / 192)
+f96 <- rna_to_sbs96(rs)
+check(f96[MutationType == "T[T>C]T", s1] == 1 && abs(sum(f96$s2) - 1) < 1e-12, "fold RNA-SBS to SBS96")
+e <- sbs96_to_rna192(setNames(as.numeric(SBS96 == "A[C>T]G"), SBS96))
+check(e[["A[C>T]G"]] == 0.5 && e[["C[G>A]T"]] == 0.5, "strand-symmetric expansion of a DNA signature")
+S <- cbind(a = c(0.5, 0.5, 0, 0), b = c(0, 0, 0.5, 0.5))
+check(all(abs(fit_exposures(c(10, 10, 30, 30), S) - c(20, 60)) < 1e-6), "EM exposures")
+qc <- signature_qc(data.table(MutationType = SBS96, ed = as.numeric(grepl("T>C", SBS96)) / 16))
+check(grepl("editing_like", qc$qc_flags), "editing-like signature flagged")
+
 cat(sprintf("all %d R checks passed\n", ok))

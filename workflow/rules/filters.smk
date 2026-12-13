@@ -9,6 +9,26 @@
 # filters, then writes calls, per-sample burden and spectra.
 
 
+rule infer_strandedness:
+    input:
+        bam="results/bam/{ref}/{sample}.bam",
+        bai="results/bam/{ref}/{sample}.bam.bai",
+        genes="results/refs/{ref}/genes.bed",
+    output:
+        "results/qc/{ref}/{sample}.strandedness.tsv",
+    params:
+        mapq=config["reads"]["min_mapq"],
+        forced=config.get("library", {}).get("strandedness", "auto"),
+    resources:
+        runtime=60,
+    log:
+        "logs/qc/{ref}/{sample}.strandedness.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/infer_strandedness.py"
+
+
 rule read_support:
     input:
         bam="results/bam/{ref}/{sample}.bam",
@@ -16,6 +36,7 @@ rule read_support:
         fa="results/refs/{ref}/genome.fa",
         fai="results/refs/{ref}/genome.fa.fai",
         mutect="results/mutect2/{ref}/{sample}.pass_snvs.tsv",
+        strandedness="results/qc/{ref}/{sample}.strandedness.tsv",
         shearwater=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/shearwater.tsv.gz",
     output:
         "results/support/{ref}/{sample}.tsv",
@@ -53,6 +74,13 @@ rule filter_calls:
         coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
         utr3="results/refs/{ref}/utr3.bed",
         c2u=lambda wc: config["editing"].get("c2u_bed", {}).get(wc.ref, []),
+        trinuc=lambda wc: expand(
+            "results/callable/{{ref}}/{s}.trinuc.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+        strandedness=lambda wc: expand(
+            "results/qc/{{ref}}/{s}.strandedness.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+        germline=lambda wc: germline_sites_input(wc.ref, wc.cohort),
         genes="results/refs/{ref}/genes.bed",
         repeats="results/refs/{ref}/repeats.bed",
         exclude="results/refs/{ref}/exclude.bed",
@@ -64,6 +92,7 @@ rule filter_calls:
     output:
         calls="results/calls/{ref}/{cohort}.calls.tsv.gz",
         editing="results/calls/{ref}/{cohort}.editing.tsv",
+        sbs96="results/calls/{ref}/{cohort}.sbs96.tsv",
         passed="results/calls/{ref}/{cohort}.pass.tsv",
         burden="results/calls/{ref}/{cohort}.burden.tsv",
         spectrum="results/calls/{ref}/{cohort}.spectrum.tsv",
@@ -80,6 +109,7 @@ rule filter_calls:
         apobec_flag_only=config["filters"].get("apobec_flag_only", True),
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),
         min_covered_animals=config["pon"]["min_covered_animals"],
+        sig_callers=config["signatures"]["callers"],
     resources:
         mem_mb=16000,
         runtime=120,

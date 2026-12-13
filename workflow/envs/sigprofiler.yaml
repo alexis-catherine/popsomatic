@@ -1,0 +1,10 @@
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - SigProfilerExtractor==1.6.1
+      - SigProfilerAssignment==1.1.6
+      - SigProfilerMatrixGenerator==1.6.0

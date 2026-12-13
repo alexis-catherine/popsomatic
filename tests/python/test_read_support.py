@@ -68,7 +68,7 @@ def test_masked_first_mate_does_not_hide_other_mate(tmp_path):
     ]
     bam = make_bam(tmp_path, reads)
     c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
-    assert c["alt_masked_out"] == 1
+    assert c["alt_masked_out"] == 0  # the fragment was counted through mate 2
     assert c["alt_r"] == 1 and c["alt_f"] == 0 and c["depth"] == 1
 
 
@@ -81,3 +81,26 @@ def test_mask_block_ends_lowers_qualities(tmp_path):
     # blocks are query 0-21 and 22-41: first/last 6 bases of each masked
     masked = [i for i, v in enumerate(q) if v == 2]
     assert masked == list(range(0, 6)) + list(range(16, 28)) + list(range(36, 42))
+
+
+def test_tx_strand_from_library_orientation(tmp_path):
+    bam = make_bam(tmp_path, [("r1f", 70, REF[70:130], "60M", 0x1 | 0x40, 60),
+                              ("r2f", 80, REF[80:140], "60M", 0x1 | 0x80, 60)])
+    r1, r2 = sorted(bam, key=lambda a: a.query_name)
+    # reverse-stranded (dUTP / KAPA): read 1 on + means the transcript is on -
+    assert read_support.tx_strand(r1, "reverse") == "-"
+    assert read_support.tx_strand(r1, "forward") == "+"
+    assert read_support.tx_strand(r2, "reverse") == "+"
+    assert read_support.tx_strand(r1, "unstranded") is None
+
+
+def test_eqx_cigar_is_one_block(tmp_path):
+    import mask_block_ends
+    seq = with_alt(70, 60, 99, "A")
+    bam = make_bam(tmp_path, [("eqx", 70, seq, "29=1X30=", 0, 60)])
+    aln = next(iter(bam))
+    assert mask_block_ends.query_blocks(aln) == [(0, 60)]
+    mask_block_ends.mask_read(aln, 6, 2)
+    assert aln.query_qualities[29] > 2  # the mismatch itself is not masked
+    c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
+    assert c["alt_f"] == 1 and c["alt_masked_out"] == 0

@@ -51,7 +51,7 @@ def write_bed(path, rows):
 exons, shared, genes, excl = [], [], [], []
 tx_exons, tx_cds = {}, {}  # transcript_id -> exons / [cds_min, cds_max], for 3' UTRs
 tx_genes = {}  # gene_id -> [chrom, start, end, name, strand, biotype], from transcripts
-for chrom, s, e, strand, feat, a in read_gtf(sm.input.gtf, {"exon", "gene", "transcript", "CDS"}):
+for chrom, s, e, strand, feat, a in read_gtf(sm.input.gtf, {"exon", "gene", "transcript", "CDS", "stop_codon"}):
     if chrom not in keep_set:
         continue
     bt = a.get("gene_biotype", a.get("gene_type", "")) or "."
@@ -65,7 +65,7 @@ for chrom, s, e, strand, feat, a in read_gtf(sm.input.gtf, {"exon", "gene", "tra
         g[1], g[2] = min(g[1], s), max(g[2], e)
         continue
     tid = a.get("transcript_id")
-    if feat == "CDS":
+    if feat in ("CDS", "stop_codon"):  # Ensembl/GENCODE CDS excludes the stop codon
         if tid:
             cd = tx_cds.setdefault(tid, [s, e])
             cd[0], cd[1] = min(cd[0], s), max(cd[1], e)

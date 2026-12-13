@@ -8,3 +8,4 @@ dependencies:
   - htslib=1.21
   - bedtools=2.31.1
   - curl
+  - python=3.12

@@ -11,3 +11,11 @@ DO2_liver	DO2	DO	do	liver	F	chow	DO_test
 DO2_kidney	DO2	DO	do	kidney	F	chow	DO_test	
 DO3_liver	DO3	DO	do	liver	F	chow	DO_test	
 DO3_kidney	DO3	DO	do	kidney	F	chow	DO_test	
+BXD1_liver	BXD1m1	BXD1	bxd	liver	F	chow	BXD_test	
+BXD2_liver	BXD2m1	BXD2	bxd	liver	M	chow	BXD_test	
+BXD3_liver	BXD3m1	BXD3	bxd	liver	F	chow	BXD_test	
+BXD4_liver	BXD4m1	BXD4	bxd	liver	M	chow	BXD_test	
+BXD5_liver	BXD5m1	BXD5	bxd	liver	F	chow	BXD_test	
+BXD6_liver	BXD6m1	BXD6	bxd	liver	M	chow	BXD_test	
+BXD7_liver	BXD7m1	BXD7	bxd	liver	F	chow	BXD_test	
+BXD8_liver	BXD8m1	BXD8	bxd	liver	M	chow	BXD_test	

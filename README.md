@@ -43,11 +43,14 @@ Each mode sets the reference a sample is aligned to, which samples form its **co
 | | `inbred` | `bxd` | `cc` | `do` |
 |---|---|---|---|---|
 | Genome expectation | Homozygous everywhere | B6 / DBA/2J mosaic, mostly fixed, residual segregating regions | 8-founder mosaic, mostly fixed, residual heterozygosity | Heterozygous almost everywhere |
-| Reference | The strain's own assembly (`line_reference`) | GRCm39 (= B6 haplotype) | GRCm39 | GRCm39 |
+| Reference | The strain's own assembly (`line_reference`) | Per-line SNV pseudo-reference from the BXD genotypes | Per-line pseudo-reference from GBRS | Per-animal pseudo-reference from GBRS |
+| Founder haplotypes (`genotypes`) | none | `bxd_geno`: GeneNetwork BXD genotypes (B/D) | `gbrs`: GBRS on the line's own RNA-seq (all animals and tissues averaged) | `gbrs`: GBRS on the animal's own RNA-seq (all tissues averaged) |
 | Cohort | Animals of the same strain | All BXD animals in the population | All CC animals in the population | All DO animals in the population |
 | Panel of normals | Site-allele with alt reads in ≥ 2 animals of the strain | Same rule across lines: DBA/2J alleles recur in every line carrying the D haplotype | Same, across lines sharing a founder haplotype | Same, removes common germline alleles and recurrent artifacts |
 | Matched normal | None (cross-tissue filter if several tissues) | None (cross-tissue filter) | None (cross-tissue filter) | **Other tissues of the same animal**, passed to Mutect2 as normals; ≥ 2 tissues per animal required |
 | Germline guard | Recurrence | Recurrence + VAF ≤ 0.35; calls in single-animal lines tagged `line_singleton` | Same as BXD | Matched normals + cross-tissue read evidence + VAF ≤ 0.35 |
+
+**Pseudo-references and germline (bxd, cc, do).** Each genome (BXD or CC line, DO animal) gets founder haplotype blocks, either from GBRS (founders A-H on the GRCm39 grid, GBRS reference bundle for Ensembl 105) or from the BXD genotypes. Crossing those blocks with MGP REL-2112 founder SNPs gives the genome's germline SNVs (`results/genotypes/{cohort}/germline.vcf.gz`, one column per genome). Homozygous-alt SNVs are written into GRCm39 to make an SNV-only pseudo-reference, so coordinates, annotation, territory and callable bases stay those of GRCm39 and everything after alignment is reported there. Heterozygous SNVs drive STAR WASP filtering. WASP is skipped for a genome with none, such as a fully inbred line. All of these germline SNVs flag calls as `known_germline`. Set `reference: common` to align to plain GRCm39 instead. The GBRS export and grid parsers detect columns heuristically, so check `results/genotypes/{cohort}/haplotypes.tsv` on the first real run. GBRS ships DO transition matrices only. CC uses `genotypes.gbrs.cc_transition`, an early-generation DO matrix.
 
 Why cohorts are population-wide for BXD and CC: those designs have one or two animals per line, so a within-line normal has almost no power. A germline variant, however, is shared by every line that inherited that founder haplotype, so counting animals across the whole population removes it, while a somatic variant stays private to one animal.
 
@@ -109,6 +112,23 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 
 **IBD-with-B6 sensitivity set** (`ibd_b6:`). Each strain assembly is aligned to GRCm39 (minimap2 asm5), and 50 kb windows that are ≥ 80% aligned with divergence ≤ 0.05% are called identical by descent with B6. Calls and callable bases inside those windows, restricted to exons of transcripts annotated in every strain, are reported as `n_both_ibd` / `ibd_callable_bp` / `rate_both_ibd`. A strain effect that is driven by assembly or annotation differences should shrink in this set.
 
+**Library strand.** Each sample's strandedness is inferred from reads over genes without an antisense overlap (`results/qc/{ref}/{sample}.strandedness.tsv`), or forced with `library.strandedness`. In a stranded library the transcript strand of a site is taken from the alt-supporting fragments when at least 90% of at least 3 agree (`strand_source = library`). Otherwise it comes from the gene annotation, and is `.` where genes on both strands overlap. This resolves overlapping antisense genes for the editing and APOBEC classes.
+
+**Mutational opportunity.** For every sample, `results/callable/{ref}/{sample}.trinuc.tsv` gives the 32 pyrimidine-centred trinucleotide counts of its final callable bases. `{cohort}.sbs96.tsv` gives SBS96 counts with that opportunity and the per-channel rate.
+
+**Mutational signatures** (`signatures:`). PASS calls outside the editing class are counted in SBS96 catalogs. These are rescaled from callable-territory to genome trinucleotide content (GRCm39, sampled) and pooled by each `pool_by` grouping (line, tissue, line_tissue) for de novo extraction with SigProfilerExtractor. Each sample is then fit with SigProfilerAssignment: the de novo signatures are decomposed into COSMIC for `signatures.genome`. The default is mm39; mm10 is also bundled. Fits come from `decompose_fit`.
+- **RNA-SBS nuisance signatures.** If `signatures.rna_sbs` points to the COSMIC RNA-SBS file (192 RNA-strand channels), RNA-SBS1-5 are folded to 96 channels and added to the database as nuisance signatures, so editing and RNA-level artefacts are absorbed rather than leaking into SBS fits.
+- **RNA-SBS QC fit.** RNA-SBS exposures are also fit on each sample's strand-resolved 192-channel catalog, next to strand-symmetric SBS1 and SBS5, and written to `results/signatures/rna_sbs_exposures.tsv` as QC. The RNA-SBS1 (ADAR) fraction is a fourth editing estimate and a covariate in mapping. These signatures come from human lung tumours. Mouse liver C>U editing is mostly APOBEC1, which RNA-SBS2 (APOBEC3A) may fit poorly.
+- **Artifact flags.** De novo signatures that look like editing, APOBEC1, RT/deamination damage or 8-oxoG library damage are flagged in `signature_qc.tsv`.
+
+**QTL mapping** (`qtl2:`, bxd/cc/do). Individuals are samples carrying their genome's founder allele probabilities. Each tissue is scanned alone, and all tissues are also scanned pooled with tissue as a covariate.
+- **Phenotypes.** Primary: log burden, CLR exposures of SBS18, SBS1 and SBS5 (weighted by mutation count), and the C>A fraction. Every other signature is exploratory.
+- **Covariates.** Sex, diet, log10 callable bp, and the RNA-SBS1 fraction when available.
+- **Scan and thresholds.** `scan1` with LOCO kinship, then `scan1perm` thresholds, X-specific for DO/CC.
+- **Peaks.** Every peak above the threshold gets a 1.5-LOD support interval and three plots: the LOD curve, allele effects (BLUPs; CC founder colours, or B/D in Okabe-Ito blue/orange), and SNP association over the interval.
+- **SNP sources.** For CC/DO, SNP association uses `qtl2.cc_variants` (the qtl2 CC variant database) when set, otherwise MGP founder SNPs. For BXD, DBA/2J SNPs are scored by interpolated LOD, because every D SNP shares one strain distribution.
+- **Outputs.** `results/qtl2/{cohort}/inputs.rds` holds genoprobs, map, phenotypes, covariates and kinship, ready for your own qtl2 runs.
+
 **Optional common reference** (`common_reference.enabled`, off by default). Every inbred sample is also aligned to GRCm39 and the own-assembly PASS calls are lifted across to check concordance (`results/concordance/`).
 
 ## Outputs
@@ -121,6 +141,12 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 | `results/calls/{ref}/{cohort}.spectrum.tsv` | 12 transcribed-strand classes, 6 collapsed classes without A>G, A>G editing class, C>T split by TCW, by WCW and by APOBEC1-like; SBS96 without the A>G class |
 | `results/calls/{ref}/{cohort}.editing.tsv` | The three editing-fraction estimates |
 | `results/callable/{ref}/{sample}.summary.tsv` | Callable bases per sample |
+| `results/callable/{ref}/{sample}.trinuc.tsv` | Trinucleotide opportunity of the callable bases |
+| `results/calls/{ref}/{cohort}.sbs96.tsv` | SBS96 counts per sample with opportunity and rate |
+| `results/genotypes/{cohort}/` | Founder allele probabilities, haplotype blocks, germline VCF (bxd/cc/do) |
+| `results/signatures/{pool}/` | Pooled and per-sample matrices, de novo signatures, activities, exposures, signature QC |
+| `results/signatures/rna_sbs_exposures.tsv` | RNA-SBS exposures per sample (QC; RNA-SBS1 = ADAR) |
+| `results/qtl2/{cohort}/` | `peaks.tsv`, `thresholds.tsv`, `lod.tsv.gz`, `inputs.rds`, `plots/` |
 | `results/manifest.tsv` | Sample × reference → mode, cohort, units and output paths |
 | `results/samples.resolved.tsv` | Sample sheet with cohort and references resolved |
 
@@ -134,8 +160,8 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 
 ## Tests
 
-- `.test/` holds a toy dataset: two 35 kb assemblies (a "B6" and a "CAST" with 1% SNPs), three inbred animals per strain with one planted clonal SNV each, and two DO animals with two tissues each. Regenerate it with `python tests/make_test_data.py`.
-- CI (`.github/workflows/ci.yaml`) runs a dry run, the R and Python unit tests, and a smoke run of the whole DAG with real STAR/samtools/bcftools/bedtools/minimap2. GATK is replaced by `tests/shims/gatk` in the smoke run, so Mutect2 makes no calls there. The beta-binomial caller must recover the planted SNVs.
+- `.test/` holds a toy dataset: two 35 kb assemblies (a "B6" and a "CAST" with 1% SNPs), three inbred animals per strain with one planted clonal SNV each, three DO animals with two tissues each, and eight BXD lines (mosaics of B6 and the CAST toy genome, standing in for DBA/2J) with 1-3 planted SNVs each, a toy `.geno` file and founder VCF. The BXD cohort exercises pseudo-references, the germline filter and qtl2 mapping. `config/gbrs_dryrun.yaml` adds a dry run of DO through GBRS. Regenerate it with `python tests/make_test_data.py`.
+- CI (`.github/workflows/ci.yaml`) runs two dry runs, the R and Python unit tests, and a smoke run of the whole DAG with real STAR/samtools/bcftools/bedtools/minimap2 and r/qtl2. GATK is replaced by `tests/shims/gatk` in the smoke run, so Mutect2 makes no calls there. The beta-binomial caller must recover all planted SNVs, and qtl2 must produce at least one peak with plots. SigProfiler and GBRS are not run in CI.
 
 ```bash
 cd .test && snakemake -s ../workflow/Snakefile -n     # dry run
@@ -145,10 +171,7 @@ python -m pytest tests/python
 
 ## Roadmap
 
-- **CC and DO pseudo-references from GBRS.** Infer founder haplotypes from the RNA-seq itself with GBRS, build per-line (CC) or per-animal (DO) pseudo-references, and align to those in place of GRCm39.
-- **BXD per-line references** from B6 plus DBA/2J haplotype blocks.
-- Library-strand-aware transcript orientation, so sites in overlapping genes on opposite strands are resolved.
-- Mutational opportunity by trinucleotide for signature fitting.
+- First real runs of GBRS (CC/DO) and SigProfiler on CHPC. Both are wired and dry-run tested, but neither runs in CI.
 
 ## Layout
 
@@ -156,12 +179,15 @@ python -m pytest tests/python
 config/            config.yaml, sample and unit sheets, JSON schemas
 profiles/chpc/     SLURM profile
 workflow/Snakefile
-workflow/rules/    reference, fetch, align, callable, candidates, pon, mutect2,
-                   shearwater, filters, concordance, manifest
+workflow/rules/    reference, fetch, genotypes, align, callable, candidates, pon,
+                   mutect2, shearwater, filters, concordance, manifest,
+                   signatures, mapping
 workflow/scripts/  Python and R scripts called by rules
 workflow/envs/     pinned conda environments
 R/popsomatic.R     analysis library: counts, panel of normals, beta-binomial,
                    filters, burden, spectra, editing estimates
+R/signatures.R     SBS96 / RNA192 catalogs, opportunity rescaling, signature QC
+R/mapping.R        qtl2 genoprobs, phenotypes and covariates
 tests/             unit tests, toy-data generator, gatk shim for the smoke run
 ```
 

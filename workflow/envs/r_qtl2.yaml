@@ -1,0 +1,10 @@
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - r-base=4.4
+  - r-data.table=1.16
+  - r-r.utils=2.12
+  - r-qtl2
+  - r-rsqlite

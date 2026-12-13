@@ -5,25 +5,41 @@
 #   * read groups set at alignment, LB = sample, so duplicates are marked
 #     after merging lanes of the same library
 #   * unique reads get MAPQ 60 (GATK discards MAPQ 255)
-#   * optional WASP filtering with a germline VCF (bxd / cc / do)
+#   * WASP filtering at germline hets (haplotype-derived for bxd / cc / do,
+#     or the sample sheet germline_vcf)
+#   * modes with reference: pseudo align to the genome's SNV pseudo-reference
 
 
 def star_rg(wc):
     return f"ID:{wc.unit} SM:{wc.sample} LB:{wc.sample} PL:ILLUMINA PU:{wc.unit}"
 
 
-def star_wasp(wc):
-    vcf = germline_vcf(wc.sample)
-    if vcf and wc.ref == COMMON:
-        return (f"--waspOutputMode SAMtag --varVCFfile <(bcftools view -v snps -H {vcf} "
-                "| cut -f1-10) --outSAMattributes NH HI AS nM NM MD vA vG vW")
+def wasp_vcf(wc):
+    """Heterozygous SNVs for WASP: the genome's haplotype-derived het VCF,
+    else the sample sheet germline_vcf. Only on the common reference."""
+    if wc.ref != COMMON:
+        return []
+    if samples.loc[wc.sample, "genome"]:
+        return f"results/genotypes/genomes/{samples.loc[wc.sample, 'genome']}.het.vcf"
+    return germline_vcf(wc.sample) or []
+
+
+def star_wasp(wc, input):
+    """WASP arguments; the shell drops them when the VCF has no SNP records
+    (an inbred line without residual heterozygosity), which STAR rejects."""
+    if input.wasp:
+        v = input.wasp
+        src = f"<(bcftools view -v snps -H {v} | cut -f1-10)" if v.endswith("gz") else v
+        return (f"--waspOutputMode SAMtag --varVCFfile {src} "
+                "--outSAMattributes NH HI AS nM NM MD vA vG vW")
     return "--outSAMattributes NH HI AS nM NM MD"
 
 
 rule star_align:
     input:
         fq=fastqs,
-        index="results/refs/{ref}/star_index",
+        index=lambda wc: star_index_for(wc.sample, wc.ref),
+        wasp=wasp_vcf,
     output:
         bam=temp("results/star/{ref}/{sample}/{unit}.bam"),
         sj="results/star/{ref}/{sample}/{unit}.SJ.out.tab",
@@ -45,10 +61,20 @@ rule star_align:
         set -euo pipefail
         pfx={resources.tmpdir}/star_{wildcards.ref}_{wildcards.sample}_{wildcards.unit}/
         mkdir -p $pfx
-        STAR --runThreadN {threads} --genomeDir {input.index} \
+        WASP="{params.wasp}"; note=""
+        wasp_vcf="{input.wasp}"
+        if [ -n "$wasp_vcf" ]; then
+            n=$( (case "$wasp_vcf" in *gz) zcat "$wasp_vcf";; *) cat "$wasp_vcf";; esac) | grep -v -m1 '^#' | wc -l || true)
+            if [ "$n" -eq 0 ]; then
+                note="no heterozygous SNVs in $wasp_vcf: WASP off"
+                WASP="--outSAMattributes NH HI AS nM NM MD"
+            fi
+        fi
+        eval STAR --runThreadN {threads} --genomeDir {input.index} \
             --readFilesIn {input.fq} --readFilesCommand zcat \
             --outFileNamePrefix $pfx --outSAMtype BAM SortedByCoordinate \
-            --outSAMattrRGline {params.rg} {params.wasp} {params.extra} > {log} 2>&1
+            --outSAMattrRGline {params.rg} $WASP {params.extra} > {log} 2>&1
+        [ -z "$note" ] || echo "$note" >> {log}
         mv $pfx/Aligned.sortedByCoord.out.bam {output.bam}
         mv $pfx/SJ.out.tab {output.sj}
         mv $pfx/Log.final.out {output.final_log}
@@ -106,7 +132,7 @@ rule split_n_cigar:
     shell:
         """
         gatk --java-options "-Xmx12g" SplitNCigarReads -R {input.fa} -I {input.bam} \
-            -O {output.bam} --tmp-dir {resources.tmpdir} > {log} 2>&1
+            -O {output.bam} --tmp-dir {resources.tmpdir} --create-output-bam-index false > {log} 2>&1
         """
 
 
