@@ -94,7 +94,9 @@ rule merge_markdup:
         metrics="results/qc/{ref}/{sample}.markdup_metrics.txt",
     threads: 4
     resources:
-        mem_mb=24000,
+        # MarkDuplicates peaked at the 24 GB limit on a 30M-pair liver
+        # library (CHPC, Dec 2026); retries get 16 GB more each.
+        mem_mb=lambda wc, attempt: 32000 + 16000 * (attempt - 1),
         runtime=360,
     log:
         "logs/bam/{ref}/{sample}.markdup.log",
@@ -104,11 +106,15 @@ rule merge_markdup:
         """
         set -euo pipefail
         tmp={resources.tmpdir}/md_{wildcards.ref}_{wildcards.sample}
-        mkdir -p $tmp
-        samtools merge -@ {threads} -f -o $tmp/merged.bam {input} 2> {log}
+        rm -rf $tmp && mkdir -p $tmp
+        # Java heap = job memory minus 8 GB for JVM overhead and samtools.
+        xmx=$(( {resources.mem_mb} - 8000 ))
+        # Append, so a retry keeps the failed attempt's messages.
+        echo "== $(date) mem_mb={resources.mem_mb} Xmx=${{xmx}}m" >> {log}
+        samtools merge -@ {threads} -f -o $tmp/merged.bam {input} 2>> {log}
         # WASP: keep reads without vW or with vW:i:1 (passed).
         samtools view -@ {threads} -b -e '!([vW]) || [vW]==1' -o $tmp/wasp.bam $tmp/merged.bam 2>> {log}
-        gatk --java-options "-Xmx20g" MarkDuplicates -I $tmp/wasp.bam -O {output.bam} \
+        gatk --java-options "-Xmx${{xmx}}m" MarkDuplicates -I $tmp/wasp.bam -O {output.bam} \
             -M {output.metrics} --TMP_DIR $tmp >> {log} 2>&1
         rm -rf $tmp
         """
