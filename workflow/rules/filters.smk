@@ -100,7 +100,8 @@ rule editing_index:
     input:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
-        callable="results/callable/{ref}/{sample}.bed",
+        # raw callable bases: the index must not depend on cohort size
+        callable="results/callable/{ref}/{sample}.raw.bed",
         repeats=lambda wc: config["editing"].get("sine_bed", {}).get(wc.ref)
         or f"results/refs/{wc.ref}/repeats.bed",
         fa="results/refs/{ref}/genome.fa",

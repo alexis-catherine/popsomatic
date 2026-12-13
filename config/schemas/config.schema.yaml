@@ -37,7 +37,7 @@ properties:
     required: [min_mapq, min_baseq, end_mask]
   callable: {type: object, required: [min_depth]}
   candidates: {type: object, required: [min_alt_reads]}
-  pon: {type: object, required: [min_alt_reads, min_vaf, min_covered_animals], properties: {min_covered_animals: {type: integer, minimum: 1}}}
+  pon: {type: object, required: [min_alt_reads, min_vaf, min_covered_animals], properties: {min_covered_animals: {type: integer, minimum: 0}}}
   cross_tissue: {type: object, required: [min_alt_reads]}
   shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
   filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}

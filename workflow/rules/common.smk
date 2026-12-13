@@ -131,7 +131,8 @@ def _design_checks():
                 f"WARNING: cohort {cohort} on {ref} has {len(animals)} animals, but a base is "
                 f"callable only where >= {k} OTHER animals are covered (pon.min_covered_animals). "
                 "No base can qualify, so this cohort will have no callable bases and no calls. "
-                f"Lower pon.min_covered_animals to at most {max(len(animals) - 1, 0)} to analyse it.",
+                f"Lower pon.min_covered_animals to at most {max(len(animals) - 1, 0)} to analyse it "
+                "(0 turns the coverage check off).",
                 file=sys.stderr,
             )
         tissues_per_animal = samples.loc[ss].groupby("animal")["tissue"].nunique()

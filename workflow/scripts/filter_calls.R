@@ -48,7 +48,7 @@ calls <- build_calls(
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
-  utr3 = read_bed(snakemake@input$utr3), coverage = coverage,
+  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage,
   c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL
 )
 message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))

@@ -4,7 +4,7 @@ Outputs (all BED, 0-based half-open, sorted, merged where noted):
   territory.bed         merged exons on primary contigs
   genes.bed             chrom start end gene_id gene_name strand biotype
   exclude.bed           IG_*/TR_* genes plus the user exclude BED (merged)
-  utr3.bed              3' UTRs: exon parts past the last CDS base of each
+  utr3.bed              3' UTRs (BED6 with strand): exon parts past the last CDS base of each
                         coding transcript (works for Ensembl, GENCODE and
                         gffread GTFs, which name UTR features differently)
   shared_territory.bed  merged exons of transcripts whose GRCm39 parent is
@@ -88,9 +88,9 @@ utr3 = []
 for tid, (cmin, cmax) in tx_cds.items():
     for c, s, e, st in tx_exons.get(tid, []):
         if st == "+" and e > cmax:
-            utr3.append((c, max(s, cmax), e))
+            utr3.append((c, max(s, cmax), e, "+"))
         elif st == "-" and s < cmin:
-            utr3.append((c, s, min(e, cmin)))
+            utr3.append((c, s, min(e, cmin), "-"))
 
 if sm.params.user_exclude:
     for l in open(sm.params.user_exclude):
@@ -139,7 +139,13 @@ for path in ibd_paths:
         if len(f) >= 3 and f[0] in keep_set:
             ibd.append((f[0], int(f[1]), int(f[2])))
 write_bed(sm.output.ibd_set, intersect(shared_m, merge(ibd)) if ibd else [])
-write_bed(sm.output.utr3, merge(utr3))
+# 3' UTRs keep their strand (BED6, merged per strand) so an antisense gene's
+# UTR does not flag a site whose transcript strand is known.
+utr3_rows = []
+for st in ("+", "-"):
+    utr3_rows += [(c, s, e, "utr3", 0, st) for c, s, e in merge([u[:3] for u in utr3 if u[3] == st])]
+utr3_rows.sort(key=lambda x: (rank.get(x[0], 1e9), x[1], x[2]))
+write_bed(sm.output.utr3, utr3_rows)
 write_bed(sm.output.exclude, merge(excl))
 genes.sort(key=lambda x: (rank[x[0]], x[1], x[2]))
 write_bed(sm.output.genes, genes)

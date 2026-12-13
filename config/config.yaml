@@ -154,7 +154,8 @@ pon:
   # animals of its cohort are covered (depth >= callable.min_depth), so the
   # panel of normals had a chance to see a germline variant or artifact there.
   # Bases below it leave both the calls and the denominator. Cohorts with
-  # fewer than k + 1 animals get a warning (no base can qualify).
+  # fewer than k + 1 animals get a warning (no base can qualify). 0 turns
+  # the check off.
   min_covered_animals: 5
 
 cross_tissue:

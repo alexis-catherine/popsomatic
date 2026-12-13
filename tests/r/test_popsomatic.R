@@ -120,4 +120,15 @@ calls4 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), sup
 check(calls4$f_pon_uncovered && calls4$f_not_callable && !calls4$pass,
       "uncovered panel of normals and outside own callable BED both fail")
 
+# stranded 3' UTR membership; spectrum APOBEC sets include unknown-strand G>A
+u3 <- data.table(chrom = "1", start = 0L, end = 100L, name = "utr3", score = 0L, strand = "-")
+check(identical(in_bed_stranded(c("1", "1", "1"), c(50L, 50L, 50L), c("+", "-", "."), u3),
+                c(FALSE, TRUE, TRUE)), "3' UTR must match a known strand")
+cu <- data.table(sample = "a1_liv", pass = TRUE, mutect = TRUE, shearwater = TRUE, caller = "both",
+                 class_tx = c("C>T", "G>A", "G>A"), class6 = "C>T", strand = c("+", ".", "+"),
+                 editing_class = FALSE, apobec_tcw = c(TRUE, TRUE, FALSE), apobec1_wcw = FALSE,
+                 apobec1_like = FALSE, sbs96 = NA_character_)
+sp <- spectrum_table(cu)
+check(sp[set == "both" & scheme == "apobec3_split" & class == "C>T_TCW", n] == 2 &&
+      sp[set == "both" & scheme == "apobec3_split", sum(n)] == 2, "APOBEC split counts unknown-strand G>A only")
 cat(sprintf("all %d R checks passed\n", ok))

@@ -163,6 +163,19 @@ in_bed <- function(chrom, pos, bed) {
   out
 }
 
+#' Membership in a stranded BED6: with a known site strand only intervals on
+#' that strand count; with unknown strand ("."), any interval counts.
+in_bed_stranded <- function(chrom, pos, strand, bed) {
+  if (is.null(bed) || !nrow(bed)) return(rep(FALSE, length(pos)))
+  if (!"strand" %in% names(bed)) return(in_bed(chrom, pos, bed))
+  out <- in_bed(chrom, pos, bed)
+  for (st in c("+", "-")) {
+    i <- which(strand == st)
+    if (length(i)) out[i] <- in_bed(chrom[i], pos[i], bed[strand == st])
+  }
+  out
+}
+
 #' Transcribed strand of each site from the gene table: "+", "-", or "." when
 #' no gene or genes on both strands overlap.
 gene_strand <- function(chrom, pos, genes) {
@@ -356,7 +369,7 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }
   calls[, apobec_tcw := !is.na(context) & apobec_context(context, strand, class_tx)]
   calls[, apobec1_wcw := !is.na(context) & apobec1_context(context, strand, class_tx)]
-  calls[, in_utr3 := in_bed(chrom, pos, utr3)]
+  calls[, in_utr3 := in_bed_stranded(chrom, pos, strand, utr3)]
   calls[, apobec1_mooring := apobec1_mooring(flank, strand, class_tx)]
   # APOBEC1-like: WCW, plus a 3' UTR position or a mooring-like A/U-rich flank
   calls[, apobec1_like := apobec1_wcw & (in_utr3 | apobec1_mooring)]
@@ -484,16 +497,19 @@ spectrum_table <- function(calls) {
   rbindlist(lapply(names(sets), function(nm) {
     keep <- eval(sets[[nm]], envir = pc)
     z <- pc[keep]
+    z[, ct_set := class_tx == "C>T" | (strand == "." & class_tx == "G>A")]
     rbind(
       z[strand != ".", .(n = .N), by = .(sample, class = class_tx)][, scheme := "transcribed_12"],
       z[editing_class == FALSE, .(n = .N), by = .(sample, class = class6)][, scheme := "collapsed_6_no_AG"],
       z[editing_class == TRUE, .(n = .N), by = .(sample)][, `:=`(class = "A>G_editing_class",
                                                                  scheme = "editing")],
-      z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec_tcw, "C>T_TCW", "C>T_other"))
+      # C>T on the transcript, plus G>A of unknown strand (C>T on the other
+      # strand), the same set the APOBEC flags and burden counts use
+      z[ct_set == TRUE, .(n = .N), by = .(sample, class = fifelse(apobec_tcw, "C>T_TCW", "C>T_other"))
         ][, scheme := "apobec3_split"],
-      z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec1_wcw, "C>T_WCW", "C>T_other"))
+      z[ct_set == TRUE, .(n = .N), by = .(sample, class = fifelse(apobec1_wcw, "C>T_WCW", "C>T_other"))
         ][, scheme := "apobec1_split"],
-      z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec1_like, "C>T_APOBEC1_like", "C>T_other"))
+      z[ct_set == TRUE, .(n = .N), by = .(sample, class = fifelse(apobec1_like, "C>T_APOBEC1_like", "C>T_other"))
         ][, scheme := "apobec1_like_split"],
       z[editing_class == FALSE & !is.na(sbs96), .(n = .N), by = .(sample, class = sbs96)][, scheme := "sbs96_no_AG"]
     )[, set := nm]
