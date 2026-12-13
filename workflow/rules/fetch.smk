@@ -2,10 +2,18 @@
 # One job per run, so with --slurm-array-jobs these become one array.
 
 
+FETCH = config.get("fetch", {}) or {}
+_fq = (lambda f: f) if FETCH.get("keep_fastq", True) else temp
+
+
 rule fetch_sra:
+    """fetch.keep_fastq: false makes the FASTQs temporary (deleted once the
+    sample is aligned), for runs larger than the scratch quota. Each job
+    takes one `sra_downloads` resource, so `--resources sra_downloads=8`
+    caps parallel downloads without capping other jobs."""
     output:
-        r1="results/fastq/{sample}/{unit}_R1.fastq.gz",
-        r2="results/fastq/{sample}/{unit}_R2.fastq.gz",
+        r1=_fq("results/fastq/{sample}/{unit}_R1.fastq.gz"),
+        r2=_fq("results/fastq/{sample}/{unit}_R2.fastq.gz"),
     params:
         srr=lambda wc: unit_row(wc.sample, wc.unit)["srr"],
         outdir=lambda wc: f"results/fastq/{wc.sample}",
@@ -13,6 +21,7 @@ rule fetch_sra:
     resources:
         mem_mb=8000,
         runtime=360,
+        sra_downloads=1,
     log:
         "logs/fetch/{sample}/{unit}.log",
     conda:

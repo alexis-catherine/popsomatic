@@ -169,3 +169,42 @@ snakemake --profile profiles/chpc $(cat b6.targets)
 Outputs are in `results/` (see README "Outputs"). The main tables are
 `results/calls/{ref}/{cohort}.burden.tsv`, `.spectrum.tsv`, `.pass.tsv` and
 `.editing.tsv`, and `results/signatures/`.
+
+## 7. Full GxDiet run: all tissues
+
+`config/samples_all.tsv` and `config/units_all.tsv` list every B6, NZO and CAST
+library in GEO SuperSeries GSE235498: 375 libraries, 558 SRA runs, 10 tissues
+(liver, kidney, muscle, adipose, islets, heart, hypothalamus, DVC, ovary,
+testis), about 1.8 TB of SRA data. Islets are 150 bp reads at ~100M pairs and
+are 40% of the total. The 45 islet libraries listed in both islet series are
+one sample each, with all their runs as units.
+
+The overlay `config/gxdiet_all.yaml` points at those sheets, turns on
+`fetch.keep_fastq: false` (each FASTQ is deleted once its sample is aligned)
+and sets the RNA-SBS file. STAR jobs have priority over downloads, and
+`--resources sra_downloads=8` caps parallel downloads:
+
+```bash
+snakemake --profile profiles/chpc --configfile config/config.yaml config/gxdiet_all.yaml \
+  --resources sra_downloads=8
+```
+
+Final BAMs are kept (every cohort pileup reads all of a strain's BAMs), so
+plan for roughly 4-6 GB per library, about 2 TB in all, plus temporary space
+for the downloads in flight.
+
+**Mouse IDs.** GEO gives no mouse ID: the ORSAM barcode in each title is per
+library. Without a mapping every library is its own animal, so the
+cross-tissue filter and mosaic calling see one tissue per animal and find
+nothing, and a variant shared by two tissues of one mouse is treated as
+recurrent (panel of normals). Rebuild the sheets with a two-column
+`orsam<TAB>mouse` table to fix that:
+
+```bash
+python scripts/gxdiet_all_sheet.py gsm.tsv runs.tsv config/samples_all.tsv config/units_all.tsv animals.tsv
+```
+
+`gsm.tsv` comes from the GEO record of GSE235498
+(`acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief`) and `runs.tsv` from
+NCBI eutils `efetch db=sra rettype=runinfo` of its SRX accessions; see the
+script's docstring.

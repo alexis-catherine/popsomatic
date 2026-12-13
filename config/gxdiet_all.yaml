@@ -1,0 +1,16 @@
+# Overlay for the full GxDiet run: every library of B6, NZO and CAST in
+# SuperSeries GSE235498 (375 libraries, 558 SRA runs, 10 tissues), with
+# mosaic calling. Run from the repository root:
+#   snakemake --profile profiles/chpc --configfile config/config.yaml config/gxdiet_all.yaml \
+#     --resources sra_downloads=8
+# Sheets made by scripts/gxdiet_all_sheet.py. GEO has no mouse ID (ORSAM is per
+# library), so until an ORSAM -> mouse table is supplied each library is its own
+# animal: cross-tissue filtering and mosaic calling then find nothing, and a
+# variant shared by two tissues of one mouse counts as recurrent (PoN), which
+# is conservative for tissue-private burden.
+samples: config/samples_all.tsv
+units: config/units_all.tsv
+fetch:
+  keep_fastq: false            # ~1.8 TB of SRA data; FASTQs go once aligned
+signatures:
+  rna_sbs: resources/COSMIC_v3.6_RNA-SBS_GRCh37.txt
