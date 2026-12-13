@@ -40,3 +40,10 @@ set-resources:
     mem_mb: 48000
   ibd_b6_windows:
     mem_mb: 64000
+  # Optional: send downloads to CHPC's data transfer nodes (faster link,
+  # 12 cores / 96 GB per node for Slurm jobs). Partition/account per
+  # https://www.chpc.utah.edu (DTN access via Slurm): notchpeak-dtn on
+  # notchpeak, redwood-dtn on redwood (Protected Environment).
+  # fetch_sra:
+  #   slurm_partition: "redwood-dtn"
+  #   slurm_account: "dtn"

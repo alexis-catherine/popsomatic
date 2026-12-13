@@ -19,8 +19,10 @@ rule fetch_sra:
         outdir=lambda wc: f"results/fastq/{wc.sample}",
     threads: 6
     resources:
-        mem_mb=8000,
-        runtime=360,
+        # fasterq-dump on a ~50M-pair library peaked at the old 8 GB limit and
+        # was killed silently (CHPC liver run, Dec 2026); retry adds 16 GB.
+        mem_mb=lambda wc, attempt: 24000 + 16000 * (attempt - 1),
+        runtime=720,
         sra_downloads=1,
     log:
         "logs/fetch/{sample}/{unit}.log",
@@ -30,15 +32,15 @@ rule fetch_sra:
         """
         set -euo pipefail
         tmp={resources.tmpdir}/sra_{wildcards.sample}_{wildcards.unit}
-        mkdir -p $tmp {params.outdir}
+        rm -rf $tmp && mkdir -p $tmp {params.outdir}
         prefetch --max-size u -O $tmp {params.srr} > {log} 2>&1
         vdb-validate $tmp/{params.srr} >> {log} 2>&1
         fasterq-dump --split-3 -e {threads} -t $tmp -O $tmp $tmp/{params.srr} >> {log} 2>&1
         if [ -f $tmp/{params.srr}_1.fastq ]; then
-            pigz -p {threads} -c $tmp/{params.srr}_1.fastq > {output.r1}
-            pigz -p {threads} -c $tmp/{params.srr}_2.fastq > {output.r2}
+            pigz -p {threads} -c $tmp/{params.srr}_1.fastq > {output.r1} 2>> {log}
+            pigz -p {threads} -c $tmp/{params.srr}_2.fastq > {output.r2} 2>> {log}
         else
-            pigz -p {threads} -c $tmp/{params.srr}.fastq > {output.r1}
+            pigz -p {threads} -c $tmp/{params.srr}.fastq > {output.r1} 2>> {log}
             : | gzip > {output.r2}
         fi
         rm -rf $tmp
