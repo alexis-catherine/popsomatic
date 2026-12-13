@@ -295,6 +295,31 @@ signatures:
     n_windows: 2000
 
 # ---------------------------------------------------------------------------
+# Functional annotation (SnpEff) and selection (dndscv)
+# ---------------------------------------------------------------------------
+# SnpEff databases are built per reference from the same FASTA and GTF the
+# samples were aligned to, so effects are in the calls' own coordinates.
+# Calls get the most severe effect, impact, gene, transcript, HGVS c./p. and
+# the GRCm39 parent transcript/gene (Ensembl strain builds record the parent
+# as projection_parent_transcript; Liftoff copies keep the source ID).
+annotation:
+  parent_reference: ""          # reference the parent IDs refer to; "" = common_reference.name
+  snpeff:
+    enabled: true
+    upstream_downstream: 0      # SnpEff -ud: 0 reports nearest-gene distance only
+    mem_mb: 16000
+  # dN/dS (dndscv) with a reference built from each assembly's GTF. Off by
+  # default: it needs hundreds of coding mutations to say anything, and
+  # dndscv's covariates are human-only (cv = NULL here).
+  dndscv:
+    enabled: false
+    caller: both                # both | mutect2 | shearwater
+    min_mutations: 50
+    max_muts_per_gene_per_sample: 3
+    max_coding_muts_per_sample: 3000
+    mem_mb: 24000
+
+# ---------------------------------------------------------------------------
 # QTL mapping with r/qtl2 (bxd / cc / do cohorts)
 # ---------------------------------------------------------------------------
 # Phenotypes per animal: log burden per tissue, CLR exposures of SBS18, SBS1

@@ -1,0 +1,9 @@
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # SnpEff 5.2 runs on Java 11+. Java picks CPU features at run time, so it
+  # does not have the AVX2 problem of some prebuilt native binaries.
+  - snpeff=5.2
+  - python=3.12

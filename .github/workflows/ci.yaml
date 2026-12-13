@@ -56,6 +56,13 @@ jobs:
         run: >
           sudo Rscript -e 'install.packages("qtl2",
           repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest")'
+      - name: Install SnpEff 5.2 (bioconda package, Java 17 on the runner)
+        run: |
+          pip install zstandard
+          curl -sSL -o /tmp/snpeff.conda https://conda.anaconda.org/bioconda/noarch/snpeff-5.2-hdfd78af_3.conda
+          mkdir -p $HOME/snpeff && cd $HOME/snpeff && unzip -q /tmp/snpeff.conda
+          python -c "import zstandard, tarfile, glob; [tarfile.open(fileobj=zstandard.ZstdDecompressor().stream_reader(open(f, 'rb')), mode='r|').extractall('.') for f in glob.glob('pkg-*.tar.zst')]"
+          echo "$HOME/snpeff/bin" >> $GITHUB_PATH
       - name: Run workflow
         working-directory: .test
         run: PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake -s ../workflow/Snakefile -c 2
@@ -68,6 +75,14 @@ jobs:
           done
           n=$(awk -F'\t' 'NR>1' results/calls/B6toy/bxd-BXD_test.pass.tsv | wc -l)
           echo "BXD: $n PASS calls"; test "$n" -eq 15
+      - name: Check SnpEff annotation and GRCm39 parent IDs
+        working-directory: .test
+        run: |
+          zcat results/calls/CASTtoy/inbred-CAST.annotated.tsv.gz | awk -F'\t' '
+            NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
+            $h["pass"]=="TRUE" {n++; if ($h["ann_impact"]!="" && $h["parent_transcript"]=="ENSMUST0000003") ok++}
+            END {print n" PASS, "ok" annotated with parent"; exit !(n==3 && ok==3)}'
+          grep -c "^CAST_" results/calls/CASTtoy/inbred-CAST.impact.tsv
       - name: Check qtl2 peaks and plots
         working-directory: .test
         run: |

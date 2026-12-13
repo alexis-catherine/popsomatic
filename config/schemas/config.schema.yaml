@@ -43,6 +43,11 @@ properties:
   filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
   editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}}}
   mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
+  annotation:
+    type: object
+    properties:
+      snpeff: {type: object, properties: {enabled: {type: boolean}, upstream_downstream: {type: integer, minimum: 0}}}
+      dndscv: {type: object, properties: {enabled: {type: boolean}, caller: {type: string, enum: [both, mutect2, shearwater]}}}
   genotypes:
     type: object
     properties:
