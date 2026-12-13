@@ -144,6 +144,41 @@ check(!any(artifact_cluster("19", c(1000L, 1500L), c("A>G", "C>T"), c(TRUE, FALS
 check(!any(artifact_cluster("19", c(1000L, 1500L), c("A>G", "C>T"), c(TRUE, TRUE), 0L)),
       "artifact cluster: window 0 turns it off")
 
+# early embryonic mosaic classification
+check(identical(germ_layer(c("Liver", "skeletal_muscle", "DVC", "islets", "eye")),
+                c("endoderm", "mesoderm", "ectoderm", "endoderm", "unknown")), "germ layers")
+ms <- data.table(sample = c("A1_l", "A1_h", "A1_hy", "A2_l"), animal = c("A1", "A1", "A1", "A2"),
+                 line = "B6", tissue = c("liver", "heart", "hypothalamus", "liver"))
+site <- function(pos, alt_l, alt_h, alt_hy) data.table(
+  sample = c("A1_l", "A1_h", "A1_hy"), chrom = "1", pos = pos, ref = "C", alt = "T",
+  depth = 100L, alt_n = as.integer(c(alt_l, alt_h, alt_hy)))
+cnt <- rbind(site(10L, 10, 8, 0), site(20L, 50, 45, 52), site(30L, 10, 0, 0), site(40L, 10, 60, 0),
+             data.table(sample = "A2_l", chrom = "1", pos = 50L, ref = "C", alt = "T", depth = 100L, alt_n = 9L))
+cl <- data.table(sample = c("A1_l", "A1_l", "A1_l", "A1_l", "A1_h", "A2_l"), animal = c(rep("A1", 5), "A2"),
+                 chrom = "1", pos = c(10L, 20L, 30L, 40L, 10L, 50L), ref = "C", alt = "T")
+mcfg <- list(min_alt_reads = 2, min_tissues = 2, max_vaf = 0.35, germline_vaf = c(0.35, 0.65),
+             germline_frac = 0.8, germ_layers = NULL)
+ma <- mosaic_annotate(copy(cl), cnt, ms, mcfg, min_depth = 10)
+check(identical(ma$mosaic_class, c("early_embryonic_mosaic", "private_germline", "tissue_private",
+                                   "shared_high_vaf", "early_embryonic_mosaic", "single_tissue_animal")),
+      "mosaic classes")
+check(ma$germ_layers[1] == "endoderm+mesoderm" && ma$n_tissues_alt[1] == 2 && ma$n_tissues_covered[1] == 3,
+      "mosaic sharing pattern")
+check(ma$tissue_vafs[1] == "heart:0.080;hypothalamus:0.000;liver:0.100", "per-tissue VAF string")
+ma[, `:=`(mosaic_pass = mosaic_class == "early_embryonic_mosaic", line = "B6", class_tx = "C>T",
+          class6 = "C>T", sbs96 = "A[C>T]A", editing_class = FALSE, caller = c(rep("both", 4), "shearwater", "both"),
+          tissue = ms$tissue[match(sample, ms$sample)])]
+mt <- mosaic_table(ma)
+check(nrow(mt) == 1 && mt$called_in == "heart,liver" && mt$callers == "both,shearwater",
+      "one mosaic row per animal and site")
+beds <- list(A1_l = data.table(chrom = "1", start = 0L, end = 100L), A1_h = data.table(chrom = "1", start = 50L, end = 150L),
+             A1_hy = data.table(chrom = "1", start = 90L, end = 200L), A2_l = data.table(chrom = "1", start = 0L, end = 100L))
+sh <- animal_shared_callable(beds, ms, 2L)
+check(nrow(sh) == 1 && sh$shared_callable_bp == 100, "bases callable in >= 2 tissues")
+sm <- mosaic_summary(mt, sh, ms)
+check(sm$burden$n_mosaic == 1 && abs(sm$burden$mosaic_rate - 0.01) < 1e-12 && nrow(sm$sharing) == 1,
+      "mosaic burden and sharing summary")
+
 source("R/signatures.R")
 check(length(SBS96) == 96 && length(RNA192) == 192 && !anyDuplicated(RNA192), "channel sets")
 check(identical(rna192_class(c("TCA", "TGA", "TCA"), c("C", "G", "C"), c("T", "A", "T"), c("+", "-", ".")),
