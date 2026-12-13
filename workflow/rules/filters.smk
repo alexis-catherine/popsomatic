@@ -96,6 +96,10 @@ rule filter_calls:
         passed="results/calls/{ref}/{cohort}.pass.tsv",
         burden="results/calls/{ref}/{cohort}.burden.tsv",
         spectrum="results/calls/{ref}/{cohort}.spectrum.tsv",
+        mosaic="results/mosaic/{ref}/{cohort}.mosaic.tsv",
+        mosaic_burden="results/mosaic/{ref}/{cohort}.burden.tsv",
+        mosaic_spectrum="results/mosaic/{ref}/{cohort}.spectrum.tsv",
+        mosaic_sharing="results/mosaic/{ref}/{cohort}.sharing.tsv",
     params:
         mode=lambda wc: cohort_mode(wc.cohort),
         mode_cfg=lambda wc: config["modes"][cohort_mode(wc.cohort)],
@@ -110,6 +114,11 @@ rule filter_calls:
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),
         artifact_window=config["editing"].get("artifact_cluster_window", 2000),
         min_covered_animals=config["pon"]["min_covered_animals"],
+        mosaic=lambda wc: {
+            "enabled": True, "min_alt_reads": config["cross_tissue"]["min_alt_reads"],
+            "min_tissues": 2, "max_vaf": 0.35, "germline_vaf": [0.35, 0.65],
+            "germline_frac": 0.8, "germ_layers": {}, **(config.get("mosaic") or {}),
+        },
         sig_callers=config["signatures"]["callers"],
     resources:
         mem_mb=16000,

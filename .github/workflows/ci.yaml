@@ -75,6 +75,11 @@ jobs:
           done
           n=$(awk -F'\t' 'NR>1' results/calls/B6toy/bxd-BXD_test.pass.tsv | wc -l)
           echo "BXD: $n PASS calls"; test "$n" -eq 15
+      - name: Check mosaic tables are written (DO animals have two tissues)
+        working-directory: .test
+        run: |
+          test "$(awk 'NR>1' results/mosaic/B6toy/do-DO_test.burden.tsv | wc -l)" -eq 3
+          head -1 results/mosaic/B6toy/do-DO_test.mosaic.tsv | grep -q germ_layers
       - name: Check SnpEff annotation and GRCm39 parent IDs
         working-directory: .test
         run: |

@@ -419,6 +419,11 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     f <- sub("^f_", "", fcols[r]); if (length(f)) paste(f, collapse = ";") else "PASS"
   }), .SDcols = fcols]
   calls[, line_singleton := !is.na(line_animals) & line_animals < 2]
+  if (!is.null(p$mosaic) && isTRUE(p$mosaic$enabled)) {
+    calls <- mosaic_annotate(calls, counts, samples, p$mosaic, p$min_depth)
+    other <- setdiff(fcols, c("f_cross_tissue", "f_high_vaf"))
+    calls[, mosaic_pass := mosaic_class == "early_embryonic_mosaic" & !Reduce(`|`, .SD), .SDcols = other]
+  }
   calls[, caller := fifelse(mutect & shearwater, "both", fifelse(mutect, "mutect2", "shearwater"))]
   calls[, in_ibd_set := in_ibd_set & in_callable]
   setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "filters", "class_tx",
@@ -427,6 +432,138 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
                        "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
   setorder(calls, sample, chrom, pos)
   calls[]
+}
+
+# ---------------------------------------------------------------------------
+# Early embryonic mosaic variants (animals with several tissues)
+# ---------------------------------------------------------------------------
+GERM_LAYERS_DEFAULT <- c(hypothalamus = "ectoderm", dvc = "ectoderm", brain = "ectoderm",
+                         hippocampus = "ectoderm", striatum = "ectoderm", cortex = "ectoderm",
+                         retina = "ectoderm", skin = "ectoderm",
+                         heart = "mesoderm", muscle = "mesoderm", kidney = "mesoderm",
+                         adipose = "mesoderm", fat = "mesoderm", testis = "mesoderm",
+                         ovary = "mesoderm", gonad = "mesoderm", spleen = "mesoderm", blood = "mesoderm",
+                         liver = "endoderm", islet = "endoderm", pancreas = "endoderm",
+                         intestine = "endoderm", colon = "endoderm", lung = "endoderm")
+
+#' Germ layer of each tissue: the first key of `map` found in the lower-cased
+#' tissue name (so "skeletal_muscle" -> muscle -> mesoderm), else "unknown".
+germ_layer <- function(tissue, map = GERM_LAYERS_DEFAULT) {
+  tl <- tolower(tissue)
+  vapply(tl, function(x) {
+    hit <- names(map)[vapply(names(map), function(k) grepl(k, x, fixed = TRUE), TRUE)]
+    if (length(hit)) unname(map[[hit[1]]]) else "unknown"
+  }, "", USE.NAMES = FALSE)
+}
+
+#' Cross-tissue view of each call in animals with >= 2 tissues, from the
+#' cohort's joint pileup counts: tissues covered (depth >= min_depth) and
+#' carrying the alt (>= min_alt reads), per-tissue VAF, germ layers of the
+#' carrying tissues, and a class:
+#'   tissue_private          alt in one tissue only (the clonal case)
+#'   private_germline        VAF in the het range in >= germline_frac of covered tissues
+#'   early_embryonic_mosaic  alt in >= min_tissues tissues, every carrying tissue at VAF <= max_vaf
+#'   shared_high_vaf         shared, but above max_vaf somewhere and not het-like
+#'   single_tissue_animal    the animal has one tissue: not assessable
+mosaic_annotate <- function(calls, counts, samples, m, min_depth) {
+  calls[, `:=`(n_tissues_covered = NA_integer_, n_tissues_alt = NA_integer_, tissues_alt = NA_character_,
+               tissue_vafs = NA_character_, germ_layers = NA_character_, n_germ_layers = NA_integer_,
+               mosaic_class = "single_tissue_animal")]
+  if (!nrow(calls)) return(calls)
+  layers <- if (length(m$germ_layers)) unlist(m$germ_layers) else GERM_LAYERS_DEFAULT
+  at <- unique(samples[, .(sample, animal, tissue)])
+  multi <- at[, .(n = uniqueN(tissue)), by = animal][n >= 2, animal]
+  if (!length(multi)) return(calls)
+  site <- c("animal", "chrom", "pos", "ref", "alt")
+  sites <- unique(calls[animal %chin% multi, ..site])
+  cc <- merge(counts[, .(sample, chrom, pos, ref, alt, depth, alt_n)], at, by = "sample")
+  x <- merge(sites, cc, by = site)
+  if (!nrow(x)) return(calls)
+  lo <- m$germline_vaf[[1]]; hi <- m$germline_vaf[[2]]
+  x[, `:=`(covered = depth >= min_depth, carry = alt_n >= m$min_alt_reads,
+           v = fifelse(depth > 0, alt_n / depth, NA_real_), layer = germ_layer(tissue, layers))]
+  setorder(x, animal, chrom, pos, tissue)
+  s <- x[, .(n_tissues_covered = sum(covered), n_tissues_alt = sum(carry),
+             tissues_alt = paste(tissue[carry], collapse = ","),
+             tissue_vafs = paste(sprintf("%s:%.3f", tissue, v), collapse = ";"),
+             germ_layers = paste(sort(unique(layer[carry])), collapse = "+"),
+             n_germ_layers = uniqueN(layer[carry]),
+             max_alt_vaf = if (any(carry)) max(v[carry], na.rm = TRUE) else NA_real_,
+             germ_frac = if (any(covered)) mean(v[covered] >= lo & v[covered] <= hi) else 0),
+         by = site]
+  s[, mosaic_class := fifelse(n_tissues_alt < m$min_tissues, "tissue_private",
+                      fifelse(n_tissues_covered >= 2 & germ_frac >= m$germline_frac, "private_germline",
+                      fifelse(max_alt_vaf <= m$max_vaf, "early_embryonic_mosaic", "shared_high_vaf")))]
+  calls[s, `:=`(n_tissues_covered = i.n_tissues_covered, n_tissues_alt = i.n_tissues_alt,
+                tissues_alt = i.tissues_alt, tissue_vafs = i.tissue_vafs, germ_layers = i.germ_layers,
+                n_germ_layers = i.n_germ_layers, mosaic_class = i.mosaic_class), on = site]
+  # sites of multi-tissue animals with no pileup rows stay "single_tissue_animal": relabel
+  calls[animal %chin% multi & is.na(n_tissues_alt), mosaic_class := "tissue_private"]
+  calls[]
+}
+
+#' Early embryonic mosaic variants, one row per animal and site, from calls
+#' that pass every filter except the cross-tissue one. Caller and VAF are
+#' summarised over the tissues in which it was called.
+MOSAIC_EMPTY <- data.table(animal = character(), chrom = character(), pos = integer(), ref = character(),
+                           alt = character(), line = character(), class_tx = character(),
+                           class6 = character(), sbs96 = character(), editing_class = logical(),
+                           called_in = character(), callers = character(), n_tissues_alt = integer(),
+                           n_tissues_covered = integer(), tissues_alt = character(),
+                           tissue_vafs = character(), germ_layers = character(), n_germ_layers = integer())
+mosaic_table <- function(calls) {
+  if (!nrow(calls) || !"mosaic_pass" %in% names(calls)) return(copy(MOSAIC_EMPTY))
+  m <- calls[mosaic_pass == TRUE]
+  if (!nrow(m)) return(copy(MOSAIC_EMPTY))
+  m[, .(line = line[1], class_tx = class_tx[1], class6 = class6[1], sbs96 = sbs96[1],
+        editing_class = editing_class[1], called_in = paste(sort(unique(tissue)), collapse = ","),
+        callers = paste(sort(unique(caller)), collapse = ","), n_tissues_alt = n_tissues_alt[1],
+        n_tissues_covered = n_tissues_covered[1], tissues_alt = tissues_alt[1],
+        tissue_vafs = tissue_vafs[1], germ_layers = germ_layers[1], n_germ_layers = n_germ_layers[1]),
+    by = .(animal, chrom, pos, ref, alt)]
+}
+
+#' Bases callable in at least `k` tissues of each animal (the mosaic
+#' denominator), from the per-sample callable BEDs.
+animal_shared_callable <- function(callable_beds, samples, k = 2L) {
+  at <- unique(samples[, .(sample, animal)])
+  out <- list()
+  for (a in unique(at$animal)) {
+    ss <- intersect(at[animal == a, sample], names(callable_beds))
+    if (length(ss) < k) next
+    b <- rbindlist(lapply(callable_beds[ss], function(x) x[, .(chrom = as.character(chrom),
+                                                              start = as.integer(start), end = as.integer(end))]))
+    if (!nrow(b)) { out[[a]] <- data.table(animal = a, shared_callable_bp = 0); next }
+    ev <- rbind(b[, .(chrom, x = start, d = 1L)], b[, .(chrom, x = end, d = -1L)])
+    setorder(ev, chrom, x, -d)
+    ev[, depth := cumsum(d), by = chrom]
+    ev[, nx := shift(x, type = "lead"), by = chrom]
+    bp <- ev[!is.na(nx) & depth >= k, sum(as.numeric(nx - x))]
+    out[[a]] <- data.table(animal = a, shared_callable_bp = bp)
+  }
+  if (length(out)) rbindlist(out) else data.table(animal = character(), shared_callable_bp = numeric())
+}
+
+#' Per-animal mosaic burden (outside the editing class) and spectrum, plus
+#' a sharing summary by germ-layer pattern and number of carrying tissues.
+mosaic_summary <- function(mt, shared, samples) {
+  an <- samples[, .(n_tissues = uniqueN(tissue)), by = .(animal, line)]
+  an <- an[n_tissues >= 2]
+  b <- merge(an, shared, by = "animal", all.x = TRUE)
+  if (nrow(mt)) {
+    cnt <- mt[editing_class == FALSE, .(n_mosaic = .N, n_mosaic_both = sum(grepl("both", callers))), by = animal]
+    cnt_ed <- mt[, .(n_mosaic_with_editing_class = .N), by = animal]
+    b <- merge(b, cnt, by = "animal", all.x = TRUE)
+    b <- merge(b, cnt_ed, by = "animal", all.x = TRUE)
+  } else b[, `:=`(n_mosaic = 0L, n_mosaic_both = 0L, n_mosaic_with_editing_class = 0L)]
+  for (c in c("n_mosaic", "n_mosaic_both", "n_mosaic_with_editing_class")) b[is.na(get(c)), (c) := 0L]
+  b[, mosaic_rate := fifelse(shared_callable_bp > 0, n_mosaic / shared_callable_bp, NA_real_)]
+  spec <- if (nrow(mt)) mt[, .N, by = .(animal, class6, editing_class)] else
+    data.table(animal = character(), class6 = character(), editing_class = logical(), N = integer())
+  share <- if (nrow(mt)) mt[editing_class == FALSE, .N, by = .(animal, germ_layers, n_germ_layers, n_tissues_alt)] else
+    data.table(animal = character(), germ_layers = character(), n_germ_layers = integer(),
+               n_tissues_alt = integer(), N = integer())
+  list(burden = b, spectrum = spec, sharing = share)
 }
 
 #' Per-sample burden on each sample's own callable bases. The headline rate
