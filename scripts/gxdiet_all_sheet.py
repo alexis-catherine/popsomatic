@@ -7,12 +7,14 @@ Inputs (both made from public NCBI records; see docs/chpc_quickstart.md):
             https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief
   runs.tsv  SRA runs (columns srr, srx, gsm, ...), from eutils efetch rettype=runinfo
 Optional:
-  animals.tsv  two columns, orsam and animal: the mouse each library came from.
+  animals.tsv  columns orsam, mouse and optionally age_weeks: the mouse each
+               library came from (from the JAX sample metadata, not public).
                GEO has no mouse ID (the ORSAM barcode is per library), so without
                this file each library is its own "animal": cross-tissue filters
                and mosaic calling then see one tissue per animal and do nothing.
 
-Usage: gxdiet_all_sheet.py gsm.tsv runs.tsv samples.tsv units.tsv [animals.tsv]
+Usage: gxdiet_all_sheet.py gsm.tsv runs.tsv samples.tsv units.tsv [animals.tsv [--anonymise]]
+  --anonymise  replace mouse IDs by M01, M02, ... (sorted by the original ID)
 
 One sample per library (ORSAM). The 45 islet libraries appear in both islet
 series (GSE234956, GSE235481) with separate runs; their runs become units of
@@ -34,23 +36,27 @@ TISSUE = {
 }
 
 
-def main(gsm_path, runs_path, samples_out, units_out, animals_path=None):
+def main(gsm_path, runs_path, samples_out, units_out, animals_path=None, anonymise=False):
     gsms = list(csv.DictReader(open(gsm_path), delimiter="\t"))
     runs = defaultdict(list)
     for r in csv.DictReader(open(runs_path), delimiter="\t"):
         runs[r["gsm"]].append(r["srr"])
-    animal_of = {}
+    animal_of, age_of = {}, {}
     if animals_path:
-        for r in csv.reader(open(animals_path), delimiter="\t"):
-            if r and r[0].startswith("ORSAM"):
-                animal_of[r[0]] = r[1]
+        for r in csv.DictReader(open(animals_path), delimiter="\t"):
+            animal_of[r["orsam"]] = r["mouse"]
+            if r.get("age_weeks"):
+                age_of[r["orsam"]] = r["age_weeks"]
+        if anonymise:
+            ids = {m: f"M{i + 1:02d}" for i, m in enumerate(sorted(set(animal_of.values())))}
+            animal_of = {o: ids[m] for o, m in animal_of.items()}
     by_lib = defaultdict(list)
     for g in gsms:
         by_lib[g["orsam"]].append(g)
     n_units = 0
     missing = []
     with open(samples_out, "w") as s, open(units_out, "w") as u:
-        s.write("sample\tanimal\tline\tmode\ttissue\tsex\tdiet\tlibrary\n")
+        s.write("sample\tanimal\tline\tmode\ttissue\tsex\tdiet\tage\tlibrary\n")
         u.write("sample\tunit\tlayout\tsrr\n")
         rows = []
         for orsam, gs in by_lib.items():
@@ -67,7 +73,7 @@ def main(gsm_path, runs_path, samples_out, units_out, animals_path=None):
                          DIET[g["diet"]], SEX[g["sex"]], srrs))
         for tissue, line, gsm, orsam, diet, sex, srrs in sorted(rows):
             animal = animal_of.get(orsam, orsam)
-            s.write(f"{gsm}\t{animal}\t{line}\tinbred\t{tissue}\t{sex}\t{diet}\t{orsam}\n")
+            s.write(f"{gsm}\t{animal}\t{line}\tinbred\t{tissue}\t{sex}\t{diet}\t{age_of.get(orsam, '')}\t{orsam}\n")
             for srr in srrs:
                 # SRA labels some paired runs SINGLE; fetch_sra splits by content
                 u.write(f"{gsm}\t{srr}\tPE\t{srr}\n")
@@ -79,4 +85,5 @@ def main(gsm_path, runs_path, samples_out, units_out, animals_path=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    args = [a for a in sys.argv[1:] if a != "--anonymise"]
+    main(*args, anonymise="--anonymise" in sys.argv)
