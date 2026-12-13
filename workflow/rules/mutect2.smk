@@ -77,6 +77,7 @@ rule mutect2_filter:
     output:
         vcf="results/mutect2/{ref}/{sample}.filtered.vcf.gz",
         tsv="results/mutect2/{ref}/{sample}.pass_snvs.tsv",
+        fstats="results/mutect2/{ref}/{sample}.filtering_stats.tsv",
     params:
         vcfs=lambda wc, input: " ".join(f"-I {v}" for v in input.vcfs),
         stats=lambda wc, input: " ".join(f"-stats {s}" for s in input.stats),
@@ -102,7 +103,7 @@ rule mutect2_filter:
             ob="--ob-priors $tmp/ob.tar.gz"
         fi
         gatk FilterMutectCalls -R {input.fa} -V $tmp/merged.vcf.gz --stats $tmp/merged.stats \
-            $ob -O {output.vcf} >> {log} 2>&1
+            $ob --filtering-stats {output.fstats} -O {output.vcf} >> {log} 2>&1
         printf 'sample\\tchrom\\tpos\\tref\\talt\\tm2_af\\n' > {output.tsv}
         bcftools norm -m- {output.vcf} 2>> {log} \
           | bcftools view -f PASS -v snps -s {wildcards.sample} 2>> {log} \

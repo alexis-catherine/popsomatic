@@ -235,6 +235,22 @@ mosaic:
   # mesoderm; liver/islets/pancreas/gut: endoderm)
   germ_layers: {}
 
+# Spike-in recall (results/spikein/): known SNVs are planted into each
+# sample's final BAM at sites of its final callable BED (the burden
+# denominator), then run through Mutect2 (with the threshold learned on the
+# sample's real calls), the beta-binomial caller and the read filters.
+# recall.tsv gives recall per sample, line and target VAF;
+# burden_corrected.tsv divides n_both by each sample's recall. A>G and T>C
+# are never planted (editing filters would confound recall). BAM-level
+# spiking measures caller and filter sensitivity, not alignment bias.
+spikein:
+  enabled: true
+  n_sites: 200           # per sample
+  vafs: [0.05, 0.1, 0.2, 0.3]
+  min_spacing: 300       # bp between planted sites
+  window: 500            # reads within this many bp of a site are copied
+  seed: 1
+
 mutect2:
   extra: "--dont-use-soft-clipped-bases --min-base-quality-score 20"
   # F1R2 read-orientation model (LearnReadOrientationModel + --ob-priors).
