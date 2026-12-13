@@ -33,8 +33,8 @@ rule read_support:
     input:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
         mutect="results/mutect2/{ref}/{sample}.pass_snvs.tsv",
         strandedness="results/qc/{ref}/{sample}.strandedness.tsv",
         shearwater=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/shearwater.tsv.gz",
@@ -144,8 +144,8 @@ rule editing_index:
         callable="results/callable/{ref}/{sample}.raw.bed",
         repeats=lambda wc: config["editing"].get("sine_bed", {}).get(wc.ref)
         or f"results/refs/{wc.ref}/repeats.bed",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
     output:
         "results/editing/{ref}/{sample}.index.tsv",
     params:

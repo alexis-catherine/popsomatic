@@ -127,6 +127,10 @@ modes:
 # WASP, and all of them flag calls as known_germline.
 genotypes:
   # MGP REL-2112 SNPs on GRCm39 (C57BL/6J is the reference, so B has no column).
+  # Only the founders of the genotype sources in use are read (BXD: DBA_2J).
+  # On a cluster, download a local copy (or a per-chromosome subset made with
+  # `bcftools view -r`) first: the many region requests over HTTPS can fail
+  # partway through ("Invalid BGZF header").
   founder_vcf: https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_snps.vcf.gz
   founders:
     gbrs: {A: A_J, B: "", C: 129S1_SvImJ, D: NOD_ShiLtJ, E: NZO_HlLtJ, F: CAST_EiJ, G: PWK_PhJ, H: WSB_EiJ}

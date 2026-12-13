@@ -21,7 +21,27 @@ read_counts <- function(path) {
   raw <- fread(path, header = FALSE, col.names = COUNT_COLS, sep = "\t",
                colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL)
   if (!nrow(raw)) return(empty_counts())
-  expand_alleles(raw)
+  complete_alleles(raw, expand_alleles(raw))
+}
+
+#' Give every sample piled up at a site a row (alt_n = 0) for every allele
+#' seen there in any sample with the same REF base. A joint mpileup does this
+#' by itself; pileups split by calling reference (one per genome in the
+#' pseudo-reference modes) list only each group's own alleles, and the
+#' recurrence panel and beta-binomial background need the zero counts.
+complete_alleles <- function(raw, out) {
+  if (!nrow(out)) return(out)
+  ad <- .split_int(raw$ad); adf <- .split_int(raw$adf); adr <- .split_int(raw$adr)
+  site <- data.table(chrom = raw$chrom, pos = raw$pos, ref = toupper(raw$ref), sample = raw$sample,
+                     depth = vapply(ad, sum, 0L), depth_f = vapply(adf, sum, 0L),
+                     depth_r = vapply(adr, sum, 0L))
+  site <- unique(site, by = c("chrom", "pos", "ref", "sample"))
+  alleles <- unique(out[, .(chrom, pos, ref, alt)])
+  full <- merge(site, alleles, by = c("chrom", "pos", "ref"), allow.cartesian = TRUE)
+  full <- merge(full, out[, .(chrom, pos, ref, alt, sample, alt_n, alt_f, alt_r)],
+                by = c("chrom", "pos", "ref", "alt", "sample"), all.x = TRUE)
+  for (k in c("alt_n", "alt_f", "alt_r")) set(full, which(is.na(full[[k]])), k, 0L)
+  full[, names(empty_counts()), with = FALSE]
 }
 
 empty_counts <- function() {
@@ -83,10 +103,12 @@ write_pon_vcf <- function(rec, min_animals, fai, path) {
                "##INFO=<ID=NANIMALS,Number=1,Type=Integer,Description=\"Animals with alt reads\">",
                "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO"), con)
   if (nrow(pon)) {
-    # one record per position; multiple alleles joined
-    v <- pon[, .(ref = ref[1], alt = paste(unique(alt), collapse = ","),
-                 n = max(n_animals_alt), ord = ord[1]), by = .(chrom, pos)]
-    setorder(v, ord, pos)
+    # one record per position and REF base, alleles joined. With per-genome
+    # pseudo-references (bxd/cc/do) samples at one position can have
+    # different REF bases, so a position can carry two records.
+    v <- pon[, .(alt = paste(unique(alt), collapse = ","),
+                 n = max(n_animals_alt), ord = ord[1]), by = .(chrom, pos, ref)]
+    setorder(v, ord, pos, ref)
     writeLines(sprintf("%s\t%d\t.\t%s\t%s\t.\t.\tNANIMALS=%d",
                        v$chrom, v$pos, v$ref, v$alt, v$n), con)
   }

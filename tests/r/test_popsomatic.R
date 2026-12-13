@@ -28,6 +28,21 @@ check(nrow(ex) == 2 && all(ex$alt == c("G", "T")), "expand drops <*>")
 check(ex[alt == "G", alt_n] == 8 && ex[alt == "G", depth] == 100, "AD parsed")
 check(ex[alt == "T", alt_f] == 1 && ex[alt == "T", depth_r] == 50, "ADF/ADR parsed")
 
+# per-genome pileups (pseudo-reference modes): zero rows filled per REF base
+raw2 <- data.table(chrom = "1", pos = 10L, ref = c("A", "A", "G"), alts = c("C,<*>", "<*>", "<*>"),
+                   sample = c("b1", "b2", "d1"), ad = c("40,5,0", "50,0", "60,0"),
+                   adf = c("20,3,0", "25,0", "30,0"), adr = c("20,2,0", "25,0", "30,0"))
+ca <- complete_alleles(raw2, expand_alleles(raw2))
+check(nrow(ca) == 2 && setequal(ca$sample, c("b1", "b2")), "zero row only for same-REF samples")
+check(ca[sample == "b2", alt_n] == 0 && ca[sample == "b2", depth] == 50, "zero row keeps depth")
+rec2 <- data.table(chrom = "1", pos = 10L, ref = c("A", "G"), alt = c("C", "T"),
+                   n_animals_alt = 3L)
+pf <- tempfile(fileext = ".vcf"); ff <- tempfile()
+writeLines("1\t100\t0\t60\t61", ff)
+write_pon_vcf(rec2, 2L, ff, pf)
+body <- grep("^#", readLines(pf), invert = TRUE, value = TRUE)
+check(length(body) == 2 && all(grepl("A\tC|G\tT", body)), "PoN: one record per position and REF")
+
 # synthetic cohort: 4 animals, site 1 private to a1, site 2 in every animal
 samples <- data.table(sample = c("a1_liv", "a1_kid", "a2_liv", "a3_liv", "a4_liv"),
                       animal = c("a1", "a1", "a2", "a3", "a4"), line = "L", mode = "inbred",

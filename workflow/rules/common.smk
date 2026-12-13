@@ -139,6 +139,26 @@ def align_ref(sample, ref):
     return ref
 
 
+def call_fa(sample, ref):
+    """FASTA a sample is aligned to, piled up and called against. In pseudo
+    modes it is the sample's own SNV pseudo-reference, so the genome's
+    homozygous germline SNVs are reference bases (not Mutect2 candidates that
+    distort its clustered-event and haplotype filters) and every REF base is
+    the genome's own. Coordinates equal the common reference."""
+    a = align_ref(sample, ref)
+    if a.startswith("pseudo_"):
+        return f"results/pseudo/{a[len('pseudo_'):]}/genome.fa"
+    return f"results/refs/{a}/genome.fa"
+
+
+def call_fai(sample, ref):
+    return call_fa(sample, ref) + ".fai"
+
+
+def call_dict(sample, ref):
+    return call_fa(sample, ref)[: -len(".fa")] + ".dict"
+
+
 def star_index_for(sample, ref):
     a = align_ref(sample, ref)
     if a.startswith("pseudo_"):

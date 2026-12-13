@@ -17,8 +17,8 @@ rule sample_candidates:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
         callable="results/callable/{ref}/{sample}.raw.bed",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
     output:
         "results/candidates/{ref}/{sample}.sites.tsv.gz",
     params:
@@ -58,6 +58,14 @@ rule cohort_sites:
         "(zcat {input} | sort -k1,1 -k2,2n -u -T {resources.tmpdir} > {output}) 2> {log}"
 
 
+def pileup_groups(ref, cohort):
+    """Cohort BAMs grouped by the FASTA they are called against."""
+    groups = {}
+    for s in cohort_samples(ref, cohort):
+        groups.setdefault(call_fa(s, ref), []).append(f"results/bam/{ref}/{s}.bam")
+    return dict(sorted(groups.items()))
+
+
 rule cohort_counts_chunk:
     input:
         bams=lambda wc: expand("results/bam/{{ref}}/{sample}.bam", sample=cohort_samples(wc.ref, wc.cohort)),
@@ -66,12 +74,15 @@ rule cohort_counts_chunk:
         ),
         sites="results/cohort/{ref}/{cohort}/sites.tsv",
         chunk="results/refs/{ref}/chunks/{chunk}.bed",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
+        fa=lambda wc: sorted({call_fa(s, wc.ref) for s in cohort_samples(wc.ref, wc.cohort)}),
+        fai=lambda wc: sorted({call_fai(s, wc.ref) for s in cohort_samples(wc.ref, wc.cohort)}),
     output:
         temp("results/cohort/{ref}/{cohort}/counts/{chunk}.tsv.gz"),
     params:
         mpileup=MPILEUP,
+        groups=lambda wc: " ".join(
+            f"{fa}={','.join(bams)}" for fa, bams in pileup_groups(wc.ref, wc.cohort).items()
+        ),
     resources:
         mem_mb=8000,
         runtime=720,
@@ -84,13 +95,18 @@ rule cohort_counts_chunk:
         set -euo pipefail
         tmp={resources.tmpdir}/counts_{wildcards.ref}_{wildcards.cohort}_{wildcards.chunk}
         mkdir -p $tmp
-        printf '%s\\n' {input.bams} > $tmp/bams.txt
         bedtools intersect -u -a <(awk 'BEGIN{{OFS="\\t"}}{{print $1,$2-1,$2}}' {input.sites}) \
             -b {input.chunk} | awk 'BEGIN{{OFS="\\t"}}{{print $1,$3}}' > $tmp/sites.tsv
         if [ ! -s $tmp/sites.tsv ]; then : | gzip > {output}; rm -rf $tmp; exit 0; fi
-        bcftools mpileup -f {input.fa} -R {input.chunk} -T $tmp/sites.tsv -b $tmp/bams.txt {params.mpileup} -Ou 2> {log} \
-          | bcftools query -f '[%CHROM\\t%POS\\t%REF\\t%ALT\\t%SAMPLE\\t%AD\\t%ADF\\t%ADR\\n]' 2>> {log} \
-          | gzip > {output}
+        # one pileup per calling reference (pseudo modes: per genome), so each
+        # sample's REF base is its own genome's base
+        : > {log}
+        for g in {params.groups}; do
+            echo "${{g#*=}}" | tr ',' '\\n' > $tmp/bams.txt
+            bcftools mpileup -f "${{g%%=*}}" -R {input.chunk} -T $tmp/sites.tsv -b $tmp/bams.txt \
+                {params.mpileup} -Ou 2>> {log} \
+              | bcftools query -f '[%CHROM\\t%POS\\t%REF\\t%ALT\\t%SAMPLE\\t%AD\\t%ADF\\t%ADR\\n]' 2>> {log}
+        done | gzip > {output}
         rm -rf $tmp
         """
 
