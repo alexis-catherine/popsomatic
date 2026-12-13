@@ -34,6 +34,7 @@ include: "rules/manifest.smk"
 include: "rules/signatures.smk"
 include: "rules/mapping.smk"
 include: "rules/annotate.smk"
+include: "rules/spikein.smk"
 
 
 rule all:
@@ -42,3 +43,4 @@ rule all:
         signature_targets(),
         mapping_targets(),
         annotation_targets(),
+        spikein_targets(),

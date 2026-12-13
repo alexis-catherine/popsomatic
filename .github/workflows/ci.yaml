@@ -75,6 +75,13 @@ jobs:
           done
           n=$(awk -F'\t' 'NR>1' results/calls/B6toy/bxd-BXD_test.pass.tsv | wc -l)
           echo "BXD: $n PASS calls"; test "$n" -eq 15
+      - name: Check spike-in recall (beta-binomial caller finds planted SNVs)
+        working-directory: .test
+        run: |
+          awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
+            $h["sample"]=="all" && $h["vaf_target"]=="all" {print; n++; if ($h["n_sites"]>=40 && $h["recall_shearwater"]>=0.4) ok++}
+            END {exit !(n==1 && ok==1)}' results/spikein/B6toy/inbred-B6.recall.tsv
+          head -1 results/spikein/B6toy/inbred-B6.burden_corrected.tsv | grep -q rate_both_corrected
       - name: Check mosaic tables are written (DO animals have two tissues)
         working-directory: .test
         run: |

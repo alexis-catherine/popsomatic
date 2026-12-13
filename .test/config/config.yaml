@@ -131,3 +131,11 @@ genotypes:
     geno: data/BXD.geno
     pos_column: Mb
     lift: false
+
+spikein:
+  enabled: true
+  n_sites: 20
+  vafs: [0.2, 0.3]
+  min_spacing: 100
+  window: 300
+  seed: 1
