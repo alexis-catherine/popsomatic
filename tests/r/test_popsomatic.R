@@ -132,6 +132,18 @@ sp <- spectrum_table(cu)
 check(sp[set == "both" & scheme == "apobec3_split" & class == "C>T_TCW", n] == 2 &&
       sp[set == "both" & scheme == "apobec3_split", sum(n)] == 2, "APOBEC split counts unknown-strand G>A only")
 # signatures: SBS96 / RNA192 channels, folding, expansion, EM fit, QC
+# recurrent artifact clusters: A>G next to a recurrent C>T is excluded; a lone
+# recurrent A>G cluster, a non-recurrent neighbour, or a far one is not
+ac <- artifact_cluster(chrom = c("19", "19", "19", "19", "19", "2"),
+                       pos = c(1000L, 1500L, 5000L, 5100L, 20000L, 1200L),
+                       class_tx = c("A>G", "C>T", "A>G", "A>G", "T>C", "A>G"),
+                       recurrent = c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE), window = 2000L)
+check(identical(ac, c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE)), "artifact cluster: mixed-class neighbour")
+check(!any(artifact_cluster("19", c(1000L, 1500L), c("A>G", "C>T"), c(TRUE, FALSE), 2000L)),
+      "artifact cluster: needs recurrent neighbour")
+check(!any(artifact_cluster("19", c(1000L, 1500L), c("A>G", "C>T"), c(TRUE, TRUE), 0L)),
+      "artifact cluster: window 0 turns it off")
+
 source("R/signatures.R")
 check(length(SBS96) == 96 && length(RNA192) == 192 && !anyDuplicated(RNA192), "channel sets")
 check(identical(rna192_class(c("TCA", "TGA", "TCA"), c("C", "G", "C"), c("T", "A", "T"), c("+", "-", ".")),

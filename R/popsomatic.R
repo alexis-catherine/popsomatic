@@ -531,12 +531,43 @@ spectrum_table <- function(calls) {
 #' (c) AEI-style index: A:T>G:C over A+T coverage in repeats, next to the
 #'     A:T>C:G noise rate, as a per-sample covariate.
 #' Calls used for (a) and (b) pass every filter except the editing ones.
-editing_estimates <- function(calls, rec, genes, editing, repeats, index, samples) {
+#' Recurrent artifact clusters
+#'
+#' TRUE for recurrent A:T>G:C calls (class_tx A>G or T>C) that lie within
+#' `window` bp of a recurrent call of any other class at another position.
+#' Mismapped or paralogous regions give recurrent mismatches of every class;
+#' ADAR editing clusters give A>G only.
+artifact_cluster <- function(chrom, pos, class_tx, recurrent, window = 2000L) {
+  out <- logical(length(chrom))
+  if (!length(chrom) || window <= 0) return(out)
+  recurrent <- recurrent %in% TRUE
+  ag <- recurrent & class_tx %in% c("A>G", "T>C")
+  other <- recurrent & !(class_tx %in% c("A>G", "T>C"))
+  if (!any(ag) || !any(other)) return(out)
+  for (ch in unique(chrom[ag])) {
+    op <- sort(unique(pos[other & chrom == ch]))
+    if (!length(op)) next
+    i <- which(ag & chrom == ch)
+    lo <- findInterval(pos[i] - window - 1, op)   # op <= pos - window - 1
+    hi <- findInterval(pos[i] + window, op)       # op <= pos + window
+    n_near <- hi - lo
+    self <- pos[i] %in% op                        # another-class call at the same position
+    out[i] <- (n_near - self) > 0
+  }
+  out
+}
+
+editing_estimates <- function(calls, rec, genes, editing, repeats, index, samples,
+                              cluster_window = 2000L) {
   out <- copy(samples[, .(sample, animal, line, tissue)])
   if (nrow(calls)) {
     core <- grep("^f_", names(calls), value = TRUE)
     core <- setdiff(core, c("f_known_editing", "f_recurrent"))
     fail <- Reduce(`|`, as.list(calls[, ..core]))
+    # Recurrent calls are kept on purpose (recurrent edits count), except
+    # A:T>G:C sites inside clusters of recurrent calls of other classes.
+    fail <- fail | artifact_cluster(calls$chrom, calls$pos, calls$class_tx,
+                                    calls$f_recurrent, cluster_window)
     ok <- calls[!fail]
     a <- ok[, .(n_sense_AG = sum(class_tx == "A>G"),
                 n_sense_AG_known = sum(class_tx == "A>G" & known_editing),

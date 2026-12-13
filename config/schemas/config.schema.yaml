@@ -41,7 +41,8 @@ properties:
   cross_tissue: {type: object, required: [min_alt_reads]}
   shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
   filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
-  editing: {type: object, required: [source, format, anchor]}
+  editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}}}
+  mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
   genotypes:
     type: object
     properties:

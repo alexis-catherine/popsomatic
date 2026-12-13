@@ -108,6 +108,7 @@ rule filter_calls:
         sw_fdr=config["shearwater"]["fdr"],
         apobec_flag_only=config["filters"].get("apobec_flag_only", True),
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),
+        artifact_window=config["editing"].get("artifact_cluster_window", 2000),
         min_covered_animals=config["pon"]["min_covered_animals"],
         sig_callers=config["signatures"]["callers"],
     resources:

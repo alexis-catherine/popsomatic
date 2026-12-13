@@ -1,6 +1,8 @@
 # Mutect2 tumor-only per sample with the cohort's recurrence panel of normals.
-# Ported from threeBears _05b/_06b, adding the PoN, F1R2 read-orientation
-# model, MAPQ-aware inputs, optional germline resource, and (DO mode) the
+# Ported from threeBears _05b/_06b, adding the PoN, an optional F1R2
+# read-orientation model (mutect2.orientation_model, off by default: in a
+# stranded RNA-seq library every read at a locus has the same F1R2/F2R1
+# orientation, so the model flags most true SNVs as orientation artifacts), MAPQ-aware inputs, optional germline resource, and (DO mode) the
 # other tissues of the same animal as matched normals.
 
 
@@ -78,6 +80,7 @@ rule mutect2_filter:
         vcfs=lambda wc, input: " ".join(f"-I {v}" for v in input.vcfs),
         stats=lambda wc, input: " ".join(f"-stats {s}" for s in input.stats),
         f1r2=lambda wc, input: " ".join(f"-I {f}" for f in input.f1r2),
+        orientation=int(bool(config["mutect2"].get("orientation_model", False))),
     resources:
         mem_mb=12000,
         runtime=240,
@@ -92,9 +95,13 @@ rule mutect2_filter:
         mkdir -p $tmp
         gatk MergeVcfs {params.vcfs} -O $tmp/merged.vcf.gz > {log} 2>&1
         gatk MergeMutectStats {params.stats} -O $tmp/merged.stats >> {log} 2>&1
-        gatk LearnReadOrientationModel {params.f1r2} -O $tmp/ob.tar.gz >> {log} 2>&1
+        ob=""
+        if [ {params.orientation} -eq 1 ]; then
+            gatk LearnReadOrientationModel {params.f1r2} -O $tmp/ob.tar.gz >> {log} 2>&1
+            ob="--ob-priors $tmp/ob.tar.gz"
+        fi
         gatk FilterMutectCalls -R {input.fa} -V $tmp/merged.vcf.gz --stats $tmp/merged.stats \
-            --ob-priors $tmp/ob.tar.gz -O {output.vcf} >> {log} 2>&1
+            $ob -O {output.vcf} >> {log} 2>&1
         printf 'sample\\tchrom\\tpos\\tref\\talt\\tm2_af\\n' > {output.tsv}
         bcftools norm -m- {output.vcf} 2>> {log} \
           | bcftools view -f PASS -v snps -s {wildcards.sample} 2>> {log} \
