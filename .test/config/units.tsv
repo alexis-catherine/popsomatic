@@ -9,3 +9,5 @@ DO1_liver	L1	PE		data/DO1_liver_R1.fastq.gz	data/DO1_liver_R2.fastq.gz
 DO1_kidney	L1	PE		data/DO1_kidney_R1.fastq.gz	data/DO1_kidney_R2.fastq.gz
 DO2_liver	L1	PE		data/DO2_liver_R1.fastq.gz	data/DO2_liver_R2.fastq.gz
 DO2_kidney	L1	PE		data/DO2_kidney_R1.fastq.gz	data/DO2_kidney_R2.fastq.gz
+DO3_liver	L1	PE		data/DO3_liver_R1.fastq.gz	data/DO3_liver_R2.fastq.gz
+DO3_kidney	L1	PE		data/DO3_kidney_R1.fastq.gz	data/DO3_kidney_R2.fastq.gz

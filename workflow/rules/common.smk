@@ -35,6 +35,9 @@ if samples["sample"].duplicated().any():
     dups = samples.loc[samples["sample"].duplicated(), "sample"].tolist()
     raise WorkflowError(f"Duplicate sample IDs: {dups}")
 samples = samples.set_index("sample", drop=False)
+if units.duplicated(["sample", "unit"]).any():
+    dups = units.loc[units.duplicated(["sample", "unit"]), ["sample", "unit"]].values.tolist()
+    raise WorkflowError(f"Duplicate (sample, unit) rows in units sheet: {dups}")
 units = units.set_index(["sample", "unit"], drop=False)
 missing = set(samples.index) - set(units["sample"])
 if missing:
@@ -120,6 +123,15 @@ def _design_checks():
             print(
                 f"WARNING: cohort {cohort} on {ref} has {len(animals)} animals; the recurrence "
                 f"panel of normals needs > {mcfg['pon_min_animals']} to be informative.",
+                file=sys.stderr,
+            )
+        k = int(config["pon"]["min_covered_animals"])
+        if len(animals) < k + 1:
+            print(
+                f"WARNING: cohort {cohort} on {ref} has {len(animals)} animals, but a base is "
+                f"callable only where >= {k} OTHER animals are covered (pon.min_covered_animals). "
+                "No base can qualify, so this cohort will have no callable bases and no calls. "
+                f"Lower pon.min_covered_animals to at most {max(len(animals) - 1, 0)} to analyse it.",
                 file=sys.stderr,
             )
         tissues_per_animal = samples.loc[ss].groupby("animal")["tissue"].nunique()

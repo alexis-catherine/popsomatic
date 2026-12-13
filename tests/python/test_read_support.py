@@ -57,3 +57,27 @@ def test_junction_block_is_masked(tmp_path):
     bam = make_bam(tmp_path, [("spl", 80, seq, "22M28N20M", 0, 60)])
     c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
     assert c["alt_masked_out"] == 1 and c["alt_f"] == 0
+
+
+def test_masked_first_mate_does_not_hide_other_mate(tmp_path):
+    # mate 1 (seen first) carries the alt 4 bp from its end (masked); mate 2
+    # carries it mid-read. The fragment must still count once, from mate 2.
+    reads = [
+        ("frag", 60, with_alt(60, 44, 99, "A"), "44M", 0, 60),
+        ("frag", 70, with_alt(70, 60, 99, "A"), "60M", 16, 60),
+    ]
+    bam = make_bam(tmp_path, reads)
+    c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
+    assert c["alt_masked_out"] == 1
+    assert c["alt_r"] == 1 and c["alt_f"] == 0 and c["depth"] == 1
+
+
+def test_mask_block_ends_lowers_qualities(tmp_path):
+    import mask_block_ends
+    bam = make_bam(tmp_path, [("spl", 80, REF[80:102] + REF[150:170], "22M28N20M", 0, 60)])
+    aln = next(iter(bam))
+    mask_block_ends.mask_read(aln, 6, 2)
+    q = list(aln.query_qualities)
+    # blocks are query 0-21 and 22-41: first/last 6 bases of each masked
+    masked = [i for i, v in enumerate(q) if v == 2]
+    assert masked == list(range(0, 6)) + list(range(16, 28)) + list(range(36, 42))

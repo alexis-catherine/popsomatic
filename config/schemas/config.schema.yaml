@@ -37,7 +37,7 @@ properties:
     required: [min_mapq, min_baseq, end_mask]
   callable: {type: object, required: [min_depth]}
   candidates: {type: object, required: [min_alt_reads]}
-  pon: {type: object, required: [min_alt_reads, min_vaf]}
+  pon: {type: object, required: [min_alt_reads, min_vaf, min_covered_animals], properties: {min_covered_animals: {type: integer, minimum: 1}}}
   cross_tissue: {type: object, required: [min_alt_reads]}
   shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
   filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
@@ -50,8 +50,7 @@ definitions:
       reference: {type: string, enum: [own, common]}
       cohort: {type: string, enum: [line, population]}
       pon_min_animals: {type: integer, minimum: 2}
-      expect_het: {type: boolean}
       matched_normals: {type: boolean}
       min_tissues: {type: integer, minimum: 1}
       max_vaf: {type: ["number", "null"]}
-    required: [reference, cohort, pon_min_animals, expect_het, matched_normals, min_tissues, max_vaf]
+    required: [reference, cohort, pon_min_animals, matched_normals, min_tissues, max_vaf]

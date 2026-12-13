@@ -28,5 +28,5 @@ properties:
     description: Cohort label for population-scope modes (bxd, cc, do). Defaults to the mode name.
   germline_vcf:
     type: string
-    description: Optional VCF of germline SNVs for this animal or line on the common reference; used for STAR WASP filtering and as a germline mask.
+    description: Optional VCF of germline SNVs for this animal or line on the common reference; used only for STAR WASP filtering (it is not a germline mask).
 required: [sample, animal, line, mode, tissue]

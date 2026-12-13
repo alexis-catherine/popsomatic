@@ -20,7 +20,7 @@ rule fetch_sra:
     shell:
         """
         set -euo pipefail
-        tmp={resources.tmpdir}/sra_{wildcards.unit}
+        tmp={resources.tmpdir}/sra_{wildcards.sample}_{wildcards.unit}
         mkdir -p $tmp {params.outdir}
         prefetch --max-size u -O $tmp {params.srr} > {log} 2>&1
         vdb-validate $tmp/{params.srr} >> {log} 2>&1

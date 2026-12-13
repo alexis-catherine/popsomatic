@@ -4,6 +4,9 @@ Outputs (all BED, 0-based half-open, sorted, merged where noted):
   territory.bed         merged exons on primary contigs
   genes.bed             chrom start end gene_id gene_name strand biotype
   exclude.bed           IG_*/TR_* genes plus the user exclude BED (merged)
+  utr3.bed              3' UTRs: exon parts past the last CDS base of each
+                        coding transcript (works for Ensembl, GENCODE and
+                        gffread GTFs, which name UTR features differently)
   shared_territory.bed  merged exons of transcripts whose GRCm39 parent is
                         annotated in every reference
   ibd_b6_territory.bed  shared territory inside IBD-with-B6 windows (the
@@ -46,18 +49,48 @@ def write_bed(path, rows):
 
 
 exons, shared, genes, excl = [], [], [], []
-for chrom, s, e, strand, feat, a in read_gtf(sm.input.gtf, {"exon", "gene"}):
+tx_exons, tx_cds = {}, {}  # transcript_id -> exons / [cds_min, cds_max], for 3' UTRs
+tx_genes = {}  # gene_id -> [chrom, start, end, name, strand, biotype], from transcripts
+for chrom, s, e, strand, feat, a in read_gtf(sm.input.gtf, {"exon", "gene", "transcript", "CDS"}):
     if chrom not in keep_set:
         continue
+    bt = a.get("gene_biotype", a.get("gene_type", "")) or "."
     if feat == "gene":
-        bt = a.get("gene_biotype", a.get("gene_type", ""))
-        genes.append((chrom, s, e, a.get("gene_id", "."), a.get("gene_name", "."), strand, bt or "."))
-        if bt.startswith("IG_") or bt.startswith("TR_"):
-            excl.append((chrom, s, e))
+        genes.append((chrom, s, e, a.get("gene_id", "."), a.get("gene_name", "."), strand, bt))
         continue
+    if feat == "transcript":
+        # gffread -T (Liftoff path) writes no gene lines: rebuild genes from transcripts.
+        gid = a.get("gene_id") or a.get("transcript_id", ".")
+        g = tx_genes.setdefault(gid, [chrom, s, e, a.get("gene_name", gid), strand, bt])
+        g[1], g[2] = min(g[1], s), max(g[2], e)
+        continue
+    tid = a.get("transcript_id")
+    if feat == "CDS":
+        if tid:
+            cd = tx_cds.setdefault(tid, [s, e])
+            cd[0], cd[1] = min(cd[0], s), max(cd[1], e)
+        continue
+    if tid:
+        tx_exons.setdefault(tid, []).append((chrom, s, e, strand))
     exons.append((chrom, s, e))
     if not shared_ids or parent_id(a) in shared_ids:
         shared.append((chrom, s, e))
+if not genes and tx_genes:
+    print(f"no gene records: built {len(tx_genes)} genes from transcript records", file=log)
+    genes = [(c, s, e, gid, n, st, bt) for gid, (c, s, e, n, st, bt) in tx_genes.items()]
+if not genes:
+    print("WARNING: no gene or transcript records; strand-aware classes fall back to '.'", file=log)
+for c, s, e, gid, n, st, bt in genes:
+    if bt.startswith("IG_") or bt.startswith("TR_"):
+        excl.append((c, s, e))
+
+utr3 = []
+for tid, (cmin, cmax) in tx_cds.items():
+    for c, s, e, st in tx_exons.get(tid, []):
+        if st == "+" and e > cmax:
+            utr3.append((c, max(s, cmax), e))
+        elif st == "-" and s < cmin:
+            utr3.append((c, s, min(e, cmin)))
 
 if sm.params.user_exclude:
     for l in open(sm.params.user_exclude):
@@ -77,18 +110,24 @@ write_bed(sm.output.shared, shared_m)
 
 
 def intersect(a, b):
-    """Intersection of two merged, sorted interval lists."""
-    out, j = [], 0
-    bych = {}
-    for c, s0, e0 in b:
-        bych.setdefault(c, []).append((s0, e0))
-    for c, s0, e0 in a:
-        for bs, be in bych.get(c, []):
-            if be <= s0:
-                continue
-            if bs >= e0:
-                break
-            out.append([c, max(s0, bs), min(e0, be)])
+    """Intersection of two merged, sorted interval lists (two-pointer sweep)."""
+    out, i, j = [], 0, 0
+    key = lambda iv: (rank.get(iv[0], 1e9), iv[1])
+    while i < len(a) and j < len(b):
+        (ca, sa, ea), (cb, sb, eb) = a[i], b[j]
+        if ca != cb:
+            if key(a[i]) < key(b[j]):
+                i += 1
+            else:
+                j += 1
+            continue
+        s0, e0 = max(sa, sb), min(ea, eb)
+        if s0 < e0:
+            out.append([ca, s0, e0])
+        if ea < eb:
+            i += 1
+        else:
+            j += 1
     return out
 
 
@@ -100,6 +139,7 @@ for path in ibd_paths:
         if len(f) >= 3 and f[0] in keep_set:
             ibd.append((f[0], int(f[1]), int(f[2])))
 write_bed(sm.output.ibd_set, intersect(shared_m, merge(ibd)) if ibd else [])
+write_bed(sm.output.utr3, merge(utr3))
 write_bed(sm.output.exclude, merge(excl))
 genes.sort(key=lambda x: (rank[x[0]], x[1], x[2]))
 write_bed(sm.output.genes, genes)

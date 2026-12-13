@@ -95,8 +95,7 @@ rule split_n_cigar:
         fai="results/refs/{ref}/genome.fa.fai",
         dict="results/refs/{ref}/genome.dict",
     output:
-        bam="results/bam/{ref}/{sample}.bam",
-        bai="results/bam/{ref}/{sample}.bam.bai",
+        bam=temp("results/bam/{ref}/{sample}.split.bam"),
     resources:
         mem_mb=16000,
         runtime=600,
@@ -108,5 +107,29 @@ rule split_n_cigar:
         """
         gatk --java-options "-Xmx12g" SplitNCigarReads -R {input.fa} -I {input.bam} \
             -O {output.bam} --tmp-dir {resources.tmpdir} > {log} 2>&1
-        samtools index {output.bam} 2>> {log}
         """
+
+
+rule mask_block_ends:
+    """Set base quality to 2 within reads.end_mask bp of every aligned block
+    end (read ends, clips, indels, splice junctions). Callable depth, pileups,
+    Mutect2 and read support then all use the same masked bases, so the
+    numerator and denominator of every rate match."""
+    input:
+        bam="results/bam/{ref}/{sample}.split.bam",
+    output:
+        bam="results/bam/{ref}/{sample}.bam",
+        bai="results/bam/{ref}/{sample}.bam.bai",
+    params:
+        end_mask=config["reads"]["end_mask"],
+        maskq=2,
+    threads: 4
+    resources:
+        mem_mb=4000,
+        runtime=240,
+    log:
+        "logs/bam/{ref}/{sample}.mask.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/mask_block_ends.py"

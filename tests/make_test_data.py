@@ -1,8 +1,9 @@
 """Generate the tiny deterministic dataset in .test/data (run from repo root).
 
 Two toy assemblies ("B6" and "CAST", the latter with 1% SNPs), a GTF per
-assembly, and small paired-end FASTQs. Real enough for a full local run with
-all tools installed; CI only uses it for the dry run.
+assembly, and small paired-end FASTQs. Real enough for a full run: CI runs
+the dry run and a full smoke run on it (with tests/shims/gatk standing in for
+GATK, so Mutect2 itself is not exercised).
 """
 import gzip
 import random
@@ -90,8 +91,8 @@ with open(".test/config/samples.tsv", "w") as s, open(".test/config/units.tsv", 
         diet = "control" if sid.endswith(("1", "3")) else "HFHS"
         s.write(f"{sid}\t{animal}\t{line}\tinbred\tliver\tM\t{diet}\t\t\n")
         u.write(f"{sid}\tL1\tPE\t\tdata/{p1.name}\tdata/{p2.name}\n")
-    # DO: two animals x two tissues, on the common reference (B6 toy genome)
-    for animal in ("DO1", "DO2"):
+    # DO: three animals x two tissues, on the common reference (B6 toy genome)
+    for animal in ("DO1", "DO2", "DO3"):
         for tissue in ("liver", "kidney"):
             sid = f"{animal}_{tissue}"
             p1, p2 = out / f"{sid}_R1.fastq.gz", out / f"{sid}_R2.fastq.gz"

@@ -9,7 +9,7 @@ clips, deletions and (after SplitNCigarReads) splice junctions, so this
 masks read ends and junction-adjacent bases in one rule.
 
 Output columns: chrom pos ref alt depth alt_f alt_r ref_f ref_r
-                alt_masked_out alt_median_dist context
+                alt_masked_out alt_median_dist context flank
 """
 import gzip
 import statistics
@@ -56,17 +56,19 @@ def count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask):
             if (aln.is_unmapped or aln.is_secondary or aln.is_supplementary
                     or aln.is_duplicate or aln.is_qcfail or aln.mapping_quality < mapq):
                 continue
-            if aln.query_qualities is not None and aln.query_qualities[pr.query_position] < bq:
-                continue
             if aln.query_name in seen:
-                continue
-            seen.add(aln.query_name)
+                continue  # the other mate of this fragment was already counted
             base = aln.query_sequence[pr.query_position].upper()
             d = block_distance(aln, pos0)
+            # The end mask is tested before base quality: mask_block_ends has
+            # already lowered BQ there, and masked alt reads are still counted.
             if d < end_mask:
                 if base == alt:
                     c["alt_masked_out"] += 1
+                continue  # masked mate: leave the fragment open for its other mate
+            if aln.query_qualities is not None and aln.query_qualities[pr.query_position] < bq:
                 continue
+            seen.add(aln.query_name)
             c["depth"] += 1
             strand = "r" if aln.is_reverse else "f"
             if base == alt:
@@ -83,7 +85,7 @@ def main(sm):
     fa = pysam.FastaFile(sm.input.fa)
     sites = candidates(sm.input.mutect, sm.input.shearwater, sm.wildcards.sample)
     cols = ["chrom", "pos", "ref", "alt", "depth", "alt_f", "alt_r", "ref_f", "ref_r",
-            "alt_masked_out", "alt_median_dist", "context"]
+            "alt_masked_out", "alt_median_dist", "context", "flank"]
     with open(sm.output[0], "w") as out:
         out.write("\t".join(cols) + "\n")
         for chrom, pos, ref, alt in sites:
@@ -93,9 +95,13 @@ def main(sm):
             ctx = fa.fetch(chrom, start, pos + 1).upper()
             if len(ctx) != 3:
                 ctx = "NNN"
+            # 21 bp reference window (pos-10..pos+10) for the APOBEC1 mooring check
+            fl = fa.fetch(chrom, max(0, pos - 11), pos + 10).upper()
+            if len(fl) != 21:
+                fl = "N" * 21
             out.write("\t".join(map(str, [chrom, pos, ref, alt, c["depth"], c["alt_f"], c["alt_r"],
                                           c["ref_f"], c["ref_r"], c["alt_masked_out"],
-                                          c["alt_median_dist"], ctx])) + "\n")
+                                          c["alt_median_dist"], ctx, fl])) + "\n")
     print(f"{len(sites)} candidate sites", file=sys.stderr)
 
 

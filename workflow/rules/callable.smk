@@ -1,24 +1,28 @@
-# Callable bases per sample, on that sample's own alignment to each reference.
-# Rewrite of threeBears _13 (which used -q 10 base quality as "depth > 10").
-# Callable = exon territory, depth >= min_depth after the same MAPQ / base
-# quality filters as the callers, minus excluded regions (IG/TR, user BED).
-# Every sample has its own denominator; a base counts only where that sample
-# has confident coverage. ibd_callable_bp is the same restricted to the
-# IBD-with-B6 set (shared exons inside IBD windows).
+# Callable bases.
+#
+# 1. callable_raw (per sample, own alignment): exon territory, depth >=
+#    callable.min_depth after MAPQ / base-quality filters on the end-masked
+#    BAM (so read-end and junction masking matches the callers), minus
+#    excluded regions (IG/TR, user BED).
+# 2. cohort_coverage (per cohort): for each base, which animals of the cohort
+#    have raw-callable coverage there (union over each animal's samples).
+# 3. callable_final (per sample): raw callable bases where at least
+#    pon.min_covered_animals OTHER animals of the cohort are also covered, so
+#    that "absent from the panel of normals" means "looked for and not seen"
+#    rather than "not covered". Calls outside this BED are dropped and the
+#    same BED is the rate denominator.
+# The final BED's base composition, trinucleotide opportunity and IBD-with-B6
+# share are summarised for rates and signature fitting.
 
 
-rule callable_bases:
+rule callable_raw:
     input:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
         territory="results/refs/{ref}/territory.bed",
         exclude="results/refs/{ref}/exclude.bed",
-        ibd="results/refs/{ref}/ibd_b6_territory.bed",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
     output:
-        bed="results/callable/{ref}/{sample}.bed",
-        summary="results/callable/{ref}/{sample}.summary.tsv",
+        "results/callable/{ref}/{sample}.raw.bed",
     params:
         mapq=config["reads"]["min_mapq"],
         bq=config["reads"]["min_baseq"],
@@ -27,7 +31,7 @@ rule callable_bases:
         mem_mb=8000,
         runtime=240,
     log:
-        "logs/callable/{ref}/{sample}.log",
+        "logs/callable/{ref}/{sample}.raw.log",
     conda:
         "../envs/tools.yaml"
     shell:
@@ -39,29 +43,96 @@ rule callable_bases:
           | awk -v m={params.min_depth} 'BEGIN{{OFS="\\t"}}
                 $3>=m {{ if ($1==c && $2==e+1) {{ e=$2 }} else {{ if (c!="") print c,s-1,e; c=$1; s=$2; e=$2 }} }}
                 END {{ if (c!="") print c,s-1,e }}' > $tmp/raw.bed
-        if [ -s {input.exclude} ]; then
-            bedtools subtract -a $tmp/raw.bed -b {input.exclude} > {output.bed}
+        if [ -s {input.exclude} ] && [ -s $tmp/raw.bed ]; then
+            bedtools subtract -a $tmp/raw.bed -b {input.exclude} > {output}
         else
-            cp $tmp/raw.bed {output.bed}
+            cp $tmp/raw.bed {output}
         fi
-        if [ -s {input.ibd} ]; then
-            bedtools intersect -a {output.bed} -b {input.ibd} > $tmp/ibd.bed 2>> {log}
-        else
-            : > $tmp/ibd.bed
-        fi
-        count_bases() {{
-            if [ -s "$1" ]; then
-                bedtools getfasta -fi {input.fa} -bed "$1" -tab \
-                  | awk 'BEGIN{{OFS="\\t"}} {{ s=toupper($2); a+=gsub(/A/,"",s); c+=gsub(/C/,"",s); g+=gsub(/G/,"",s); t+=gsub(/T/,"",s) }}
-                         END {{ print a+0, c+0, g+0, t+0 }}'
-            else
-                printf '0\\t0\\t0\\t0\\n'
-            fi
-        }}
-        read A C G T < <(count_bases {output.bed})
-        read sA sC sG sT < <(count_bases $tmp/ibd.bed)
-        printf 'sample\\tref\\tcallable_bp\\tcallable_A\\tcallable_C\\tcallable_G\\tcallable_T\\tibd_callable_bp\\tibd_A\\tibd_C\\tibd_G\\tibd_T\\n' > {output.summary}
-        printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' {wildcards.sample} {wildcards.ref} \
-            $((A+C+G+T)) $A $C $G $T $((sA+sC+sG+sT)) $sA $sC $sG $sT >> {output.summary}
         rm -rf $tmp
         """
+
+
+rule cohort_coverage:
+    input:
+        beds=lambda wc: expand(
+            "results/callable/{{ref}}/{s}.raw.bed", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+    output:
+        "results/cohort/{ref}/{cohort}/animal_coverage.bed",
+    params:
+        animals=lambda wc: [samples.loc[s, "animal"] for s in cohort_samples(wc.ref, wc.cohort)],
+    log:
+        "logs/cohort/{ref}/{cohort}/animal_coverage.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        exec 2> {log}
+        tmp={resources.tmpdir}/cov_{wildcards.ref}_{wildcards.cohort}
+        rm -rf $tmp && mkdir -p $tmp
+        beds=({input.beds}); animals=({params.animals})
+        for i in "${{!beds[@]}}"; do cat "${{beds[$i]}}" >> "$tmp/${{animals[$i]}}.bed"; done
+        files=(); names=()
+        for f in $tmp/*.bed; do
+            sort -k1,1 -k2,2n "$f" | bedtools merge > "$f.m"
+            if [ -s "$f.m" ]; then files+=("$f.m"); names+=("$(basename "$f" .bed)"); fi
+        done
+        if [ ${{#files[@]}} -eq 0 ]; then : > {output}
+        elif [ ${{#files[@]}} -eq 1 ]; then awk -v n="${{names[0]}}" 'BEGIN{{OFS="\\t"}}{{print $1,$2,$3,1,n}}' "${{files[0]}}" > {output}
+        else bedtools multiinter -i "${{files[@]}}" -names "${{names[@]}}" | cut -f1-5 > {output}
+        fi
+        rm -rf $tmp
+        """
+
+
+rule callable_final:
+    input:
+        raw="results/callable/{ref}/{sample}.raw.bed",
+        coverage=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/animal_coverage.bed",
+    output:
+        "results/callable/{ref}/{sample}.bed",
+    params:
+        animal=lambda wc: samples.loc[wc.sample, "animal"],
+        min_other=config["pon"]["min_covered_animals"],
+    log:
+        "logs/callable/{ref}/{sample}.final.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        exec 2> {log}
+        awk -v a={params.animal} -v k={params.min_other} 'BEGIN{{OFS="\\t"}}
+            {{ n=$4; m=split($5, L, ","); own=0; for (i=1;i<=m;i++) if (L[i]==a) own=1;
+               if (n-own >= k) print $1,$2,$3 }}' {input.coverage} > {output}.others
+        if [ -s {input.raw} ] && [ -s {output}.others ]; then
+            bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}
+        else
+            : > {output}
+        fi
+        rm -f {output}.others
+        """
+
+
+rule opportunity:
+    """Callable base composition, IBD-with-B6 share, and trinucleotide
+    opportunity (32 pyrimidine-centred contexts) of each sample's final
+    callable BED, on the genome that sample was aligned to."""
+    input:
+        bed="results/callable/{ref}/{sample}.bed",
+        ibd="results/refs/{ref}/ibd_b6_territory.bed",
+        fa="results/refs/{ref}/genome.fa",
+        fai="results/refs/{ref}/genome.fa.fai",
+    output:
+        summary="results/callable/{ref}/{sample}.summary.tsv",
+        trinuc="results/callable/{ref}/{sample}.trinuc.tsv",
+    resources:
+        mem_mb=4000,
+        runtime=120,
+    log:
+        "logs/callable/{ref}/{sample}.opportunity.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/opportunity.py"

@@ -65,7 +65,7 @@ rule annotation:
             tmp={resources.tmpdir}/liftoff_{wildcards.ref}; mkdir -p $tmp
             bash {params.scripts}/fetch_resource.sh '{params.source_gtf}' $tmp/source.gtf > {log} 2>&1
             liftoff -p {threads} -g $tmp/source.gtf -o $tmp/lifted.gff3 -u $tmp/unmapped.txt                 -dir $tmp/intermediate {params.inputs} >> {log} 2>&1
-            gffread $tmp/lifted.gff3 -T -o {output} >> {log} 2>&1
+            gffread $tmp/lifted.gff3 -T -F -o {output} >> {log} 2>&1
             echo "unmapped features: $(wc -l < $tmp/unmapped.txt)" >> {log}
             rm -rf $tmp ;;
           none)
@@ -161,6 +161,7 @@ rule territory:
         exons="results/refs/{ref}/territory.bed",
         genes="results/refs/{ref}/genes.bed",
         exclude="results/refs/{ref}/exclude.bed",
+        utr3="results/refs/{ref}/utr3.bed",
         shared="results/refs/{ref}/shared_territory.bed",
         ibd_set="results/refs/{ref}/ibd_b6_territory.bed",
         chunks=expand("results/refs/{{ref}}/chunks/{chunk}.bed", chunk=CHUNKS),
@@ -210,7 +211,8 @@ rule star_index:
         "../envs/star.yaml"
     shell:
         """
-        mkdir -p {output}
+        mkdir -p {output} {resources.tmpdir}
+        rm -rf {resources.tmpdir}/star_index_{wildcards.ref}
         GTF_ARGS=""
         if [ -s {input.gtf} ]; then
             GTF_ARGS="--sjdbGTFfile {input.gtf} --sjdbOverhang {params.overhang}"

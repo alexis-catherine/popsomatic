@@ -96,4 +96,28 @@ check(b[sample == "a1_liv", n_both] == 1 && b[sample == "a1_liv", n_both_no_apob
       "burden with and without APOBEC")
 check(is.na(b[sample == "a1_liv", rate_both_ibd]), "IBD rate NA without IBD bases")
 
+# APOBEC contexts: unknown strand tests both orientations (G>A at TGA / AGA)
+check(apobec_context("TCA", ".", "C>T") && apobec_context("TGA", ".", "G>A") &&
+      apobec_context("AGA", ".", "G>A") && !apobec_context("CGA", ".", "G>A"),
+      "TCW on both strands when strand unknown")
+check(apobec1_context("ACA", "+", "C>T") && !apobec1_context("GCA", "+", "C>T") &&
+      apobec1_context("TGT", ".", "G>A"), "APOBEC1 WCW context")
+fl_plus <- paste0("GGGGGGGGGG", "C", "ATATTTAAAT")    # A/U-rich 3' of the C on +
+check(apobec1_mooring(fl_plus, "+", "C>T") && !apobec1_mooring(fl_plus, "-", "C>T"),
+      "mooring-like flank on the transcript strand")
+check(apobec1_mooring(revcomp(fl_plus), ".", "G>A"), "mooring-like flank, unknown strand, G>A")
+check(!apobec1_mooring(NA_character_, "+", "C>T"), "no flank, no mooring flag")
+cov <- data.table(chrom = "1", start = c(0L, 150L), end = c(150L, 300L), n = c(3L, 1L),
+                  names = c("a1,a2,a3", "a1"))
+check(identical(covered_others(c("1", "1", "2"), c(100L, 200L, 5L), c("a1", "a1", "a1"), cov),
+                c(2L, 0L, 0L)), "other animals covered, own animal excluded")
+calls4 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
+                      mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
+                      p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L,
+                               min_alt_strand = 1L, apobec_flag_only = TRUE, min_covered_animals = 5L),
+                      genes = genes, coverage = cov,
+                      callable_beds = list(a1_liv = data.table(chrom = "1", start = 0L, end = 50L)))
+check(calls4$f_pon_uncovered && calls4$f_not_callable && !calls4$pass,
+      "uncovered panel of normals and outside own callable BED both fail")
+
 cat(sprintf("all %d R checks passed\n", ok))

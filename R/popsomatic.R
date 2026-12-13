@@ -192,10 +192,69 @@ collapsed_class <- function(ref, alt) {
   paste0(ifelse(flip, COMP[ref], ref), ">", ifelse(flip, COMP[alt], alt))
 }
 
-#' TCW context on the transcribed strand (APOBEC C>U).
+#' APOBEC3-type TCW context (DNA signature SBS2/13), on the transcribed strand.
+#' `cls` is the transcribed-strand class from tx_class(). With unknown strand
+#' both orientations are tested (C>T at TCW, or G>A at WGA).
 apobec_context <- function(context, strand, cls) {
   ctx <- ifelse(strand == "-", revcomp(context), context)
-  cls == "C>T" & substr(ctx, 1, 1) == "T" & substr(ctx, 3, 3) %chin% c("A", "T")
+  known <- strand %chin% c("+", "-")
+  out <- cls == "C>T" & substr(ctx, 1, 1) == "T" & substr(ctx, 3, 3) %chin% c("A", "T")
+  unk <- (cls == "C>T" & substr(context, 1, 1) == "T" & substr(context, 3, 3) %chin% c("A", "T")) |
+         (cls == "G>A" & substr(context, 3, 3) == "A" & substr(context, 1, 1) %chin% c("A", "T"))
+  ifelse(known, out, unk)
+}
+
+#' APOBEC1 RNA editing context: C>U flanked by A/U on both sides (WCW), the
+#' A/U-rich preference of APOBEC1 in mouse liver and gut (mostly 3' UTRs).
+apobec1_context <- function(context, strand, cls) {
+  W <- c("A", "T")
+  ctx <- ifelse(strand == "-", revcomp(context), context)
+  known <- strand %chin% c("+", "-")
+  out <- cls == "C>T" & substr(ctx, 1, 1) %chin% W & substr(ctx, 3, 3) %chin% W
+  unk <- cls %chin% c("C>T", "G>A") & substr(context, 1, 1) %chin% W & substr(context, 3, 3) %chin% W
+  ifelse(known, out, unk)
+}
+
+#' APOBEC1 mooring-like flank: the 10 nt 3' of the edited C on the transcript
+#' (A/U-rich mooring sequence 4-6 nt downstream) are >= `min_au` A/U.
+#' `flank` is the 21-nt reference window centred on the site. Unknown strand
+#' tests C>T with the + orientation and G>A with the - orientation.
+apobec1_mooring <- function(flank, strand, cls, min_au = 0.7) {
+  ok <- !is.na(flank) & nchar(flank) == 21 & !grepl("N", flank)
+  f0 <- ifelse(ok, flank, strrep("N", 21))
+  au <- function(s) nchar(gsub("[^AT]", "", s)) / 10
+  down_plus <- au(substr(f0, 12, 21))
+  down_minus <- au(substr(revcomp(f0), 12, 21))
+  known <- strand %chin% c("+", "-")
+  out_known <- cls == "C>T" & ifelse(strand == "-", down_minus, down_plus) >= min_au
+  out_unk <- (cls == "C>T" & down_plus >= min_au) | (cls == "G>A" & down_minus >= min_au)
+  ok & ifelse(known, out_known, out_unk)
+}
+
+#' Number of OTHER animals of the cohort covered at each site, from the
+#' cohort coverage BED (chrom start end n animal_list).
+covered_others <- function(chrom, pos, animal, coverage) {
+  n <- rep(0L, length(pos))
+  if (is.null(coverage) || !nrow(coverage) || !length(pos)) return(n)
+  q <- data.table(i = seq_along(pos), chrom = chrom, s = as.integer(pos), e = as.integer(pos), animal = animal)
+  cv <- copy(coverage)[, `:=`(s = as.integer(start) + 1L, e = as.integer(end))]
+  setkey(cv, chrom, s, e)
+  o <- foverlaps(q, cv, by.x = c("chrom", "s", "e"), by.y = c("chrom", "s", "e"), nomatch = NULL)
+  if (nrow(o)) {
+    o[, others := mapply(function(lst, a) sum(strsplit(lst, ",", fixed = TRUE)[[1]] != a), names, animal)]
+    n[o$i] <- as.integer(o$others)
+  }
+  n
+}
+
+#' SBS96 class, e.g. "A[C>T]G", pyrimidine-centred on the reference strand.
+sbs96_class <- function(context, ref, alt) {
+  ok <- !is.na(context) & nchar(context) == 3 & !grepl("N", context)
+  ctx0 <- ifelse(ok, context, "NNN")
+  flip <- ref %chin% c("A", "G")
+  ctx <- ifelse(flip, revcomp(ctx0), ctx0)
+  r <- ifelse(flip, COMP[ref], ref); a <- ifelse(flip, COMP[alt], alt)
+  ifelse(ok, paste0(substr(ctx, 1, 1), "[", r, ">", a, "]", substr(ctx, 3, 3)), NA_character_)
 }
 
 read_bed <- function(path, ncol = 3) {
@@ -219,7 +278,8 @@ read_genes <- function(path) {
 #' and set one logical column per filter. `pass` is TRUE when no filter fires.
 build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
                         genes = NULL, editing = NULL, repeats = NULL, exclude = NULL,
-                        ibd = NULL) {
+                        ibd = NULL, callable_beds = NULL, utr3 = NULL, germline = NULL,
+                        c2u = NULL, coverage = NULL) {
   key <- c("sample", "chrom", "pos", "ref", "alt")
   m <- unique(mutect[, ..key])[, mutect := TRUE]
   s <- sw[call == TRUE, c(key, "q"), with = FALSE][, shearwater := TRUE]
@@ -253,16 +313,30 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   calls[is.na(other_tissues_alt), other_tissues_alt := 0L]
 
   # masked read support
-  sup <- support[, .(sample, chrom, pos, ref, alt, sup_depth = depth, alt_f, alt_r,
-                     alt_masked_out, alt_median_dist, context)]
+  sup_cols <- intersect(c("sample", "chrom", "pos", "ref", "alt", "depth", "alt_f", "alt_r",
+                          "alt_masked_out", "alt_median_dist", "alt_tx_plus", "alt_tx_minus",
+                          "context", "flank"), names(support))
+  sup <- support[, ..sup_cols]
+  setnames(sup, "depth", "sup_depth")
+  if (!"flank" %in% names(sup)) sup[, flank := NA_character_]
   calls <- merge(calls, sup, by = key, all.x = TRUE)
 
   # line size (bxd / cc lines with a single animal)
   per_line <- samples[, .(line_animals = uniqueN(animal)), by = line]
   calls <- merge(calls, per_line, by = "line", all.x = TRUE)
 
-  # annotation
-  calls[, strand := gene_strand(chrom, pos, genes)]
+  # annotation. Transcript strand: from the alt-supporting fragments when the
+  # library is stranded and >= 90% of >= 3 fragments agree, else from genes.
+  calls[, gene_strand := gene_strand(chrom, pos, genes)]
+  if (!"alt_tx_plus" %in% names(calls)) calls[, `:=`(alt_tx_plus = NA_integer_, alt_tx_minus = NA_integer_)]
+  calls[, `:=`(alt_tx_plus = suppressWarnings(as.integer(alt_tx_plus)),
+               alt_tx_minus = suppressWarnings(as.integer(alt_tx_minus)))]
+  calls[, lib_n := fifelse(is.na(alt_tx_plus), 0L, alt_tx_plus + alt_tx_minus)]
+  calls[, lib_strand := fifelse(lib_n >= 3L & alt_tx_plus >= 0.9 * lib_n, "+",
+                        fifelse(lib_n >= 3L & alt_tx_minus >= 0.9 * lib_n, "-", NA_character_))]
+  calls[, strand := fifelse(!is.na(lib_strand), lib_strand, gene_strand)]
+  calls[, strand_source := fifelse(!is.na(lib_strand), "library",
+                           fifelse(gene_strand != ".", "gene", "unknown"))]
   calls[, class_tx := tx_class(ref, alt, strand)]
   calls[, class6 := collapsed_class(ref, alt)]
   calls[, known_editing := in_bed(chrom, pos, editing)]
@@ -281,12 +355,42 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     calls[, editing_class := class_tx == "A>G" | (strand == "." & class6 == "T>C")]
   }
   calls[, apobec_tcw := !is.na(context) & apobec_context(context, strand, class_tx)]
+  calls[, apobec1_wcw := !is.na(context) & apobec1_context(context, strand, class_tx)]
+  calls[, in_utr3 := in_bed(chrom, pos, utr3)]
+  calls[, apobec1_mooring := apobec1_mooring(flank, strand, class_tx)]
+  # APOBEC1-like: WCW, plus a 3' UTR position or a mooring-like A/U-rich flank
+  calls[, apobec1_like := apobec1_wcw & (in_utr3 | apobec1_mooring)]
+  calls[, known_c2u := in_bed(chrom, pos, c2u)]
+  calls[, n_other_animals_covered := covered_others(chrom, pos, animal, coverage)]
+  calls[, sbs96 := sbs96_class(context, ref, alt)]
+  # germline variants known for this animal or line (GBRS / BXD haplotypes)
+  calls[, known_germline := FALSE]
+  if (!is.null(germline) && nrow(germline) && "genome" %in% names(samples)) {
+    calls[, genome := samples$genome[match(sample, samples$sample)]]
+    g <- unique(germline[, .(genome, chrom, pos = as.integer(pos))])
+    calls[g, known_germline := TRUE, on = .(genome, chrom, pos)]
+    calls[, genome := NULL]
+  }
+  # membership in the sample's own final callable BED (numerator = denominator)
+  calls[, in_callable := FALSE]
+  if (!is.null(callable_beds)) {
+    for (s in unique(calls$sample)) {
+      b <- callable_beds[[s]]
+      if (!is.null(b)) calls[sample == s, in_callable := in_bed(chrom, pos, b)]
+    }
+  } else {
+    calls[, in_callable := !is.na(depth) & depth >= p$min_depth]
+  }
 
   # filters (TRUE = fails)
   max_vaf <- mode_cfg$max_vaf
   calls[, `:=`(
     f_no_pileup = is.na(depth),
-    f_not_callable = is.na(depth) | depth < p$min_depth,
+    f_not_callable = !in_callable | is.na(depth) | depth < p$min_depth,
+    f_known_germline = known_germline,
+    # panel of normals could not see the site: too few other animals covered
+    f_pon_uncovered = if (is.null(coverage) || is.null(p$min_covered_animals)) FALSE else
+      n_other_animals_covered < p$min_covered_animals,
     f_recurrent = n_animals_alt >= mode_cfg$pon_min_animals,
     f_cross_tissue = other_tissues_alt > 0,
     f_high_vaf = if (is.null(max_vaf)) FALSE else (!is.na(vaf) & vaf > max_vaf),
@@ -303,8 +407,11 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }), .SDcols = fcols]
   calls[, line_singleton := !is.na(line_animals) & line_animals < 2]
   calls[, caller := fifelse(mutect & shearwater, "both", fifelse(mutect, "mutect2", "shearwater"))]
+  calls[, in_ibd_set := in_ibd_set & in_callable]
   setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "filters", "class_tx",
-                       "class6", "editing_class", "apobec_tcw", "strand", "vaf", "depth", "alt_n"))
+                       "class6", "sbs96", "editing_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
+                       "apobec1_mooring", "in_utr3", "known_c2u", "strand", "strand_source", "vaf",
+                       "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
   setorder(calls, sample, chrom, pos)
   calls[]
 }
@@ -335,6 +442,14 @@ burden_table <- function(calls, callable, samples) {
   b <- add(b, "n_either", quote(!editing_class))
   b <- add(b, "n_both_with_editing_class", quote(caller == "both"))
   b <- add(b, "n_both_no_AT_GC", quote(caller == "both" & class6 != "T>C"))
+  b <- add(b, "n_both_no_apobec1", quote(!editing_class & caller == "both" & !apobec1_wcw))
+  b <- add(b, "n_both_no_apobec_any", quote(!editing_class & caller == "both" & !apobec1_wcw & !apobec_tcw))
+  b <- add(b, "n_apobec1_wcw", quote(apobec1_wcw & !editing_class))
+  b <- add(b, "n_apobec1_wcw_utr3", quote(apobec1_wcw & in_utr3 & !editing_class))
+  b <- add(b, "n_apobec1_like", quote(apobec1_like & !editing_class))
+  b <- add(b, "n_both_no_apobec1_like", quote(!editing_class & caller == "both" & !apobec1_like))
+  b <- add(b, "n_known_c2u", quote(known_c2u & !editing_class))
+  b <- add(b, "n_both_no_known_c2u", quote(!editing_class & caller == "both" & !known_c2u))
   b <- add(b, "n_both_no_apobec", quote(!editing_class & caller == "both" & !apobec_tcw))
   b <- add(b, "n_both_ibd", quote(!editing_class & caller == "both" & in_ibd_set))
   b <- add(b, "n_editing_class", quote(editing_class))
@@ -347,6 +462,10 @@ burden_table <- function(calls, callable, samples) {
     rate_both_with_editing_class = r(n_both_with_editing_class, callable_bp),
     rate_both_no_AT_GC = r(n_both_no_AT_GC, callable_bp),
     rate_both_no_apobec = r(n_both_no_apobec, callable_bp),
+    rate_both_no_apobec1 = r(n_both_no_apobec1, callable_bp),
+    rate_both_no_apobec_any = r(n_both_no_apobec_any, callable_bp),
+    rate_both_no_apobec1_like = r(n_both_no_apobec1_like, callable_bp),
+    rate_both_no_known_c2u = r(n_both_no_known_c2u, callable_bp),
     rate_both_ibd = r(n_both_ibd, ibd_callable_bp)
   )]
   merge(samples[, .(sample, animal, line, mode, tissue, sex, diet)], b, by = "sample")
@@ -371,7 +490,12 @@ spectrum_table <- function(calls) {
       z[editing_class == TRUE, .(n = .N), by = .(sample)][, `:=`(class = "A>G_editing_class",
                                                                  scheme = "editing")],
       z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec_tcw, "C>T_TCW", "C>T_other"))
-        ][, scheme := "apobec_split"]
+        ][, scheme := "apobec3_split"],
+      z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec1_wcw, "C>T_WCW", "C>T_other"))
+        ][, scheme := "apobec1_split"],
+      z[class_tx == "C>T", .(n = .N), by = .(sample, class = fifelse(apobec1_like, "C>T_APOBEC1_like", "C>T_other"))
+        ][, scheme := "apobec1_like_split"],
+      z[editing_class == FALSE & !is.na(sbs96), .(n = .N), by = .(sample, class = sbs96)][, scheme := "sbs96_no_AG"]
     )[, set := nm]
   }), use.names = TRUE)[, .(sample, set, scheme, class, n)]
 }
@@ -423,7 +547,8 @@ editing_estimates <- function(calls, rec, genes, editing, repeats, index, sample
     catalog_completeness = completeness,
     catalog_n_high_conf = n_hc
   )]
-  out[, editing_frac_catalog := pmin(1, catalog_known_share / catalog_completeness)]
+  out[, editing_frac_catalog := fifelse(!is.na(catalog_completeness) & catalog_completeness > 0,
+                                        pmin(1, catalog_known_share / catalog_completeness), NA_real_)]
   out[, editing_frac_asymmetry := fifelse(n_sense_AG > 0,
                                           pmax(0, (n_sense_AG - n_sense_TC) / n_sense_AG), NA_real_)]
   if (!is.null(index) && nrow(index)) {
