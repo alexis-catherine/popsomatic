@@ -3,6 +3,11 @@ channels:
   - bioconda
   - nodefaults
 dependencies:
-  - star=2.7.11b
+  # Build pinned on purpose: bioconda STAR 2.7.11b builds 7 and later compile
+  # every SIMD variant for x86-64-v3 (AVX2/BMI2), which dies with "Illegal
+  # instruction" on older nodes (e.g. Sandy Bridge Xeon E5-2680 on CHPC
+  # redwood). In build 6 the STAR wrapper picks a variant matching the CPU
+  # (avx2, avx, sse4.1, ...), and the non-AVX2 variants contain no AVX2 code.
+  - star=2.7.11b=h5ca1c30_6
   - samtools=1.21
   - bcftools=1.21
