@@ -106,8 +106,58 @@ def cohort_samples(ref, cohort):
     return [s for s in samples.index if samples.loc[s, "cohort"] == cohort and ref in references_for(s)]
 
 
+def geno_source(cohort):
+    """Where founder haplotypes come from for a cohort: gbrs | bxd_geno | none."""
+    return config["modes"][cohort_mode(cohort)].get("genotypes", "none")
+
+
+def genome_of(sample):
+    """Genome a sample comes from, for haplotype-based references and the
+    known-germline filter: the line for BXD and CC (inbred lines), the animal
+    for DO. Empty when the cohort has no genotype source."""
+    row = samples.loc[sample]
+    if geno_source(row["cohort"]) == "none":
+        return ""
+    return row["animal"] if row["mode"] == "do" else row["line"]
+
+
+def genome_cohort(gid):
+    for s in samples.index:
+        if samples.loc[s, "genome"] == gid:
+            return samples.loc[s, "cohort"]
+    raise WorkflowError(f"Unknown genome id {gid}")
+
+
+def align_ref(sample, ref):
+    """Genome a sample's reads are aligned to for a reporting reference. Same
+    as `ref` except in modes with `reference: pseudo`, where reads go to the
+    sample's SNV pseudo-reference (same coordinates as the common reference,
+    so everything after alignment is reported on the common reference)."""
+    gid = samples.loc[sample, "genome"]
+    if ref == COMMON and mode_cfg(sample)["reference"] == "pseudo" and gid:
+        return f"pseudo_{gid}"
+    return ref
+
+
+def star_index_for(sample, ref):
+    a = align_ref(sample, ref)
+    if a.startswith("pseudo_"):
+        return f"results/pseudo/{a[len('pseudo_'):]}/star_index"
+    return f"results/refs/{a}/star_index"
+
+
 def cohort_mode(cohort):
     return cohort.split("-", 1)[0]
+
+
+samples["genome"] = [genome_of(s) for s in samples.index]
+for _s in samples.index:
+    if mode_cfg(_s)["reference"] == "pseudo" and not samples.loc[_s, "genome"]:
+        raise WorkflowError(
+            f"Sample {_s}: mode '{samples.loc[_s, 'mode']}' uses reference: pseudo but has "
+            "genotypes: none; set modes.<mode>.genotypes or use reference: common."
+        )
+GENOMES = sorted({g for g in samples["genome"] if g})
 
 
 # ---------------------------------------------------------------------------
@@ -160,6 +210,21 @@ _design_checks()
 # ---------------------------------------------------------------------------
 # Units and FASTQs
 # ---------------------------------------------------------------------------
+def sample_fastqs(sample):
+    """All FASTQs of a sample, R1 files first then R2 (paired) or R1 only."""
+    from types import SimpleNamespace
+    fq = [fastqs(SimpleNamespace(sample=sample, unit=u)) for u in sample_units(sample)]
+    return [f[0] for f in fq] + [f[1] for f in fq if len(f) > 1]
+
+
+def germline_sites_input(ref, cohort):
+    """Known germline sites of the cohort's genomes (haplotype-based); only
+    on the common reference, which the founder SNPs are on."""
+    if ref == COMMON and geno_source(cohort) != "none":
+        return f"results/genotypes/{cohort}/germline_sites.tsv.gz"
+    return []
+
+
 def sample_units(sample):
     return units.loc[sample, "unit"].tolist() if sample in units["sample"].values else []
 

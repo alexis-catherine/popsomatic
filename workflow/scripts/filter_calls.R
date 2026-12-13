@@ -35,6 +35,9 @@ coverage <- if (file.exists(cov_path) && file.size(cov_path) > 0)
         colClasses = c("character", "integer", "integer", "integer", "character")) else
   data.table(chrom = character(), start = integer(), end = integer(), n = integer(), names = character())
 c2u_path <- unlist(snakemake@input$c2u)
+germ_path <- unlist(snakemake@input$germline)
+germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ_path[1]) > 0)
+  fread(germ_path[1], sep = "\t", colClasses = list(character = c("genome", "chrom"))) else NULL
 mode_cfg <- p$mode_cfg
 if (is.null(mode_cfg$max_vaf) || identical(mode_cfg$max_vaf, "None")) mode_cfg$max_vaf <- NULL
 cohort_samples <- samples[sample %chin% callable$sample]
@@ -48,7 +51,7 @@ calls <- build_calls(
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
-  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage,
+  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germline,
   c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL
 )
 message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))
@@ -58,6 +61,10 @@ fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample 
        snakemake@output$passed, sep = "\t")
 fwrite(burden_table(calls, callable, cohort_samples), snakemake@output$burden, sep = "\t")
 fwrite(spectrum_table(calls), snakemake@output$spectrum, sep = "\t")
+source(file.path(snakemake@scriptdir, "..", "..", "R", "signatures.R"))
+trinuc <- rbindlist(lapply(snakemake@input$trinuc, fread, sep = "\t", colClasses = list(character = c("sample", "context"))))
+sig_calls <- if (nrow(calls)) calls[pass == TRUE & editing_class == FALSE & caller %chin% unlist(p$sig_callers)] else calls
+fwrite(sbs96_table(sig_calls, trinuc), snakemake@output$sbs96, sep = "\t")
 
 idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",
                         colClasses = list(character = "sample")))

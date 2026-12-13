@@ -86,33 +86,67 @@ scatter_count: 24
 # expectations used by the filters. See README "Population modes".
 modes:
   inbred:            # founder / classical inbred strains (B6, NZO, CAST, ...)
-    reference: own           # own: line_reference; common: common_reference
+    reference: own           # own: line_reference; common: common_reference;
+                             # pseudo: the genome's SNV pseudo-reference (needs genotypes)
+    genotypes: none          # founder haplotypes: none | gbrs | bxd_geno
     cohort: line             # line: one cohort per line; population: one per `population`
     pon_min_animals: 2       # drop sites with alt reads in >= this many animals of the cohort
     matched_normals: false   # pass other tissues of the same animal to Mutect2 as normals
     min_tissues: 1
     max_vaf: 0.35            # somatic = VAF <= 0.35 in every mode (decided Dec 2026)
   bxd:               # BXD recombinant inbred: B6 / DBA/2J mosaic, few animals per line
-    reference: common
+    reference: pseudo        # per-line SNV pseudo-reference from the BXD genotypes
+    genotypes: bxd_geno
     cohort: population       # DBA/2J alleles recur across lines sharing the D haplotype
     pon_min_animals: 2
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35            # guards against line-private germline when a line has 1 animal
   cc:                # Collaborative Cross: 8-founder mosaic, ~2 animals per line
-    reference: common
+    reference: pseudo        # per-line pseudo-reference from GBRS haplotypes
+    genotypes: gbrs
     cohort: population
     pon_min_animals: 2
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35
   do:                # Diversity Outbred: heterozygous almost everywhere
-    reference: common
+    reference: pseudo        # per-animal pseudo-reference (hom-alt SNVs) + WASP at hets
+    genotypes: gbrs
     cohort: population
     pon_min_animals: 2       # removes common germline alleles and recurrent artifacts
     matched_normals: true    # other tissues of the same animal are the normal
     min_tissues: 2           # required: without a second tissue germline hets cannot be removed
     max_vaf: 0.35
+
+# ---------------------------------------------------------------------------
+# Founder haplotypes and germline for bxd / cc / do (modes.<mode>.genotypes)
+# ---------------------------------------------------------------------------
+# Haplotypes x founder SNPs give each genome (BXD/CC line, DO animal) its
+# germline SNVs: hom-alt ones go into its pseudo-reference, hets drive STAR
+# WASP, and all of them flag calls as known_germline.
+genotypes:
+  # MGP REL-2112 SNPs on GRCm39 (C57BL/6J is the reference, so B has no column).
+  founder_vcf: https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_snps.vcf.gz
+  founders:
+    gbrs: {A: A_J, B: "", C: 129S1_SvImJ, D: NOD_ShiLtJ, E: NZO_HlLtJ, F: CAST_EiJ, G: PWK_PhJ, H: WSB_EiJ}
+    bxd_geno: {B: "", D: DBA_2J}
+  gbrs:
+    # GBRS reference bundle for GRCm39 / Ensembl 105 (Zenodo 8186981), unpacked.
+    data_dir: /path/to/gbrs_GRCm39
+    bowtie_index: bowtie.transcripts
+    container: docker://quay.io/jaxcompsci/gbrs_py3:latest
+    do_generation: 20          # per-sample override: sample sheet `generation`
+    # GBRS ships DO transition matrices only; for fully inbred CC lines an
+    # early-generation matrix keeps recombination sparse.
+    cc_transition: tranprob.DO.G1.F.npz
+  bxd:
+    # GeneNetwork BXD genotypes (.geno; @mat:B @pat:D). Download from
+    # GeneNetwork (BXD.geno) and give the local path.
+    geno: resources/BXD.geno
+    pos_column: ""             # e.g. Mb_mm39; default = first column starting with Mb
+    lift: false                # true if positions are mm10: lift with the chain below
+    chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
 
 # ---------------------------------------------------------------------------
 # Alignment
@@ -132,6 +166,13 @@ star:
     --outFilterType BySJout
     --outSAMstrandField intronMotif
     --outSAMmapqUnique 60
+
+# Library strandedness: auto infers it per sample from reads over genes
+# (results/qc/*/*.strandedness.tsv); or force forward | reverse | unstranded.
+# With a stranded library, the transcript strand of a site is read from the
+# alt-supporting fragments, which resolves overlapping antisense genes.
+library:
+  strandedness: auto
 
 # ---------------------------------------------------------------------------
 # Read and base filters shared by callable bases, pileups and read support
@@ -210,3 +251,55 @@ exclude_bed: {}
 liftover:
   flank: 50
   min_mapq: 30
+
+# ---------------------------------------------------------------------------
+# Mutational signatures (SigProfiler)
+# ---------------------------------------------------------------------------
+# PASS calls outside the editing-confounded class go into SBS96 catalogs.
+# De novo extraction (SigProfilerExtractor) runs on catalogs pooled by each
+# pool_by grouping (line, tissue, or line_tissue), after rescaling counts from
+# the trinucleotide content of the callable territory to genome content.
+# Every sample is then fit (SigProfilerAssignment) with the de novo
+# signatures decomposed into COSMIC for `genome` (SigProfilerAssignment
+# bundles mm39 and mm10 versions) plus the COSMIC RNA-SBS signatures as
+# nuisance signatures. De novo signatures that look like RNA editing or RT
+# damage are flagged as QC.
+signatures:
+  enabled: true
+  callers: [both]                # calls used: both | mutect2 | shearwater
+  pool_by: [line, tissue]
+  genome: mm39                   # COSMIC build: mm39 (matches GRCm39) or mm10
+  cosmic_version: 3.4
+  min_signatures: 1
+  max_signatures: 8
+  nmf_replicates: 100
+  # COSMIC RNA-SBS signatures (RNA-SBS1-5, 192 RNA-strand channels such as
+  # A[A>G]C), downloaded from https://cancer.sanger.ac.uk/signatures/rna-sbs/.
+  # Folded to 96 channels as nuisance signatures in the assignment, and fit
+  # on strand-resolved 192-channel catalogs for QC (RNA-SBS1 = ADAR). Never
+  # mapped. Human-derived; RNA-SBS2 (APOBEC3A) may fit APOBEC1 editing poorly.
+  rna_sbs: ""
+  rna_background: [SBS1, SBS5]   # DNA signatures fit next to RNA-SBS in the 192-channel QC
+  genome_trinuc:                 # trinucleotide content of the genome, sampled
+    window: 100000
+    n_windows: 2000
+
+# ---------------------------------------------------------------------------
+# QTL mapping with r/qtl2 (bxd / cc / do cohorts)
+# ---------------------------------------------------------------------------
+# Phenotypes per animal: log burden per tissue, CLR exposures of SBS18, SBS1
+# and SBS5 (weighted by mutation count) and the C>A fraction are primary;
+# other signatures are exploratory. Covariates: sex, diet, log10 callable bp.
+qtl2:
+  enabled: true
+  n_perm: 1000
+  alpha: 0.05
+  drop: 1.5                      # LOD drop for support intervals
+  primary: [log_burden, clr_SBS18, clr_SBS1, clr_SBS5, frac_CA]
+  min_individuals: 10            # per scan (tissue or pooled)
+  burden_caller: both            # burden phenotype counts: both | mutect2 | shearwater
+  # CC/DO SNP association: CC founder variant database (qtl2 cc_variants.sqlite)
+  # and the MGI gene database (mouse_genes_mgi.sqlite), both from the qtl2 site.
+  cc_variants: ""
+  mgi_genes: ""
+  # BXD SNP association uses DBA/2J SNPs from genotypes.founder_vcf.

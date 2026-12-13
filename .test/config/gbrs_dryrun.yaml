@@ -1,0 +1,13 @@
+# Dry-run only (CI): DO through GBRS pseudo-references. The GBRS bundle
+# here is a stub grid; the real one is genotypes.gbrs.data_dir.
+modes:
+  do:
+    reference: pseudo
+    genotypes: gbrs
+genotypes:
+  founders:
+    gbrs: {A: A_J, B: "", C: 129S1_SvImJ, D: NOD_ShiLtJ, E: NZO_HlLtJ, F: DBA_2J, G: PWK_PhJ, H: WSB_EiJ}
+  gbrs:
+    data_dir: data/gbrs
+    container: docker://quay.io/jaxcompsci/gbrs_py3:latest
+    do_generation: 20

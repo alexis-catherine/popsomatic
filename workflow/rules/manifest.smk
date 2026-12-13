@@ -13,7 +13,7 @@ rule resolved_samples:
     output:
         "results/samples.resolved.tsv",
     run:
-        cols = ["sample", "animal", "line", "mode", "tissue", "sex", "diet", "population", "cohort", "refs"]
+        cols = ["sample", "animal", "line", "mode", "tissue", "sex", "diet", "population", "cohort", "refs", "genome"]
         samples[cols].to_csv(output[0], sep="\t", index=False)
 
 

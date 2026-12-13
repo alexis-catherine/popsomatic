@@ -13,20 +13,37 @@ import sys
 import pysam
 
 ALIGNED = {0, 7, 8}  # M, =, X
+CONSUMES_QUERY = {0, 1, 4, 7, 8}
+
+
+def query_blocks(aln):
+    """Aligned blocks as query intervals [start, end). Consecutive M/=/X ops
+    form one block (a mismatch in an =/X CIGAR is not a block end); any
+    other op (I, D, N, S, H) ends the block."""
+    out, qpos, start = [], 0, None
+    for op, n in aln.cigartuples:
+        if op in ALIGNED:
+            if start is None:
+                start = qpos
+        elif start is not None:
+            out.append((start, qpos))
+            start = None
+        if op in CONSUMES_QUERY:
+            qpos += n
+    if start is not None:
+        out.append((start, qpos))
+    return out
 
 
 def mask_read(aln, end_mask, maskq):
     q = aln.query_qualities
     if q is None or aln.cigartuples is None:
         return
-    qpos = 0
-    for op, n in aln.cigartuples:
-        if op in ALIGNED:
-            for i in range(qpos, qpos + n):
-                if i - qpos < end_mask or qpos + n - 1 - i < end_mask:
-                    q[i] = min(q[i], maskq)
-        if op in (0, 1, 4, 7, 8):  # consumes query
-            qpos += n
+    for s, e in query_blocks(aln):
+        # only the first and last end_mask bases of each block are touched
+        for i in set(range(s, min(e, s + end_mask))) | set(range(max(s, e - end_mask), e)):
+            if q[i] > maskq:
+                q[i] = maskq
     aln.query_qualities = q
 
 

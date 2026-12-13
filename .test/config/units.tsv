@@ -11,3 +11,11 @@ DO2_liver	L1	PE		data/DO2_liver_R1.fastq.gz	data/DO2_liver_R2.fastq.gz
 DO2_kidney	L1	PE		data/DO2_kidney_R1.fastq.gz	data/DO2_kidney_R2.fastq.gz
 DO3_liver	L1	PE		data/DO3_liver_R1.fastq.gz	data/DO3_liver_R2.fastq.gz
 DO3_kidney	L1	PE		data/DO3_kidney_R1.fastq.gz	data/DO3_kidney_R2.fastq.gz
+BXD1_liver	L1	PE		data/BXD1_liver_R1.fastq.gz	data/BXD1_liver_R2.fastq.gz
+BXD2_liver	L1	PE		data/BXD2_liver_R1.fastq.gz	data/BXD2_liver_R2.fastq.gz
+BXD3_liver	L1	PE		data/BXD3_liver_R1.fastq.gz	data/BXD3_liver_R2.fastq.gz
+BXD4_liver	L1	PE		data/BXD4_liver_R1.fastq.gz	data/BXD4_liver_R2.fastq.gz
+BXD5_liver	L1	PE		data/BXD5_liver_R1.fastq.gz	data/BXD5_liver_R2.fastq.gz
+BXD6_liver	L1	PE		data/BXD6_liver_R1.fastq.gz	data/BXD6_liver_R2.fastq.gz
+BXD7_liver	L1	PE		data/BXD7_liver_R1.fastq.gz	data/BXD7_liver_R2.fastq.gz
+BXD8_liver	L1	PE		data/BXD8_liver_R1.fastq.gz	data/BXD8_liver_R2.fastq.gz
