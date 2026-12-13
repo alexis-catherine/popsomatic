@@ -65,7 +65,7 @@ fetch (SRA) ─ STAR 2-pass ─ merge lanes ─ MarkDuplicates ─ SplitNCigarRe
                                    │                                │
                 recurrence panel of normals ──────────┐   beta-binomial caller (R)
                                    │                  │             │
-                  Mutect2 tumor-only + PoN + F1R2 ────┴── read-level support
+                  Mutect2 tumor-only + PoN ───────────┴── read-level support
                                    │
                  filters (R) ─ calls, burden, spectra, editing estimates
 ```
@@ -74,10 +74,10 @@ fetch (SRA) ─ STAR 2-pass ─ merge lanes ─ MarkDuplicates ─ SplitNCigarRe
 
 **Alignment.** STAR two-pass to the genome. Calling always uses STAR's genome BAM (the 2023-24 code called on RSEM's transcriptome-projected BAM, which made callable territory depend on annotation size). Unique reads get MAPQ 60 (`--outSAMmapqUnique 60`; GATK discards 255). Read groups use `LB = sample`, so duplicates are marked after lanes are merged. After SplitNCigarReads, every base within `reads.end_mask` (6) bp of an aligned block end (read end, clip, indel or splice junction) gets base quality 2. The mask lives in the BAM, so callable depth, pileups, Mutect2 and read support all use the same bases.
 
-**Callable bases** are computed per sample on its own end-masked alignment: exonic territory, depth ≥ 10 after the same MAPQ ≥ 60 and base quality ≥ 20 filters the callers use, minus IG/TR genes and any `exclude_bed`. A base is then kept only where at least `pon.min_covered_animals` (default 5) **other** animals of the cohort are also covered, so that "absent from the panel of normals" means "looked for and not seen", not "not covered". Bases that fail leave both the calls and the denominator. A cohort with fewer than k + 1 animals gets a warning at startup, because no base can qualify; lower k to analyse it. Each sample has its own denominator, and calls are checked against that sample's own callable BED, so numerator and denominator match. Base composition (A/C/G/T) and trinucleotide opportunity of the callable set are reported.
+**Callable bases** are computed per sample on its own end-masked alignment: exonic territory, depth ≥ 10 after the same MAPQ ≥ 60 and base quality ≥ 20 filters the callers use, minus IG/TR genes and any `exclude_bed`. A base is then kept only where at least `pon.min_covered_animals` (default 5) **other** animals of the cohort are also covered, so that "absent from the panel of normals" means "looked for and not seen", not "not covered". Bases that fail leave both the calls and the denominator. A cohort with fewer than k + 1 animals gets a warning at startup, because no base can qualify; lower k to analyse it. When k is the cohort size minus 1, every sample's callable set is the cohort-wide coverage intersection, so all samples get the same denominator; denominators differ between samples only when k is smaller. Each sample has its own denominator, and calls are checked against that sample's own callable BED, so numerator and denominator match. Base composition (A/C/G/T) and trinucleotide opportunity of the callable set are reported.
 
 **Callers.**
-- *Mutect2*, tumor-only, scattered over `scatter_count` interval chunks, with the cohort's recurrence panel of normals, F1R2 read-orientation model, `--dont-use-soft-clipped-bases`, optional germline resource. In `do` mode the other tissues of the animal are matched normals.
+- *Mutect2*, tumor-only, scattered over `scatter_count` interval chunks, with the cohort's recurrence panel of normals, `--dont-use-soft-clipped-bases`, optional germline resource. The F1R2 read-orientation model is off by default (`mutect2.orientation_model`): in stranded RNA-seq every read at a locus has the same orientation, so it filters most true SNVs; the two-strand requirement covers strand artifacts instead. In `do` mode the other tissues of the animal are matched normals.
 - *Beta-binomial* (Shearwater-style, Gerstung et al. 2014), in R. Each sample is tested strand by strand against the pooled counts of the other animals in its cohort (never other tissues of the same animal). A call needs both strands (max p-value) and BH FDR < 0.05.
 
 Both callers are filtered identically. The burden table gives each caller's rate and the rate of calls made by both. A result found with only one caller should be reported as method-dependent.
@@ -103,6 +103,8 @@ Somatic call criteria (decided Dec 2026): ≥ 3 alt reads, VAF ≤ 0.35, support
 1. **Catalog**: share of A>G calls at REDIportal sites, divided by catalog completeness. Completeness is the share of high-confidence edits that REDIportal contains, where high-confidence edits are sense A>G in repeats seen in ≥ 2 animals.
 2. **Strand asymmetry**: (sense A>G − sense T>C) / sense A>G.
 3. **Editing index**: AEI-style A:T>G:C mismatch rate over A+T coverage in repeats (SINE B1/B2 if `editing.sine_bed` is given), with A:T>C:G as the noise baseline.
+
+Estimates 1 and 2 keep recurrent calls (recurrent edits count), except A:T>G:C calls within `editing.artifact_cluster_window` (2 kb) of a recurrent call of another class. Those are mismapping or paralog clusters, which show every class, while editing clusters show only A>G.
 
 **C>T and APOBEC.** Two flags, each reported with and without:
 - `apobec_tcw`: C>T at TCW, the APOBEC3 DNA signature (SBS2/13).

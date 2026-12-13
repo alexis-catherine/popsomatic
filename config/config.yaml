@@ -204,6 +204,12 @@ cross_tissue:
 
 mutect2:
   extra: "--dont-use-soft-clipped-bases --min-base-quality-score 20"
+  # F1R2 read-orientation model (LearnReadOrientationModel + --ob-priors).
+  # Off for RNA-seq: in a stranded library all reads at a locus share one
+  # F1R2/F2R1 orientation, ref and alt alike, so the model filters most true
+  # SNVs (first real run, Dec 2026: 137 of 170 spiked SNVs). The two-strand
+  # requirement (filters.min_alt_per_strand) covers strand artifacts.
+  orientation_model: false
   # Optional per-reference germline resource (VCF with INFO/AF), e.g. MGP strain
   # SNPs for GRCm39. Leave empty to run without one.
   germline_resource: {}
@@ -237,6 +243,10 @@ editing:
   # Optional per-reference BED of known C>U (APOBEC1) editing sites; calls
   # there are flagged known_c2u and reported with and without.
   c2u_bed: {}
+  # Editing-fraction estimates leave out recurrent A:T>G:C sites that sit
+  # within this many bp of a recurrent call of any other class (mismapping or
+  # paralog clusters show every class; real editing clusters show only A>G).
+  artifact_cluster_window: 2000
   sine_bed: {}               # optional per-reference BED of SINE B1/B2 for the editing index
   source: ""
   format: rediportal_mm10     # rediportal_mm10 | bed

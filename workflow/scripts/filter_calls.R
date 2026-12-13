@@ -71,5 +71,6 @@ idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",
 ed <- editing_estimates(calls, rec, genes = read_genes(snakemake@input$genes),
                         editing = read_bed(snakemake@input$editing),
                         repeats = read_bed(snakemake@input$repeats), index = idx,
-                        samples = cohort_samples)
+                        samples = cohort_samples,
+                        cluster_window = if (is.null(p$artifact_window)) 2000L else p$artifact_window)
 fwrite(ed, snakemake@output$editing, sep = "\t")
