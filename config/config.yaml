@@ -333,6 +333,15 @@ qtl2:
   primary: [log_burden, clr_SBS18, clr_SBS1, clr_SBS5, frac_CA]
   min_individuals: 10            # per scan (tissue or pooled)
   burden_caller: both            # burden phenotype counts: both | mutect2 | shearwater
+  # Scopes: one scan per tissue, plus a combined scan (one row per animal,
+  # tissue-centred phenotypes averaged over the animal's tissues) when a
+  # cohort has several tissues. Sex, diet and age (sample sheet `age`) are
+  # additive covariates wherever they vary; a single value is dropped with a
+  # note in notes.txt.
+  sex_interaction: true          # also scan with intcovar = sex (LOD full - additive), own permutations
+  age_interaction: false         # the same for age (cohorts with several ages)
+  n_perm_interaction: 1000       # permutations for the interaction LOD (two scans each)
+  min_per_stratum: 5             # per sex / age group, for interaction scans and stratified effects
   # CC/DO SNP association: CC founder variant database (qtl2 cc_variants.sqlite)
   # and the MGI gene database (mouse_genes_mgi.sqlite), both from the qtl2 site.
   cc_variants: ""

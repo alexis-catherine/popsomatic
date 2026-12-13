@@ -58,6 +58,7 @@ rule qtl2_map:
         lod="results/qtl2/{cohort}/lod.tsv.gz",
         inputs="results/qtl2/{cohort}/inputs.rds",
         plots=directory("results/qtl2/{cohort}/plots"),
+        notes="results/qtl2/{cohort}/notes.txt",
     params:
         cohort=lambda wc: wc.cohort,
         n_perm=QTL2.get("n_perm", 1000),
@@ -66,6 +67,10 @@ rule qtl2_map:
         primary=QTL2.get("primary", ["log_burden"]),
         min_individuals=QTL2.get("min_individuals", 10),
         burden_caller=QTL2.get("burden_caller", "both"),
+        sex_interaction=QTL2.get("sex_interaction", True),
+        age_interaction=QTL2.get("age_interaction", False),
+        n_perm_int=QTL2.get("n_perm_interaction", QTL2.get("n_perm", 1000)),
+        min_per_stratum=QTL2.get("min_per_stratum", 5),
         cc_variants=QTL2.get("cc_variants", "") or "",
         mgi_genes=QTL2.get("mgi_genes", "") or "",
     threads: 4

@@ -90,6 +90,10 @@ jobs:
           echo "qtl2 peaks: $n"; test "$n" -ge 1
           ls results/qtl2/bxd-BXD_test/plots
           test "$(ls results/qtl2/bxd-BXD_test/plots/*_snps.png | wc -l)" -ge 1
+          grep -q sex_interactive results/qtl2/bxd-BXD_test/thresholds.tsv
+      - name: qtl2 combined scope, tissue effects and sex/age interaction (two-tissue variant of the toy BXD data)
+        working-directory: .test
+        run: Rscript ../tests/r/test_qtl2_scopes.R
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

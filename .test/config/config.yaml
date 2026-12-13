@@ -118,6 +118,9 @@ qtl2:
   primary: [log_burden, frac_CA]
   min_individuals: 6
   burden_caller: shearwater  # the GATK shim makes no Mutect2 calls
+  sex_interaction: true
+  n_perm_interaction: 10
+  min_per_stratum: 3
   cc_variants: ""
   mgi_genes: ""
 genotypes:

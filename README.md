@@ -123,9 +123,12 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 - **RNA-SBS QC fit.** RNA-SBS exposures are also fit on each sample's strand-resolved 192-channel catalog, next to strand-symmetric SBS1 and SBS5, and written to `results/signatures/rna_sbs_exposures.tsv` as QC. The RNA-SBS1 (ADAR) fraction is a fourth editing estimate and a covariate in mapping. These signatures come from human lung tumours. Mouse liver C>U editing is mostly APOBEC1, which RNA-SBS2 (APOBEC3A) may fit poorly.
 - **Artifact flags.** De novo signatures that look like editing, APOBEC1, RT/deamination damage or 8-oxoG library damage are flagged in `signature_qc.tsv`.
 
-**QTL mapping** (`qtl2:`, bxd/cc/do). Individuals are samples carrying their genome's founder allele probabilities. Each tissue is scanned alone, and all tissues are also scanned pooled with tissue as a covariate.
+**QTL mapping** (`qtl2:`, bxd/cc/do). Individuals carry their genome's founder allele probabilities. The peak table's `scope` column names the scan:
+- **Tissue scopes.** Each tissue is scanned alone, one row per sample.
+- **Combined scope** (cohorts with several tissues). Tissues of one animal are repeated measures, so the combined scan has one row per animal. Each phenotype is centred on its tissue mean (removing tissue main effects), then averaged over the animal's tissues, weighted by callable bp (or mutation count for signature CLRs). The number of tissues and which tissues the animal has are covariates. At each combined peak, the founder effects in each tissue are plotted side by side (`*_tissue_effects.png`), with the per-tissue LOD and a Cochran's Q heterogeneity test (`het_Q`, `het_df`, `het_p`) to separate tissue-shared from tissue-specific loci. The test treats tissues as independent, which is conservative. `notes.txt` records the approach and any skipped terms.
 - **Phenotypes.** Primary: log burden, CLR exposures of SBS18, SBS1 and SBS5 (weighted by mutation count), and the C>A fraction. Every other signature is exploratory.
-- **Covariates.** Sex, diet, log10 callable bp, and the RNA-SBS1 fraction when available.
+- **Covariates.** Sex, diet, age (sample sheet `age`), log10 callable bp, and the RNA-SBS1 fraction when available. A term with one value in a scope (e.g. an all-male BXD set, or a single age) is dropped and noted in `notes.txt`.
+- **Sex and age interaction.** The `model` column is `additive`, `sex_interactive` or `age_interactive`. With both sexes present (at least `min_per_stratum` each), each phenotype is also scanned with `intcovar = sex`. The interaction LOD (full minus additive) has its own permutation threshold, from `n_perm_interaction` joint permutations of both models. Interaction peaks get allele effects drawn separately per sex on a shared axis. `age_interaction: true` does the same for age; with more than 4 ages, the effect panels split at the median.
 - **Scan and thresholds.** `scan1` with LOCO kinship, then `scan1perm` thresholds, X-specific for DO/CC.
 - **Peaks.** Every peak above the threshold gets a 1.5-LOD support interval and three plots: the LOD curve, allele effects (BLUPs; CC founder colours, or B/D in Okabe-Ito blue/orange), and SNP association over the interval.
 - **SNP sources.** For CC/DO, SNP association uses `qtl2.cc_variants` (the qtl2 CC variant database) when set, otherwise MGP founder SNPs. For BXD, DBA/2J SNPs are scored by interpolated LOD, because every D SNP shares one strain distribution.
@@ -153,7 +156,7 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 | `results/genotypes/{cohort}/` | Founder allele probabilities, haplotype blocks, germline VCF (bxd/cc/do) |
 | `results/signatures/{pool}/` | Pooled and per-sample matrices, de novo signatures, activities, exposures, signature QC |
 | `results/signatures/rna_sbs_exposures.tsv` | RNA-SBS exposures per sample (QC; RNA-SBS1 = ADAR) |
-| `results/qtl2/{cohort}/` | `peaks.tsv`, `thresholds.tsv`, `lod.tsv.gz`, `inputs.rds`, `plots/` |
+| `results/qtl2/{cohort}/` | `peaks.tsv` (scope, model, peak, support interval, top SNP, tissue LODs and heterogeneity), `thresholds.tsv`, `lod.tsv.gz`, `inputs.rds`, `notes.txt`, `plots/` |
 | `results/manifest.tsv` | Sample × reference → mode, cohort, units and output paths |
 | `results/samples.resolved.tsv` | Sample sheet with cohort and references resolved |
 
