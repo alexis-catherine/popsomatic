@@ -131,6 +131,8 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 - **SNP sources.** For CC/DO, SNP association uses `qtl2.cc_variants` (the qtl2 CC variant database) when set, otherwise MGP founder SNPs. For BXD, DBA/2J SNPs are scored by interpolated LOD, because every D SNP shares one strain distribution.
 - **Outputs.** `results/qtl2/{cohort}/inputs.rds` holds genoprobs, map, phenotypes, covariates and kinship, ready for your own qtl2 runs.
 
+**Functional annotation.** A SnpEff database is built for each reference from the FASTA and GTF the samples were aligned to, so effects are computed in the calls' own coordinates (the own-strain assembly in `inbred` mode, GRCm39 for bxd/cc/do). Each call gets the most severe effect. Ensembl's strain gene builds record the GRCm39 transcript each strain transcript was projected from (`projection_parent_transcript`); that transcript and its GRCm39 gene are added as `parent_transcript`, `parent_gene_id` and `parent_gene_name`, so genes can be compared across strains. Without CDS in the annotation (`annotation.method: none`) the columns stay empty. Optionally (`annotation.dndscv.enabled`), dndscv estimates dN/dS for missense, nonsense and splice mutations with a reference built from the same GTF (stop codon included, longest complete CDS per gene). It runs without covariates, since dndscv's covariates are human-only, and needs many coding mutations to be informative (`min_mutations`, default 50).
+
 **Optional common reference** (`common_reference.enabled`, off by default). Every inbred sample is also aligned to GRCm39 and the own-assembly PASS calls are lifted across to check concordance (`results/concordance/`).
 
 ## Outputs
@@ -141,6 +143,9 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 | `results/calls/{ref}/{cohort}.pass.tsv` | PASS calls only |
 | `results/calls/{ref}/{cohort}.burden.tsv` | Per sample: callable bp and base composition, counts and rates per caller, with and without the A>G class, without APOBEC3 (TCW), APOBEC1 (WCW, APOBEC1-like) or known C>U sites, and in the IBD set |
 | `results/calls/{ref}/{cohort}.spectrum.tsv` | 12 transcribed-strand classes, 6 collapsed classes without A>G, A>G editing class, C>T split by TCW, by WCW and by APOBEC1-like; SBS96 without the A>G class |
+| `results/calls/{ref}/{cohort}.annotated.tsv.gz` | The calls table plus the most severe SnpEff effect (`ann_effect`, `ann_impact`, gene, transcript, HGVS c./p.) and the GRCm39 parent transcript and gene (`parent_*`) |
+| `results/calls/{ref}/{cohort}.impact.tsv` | Per sample and caller set: PASS calls outside the editing class by SnpEff impact and effect class (missense, synonymous, nonsense, splice, UTR, ...) |
+| `results/dndscv/{ref}/{cohort}.global.tsv`, `.genes.tsv` | dN/dS (optional, `annotation.dndscv.enabled`) |
 | `results/calls/{ref}/{cohort}.editing.tsv` | The three editing-fraction estimates |
 | `results/callable/{ref}/{sample}.summary.tsv` | Callable bases per sample |
 | `results/callable/{ref}/{sample}.trinuc.tsv` | Trinucleotide opportunity of the callable bases |

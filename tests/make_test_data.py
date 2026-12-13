@@ -35,6 +35,10 @@ for c, s in b6.items():
 genes = [("1", 2000, 2400, 3000, 3600, "+", "GeneA", "ENSMUST0000001"),
          ("1", 9000, 9500, 11000, 11800, "-", "GeneB", "ENSMUST0000002"),
          ("2", 4000, 4600, 6000, 6500, "+", "GeneC", "ENSMUST0000003")]
+# CDS segments (length a multiple of 3), so SnpEff has coding effects to call
+cds = {"GeneA": ((2100, 2400), (3000, 3400)),
+       "GeneB": ((9200, 9500), (11000, 11700)),
+       "GeneC": ((4100, 4600), (6000, 6299))}
 
 for name, genome, strain in (("B6", b6, None), ("CAST", cast, "casteij")):
     with open(out / f"{name}.fa", "w") as fh:
@@ -50,6 +54,8 @@ for name, genome, strain in (("B6", b6, None), ("CAST", cast, "casteij")):
             fh.write(f'{c}\ttest\ttranscript\t{s1}\t{e2}\t.\t{st}\t.\t{common} transcript_id "{t}";{par}\n')
             for (s, e) in ((s1, e1), (s2, e2)):
                 fh.write(f'{c}\ttest\texon\t{s}\t{e}\t.\t{st}\t.\t{common} transcript_id "{t}";{par}\n')
+            for (s, e) in cds[gn]:
+                fh.write(f'{c}\ttest\tCDS\t{s}\t{e}\t.\t{st}\t.\t{common} transcript_id "{t}";{par}\n')
 
 COMP = str.maketrans("ACGTacgt", "TGCAtgca")
 

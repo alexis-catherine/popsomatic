@@ -2,11 +2,17 @@
 1	test	transcript	2000	3600	.	+	.	gene_id "G0"; gene_name "GeneA"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000001";
 1	test	exon	2000	2400	.	+	.	gene_id "G0"; gene_name "GeneA"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000001";
 1	test	exon	3000	3600	.	+	.	gene_id "G0"; gene_name "GeneA"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000001";
+1	test	CDS	2100	2400	.	+	.	gene_id "G0"; gene_name "GeneA"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000001";
+1	test	CDS	3000	3400	.	+	.	gene_id "G0"; gene_name "GeneA"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000001";
 1	test	gene	9000	11800	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding";
 1	test	transcript	9000	11800	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000002";
 1	test	exon	9000	9500	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000002";
 1	test	exon	11000	11800	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000002";
+1	test	CDS	9200	9500	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000002";
+1	test	CDS	11000	11700	.	-	.	gene_id "G1"; gene_name "GeneB"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000002";
 2	test	gene	4000	6500	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding";
 2	test	transcript	4000	6500	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000003";
 2	test	exon	4000	4600	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000003";
 2	test	exon	6000	6500	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000003";
+2	test	CDS	4100	4600	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000003";
+2	test	CDS	6000	6299	.	+	.	gene_id "G2"; gene_name "GeneC"; gene_biotype "protein_coding"; transcript_id "ENSMUST0000003";

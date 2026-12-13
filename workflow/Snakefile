@@ -33,6 +33,7 @@ include: "rules/concordance.smk"
 include: "rules/manifest.smk"
 include: "rules/signatures.smk"
 include: "rules/mapping.smk"
+include: "rules/annotate.smk"
 
 
 rule all:
@@ -40,3 +41,4 @@ rule all:
         final_targets(),
         signature_targets(),
         mapping_targets(),
+        annotation_targets(),
