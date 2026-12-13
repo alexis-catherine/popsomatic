@@ -55,7 +55,7 @@ build_phenotypes <- function(burden, sbs96 = NULL, exposures = NULL, primary, mi
     f[, frac_CA := fifelse(n >= min_muts, n_ca / n, NA_real_)]
     ph <- merge(ph, f[, .(sample, frac_CA)], by = "sample", all.x = TRUE)
   }
-  w <- b[, .(sample, weight = pmax(n_used, 1))]
+  w <- b[, .(sample, weight = pmax(n_used, 1), callable_bp, n_used)]
   if (!is.null(exposures) && nrow(exposures)) {
     e <- exposures[kind != "rna_nuisance"]
     m <- dcast(e, sample ~ signature, value.var = "exposure", fill = 0)
@@ -72,18 +72,147 @@ build_phenotypes <- function(burden, sbs96 = NULL, exposures = NULL, primary, mi
        covar = b[, .(sample, log10_callable)])
 }
 
-#' Additive covariate matrix: sex, diet, tissue (when several are pooled) and
-#' every numeric column of `callable` (log10 callable bp, RNA-SBS1 fraction).
-#' Constant columns are dropped.
-build_covar <- function(samples, callable) {
-  x <- merge(samples[, .(sample, sex, diet, tissue)], callable, by = "sample")
-  extra <- setdiff(names(callable), "sample")
-  terms <- c(Filter(function(v) uniqueN(x[[v]]) > 1, c("sex", "diet", "tissue")), extra)
-  mm <- model.matrix(reformulate(terms), data = as.data.frame(x)[, terms, drop = FALSE])
+#' Additive covariate matrix: sex, diet, age, tissue (when several are
+#' pooled) and every numeric column of `callable` (log10 callable bp, RNA-SBS1
+#' fraction, tissue-set indicators). Terms with a single value are dropped,
+#' with a message. Attributes `sex_col` and `age_col` name the sex and age
+#' columns of the matrix (NA when absent).
+build_covar <- function(samples, callable, id_col = "sample", quiet = FALSE) {
+  x <- merge(samples, callable, by = id_col)
+  has_age <- "age" %in% names(x)
+  if (has_age) {
+    x[, age := suppressWarnings(as.numeric(age))]
+    if (anyNA(x$age)) {
+      if (!quiet) message("age missing or not numeric for some individuals: age not used")
+      has_age <- FALSE
+    }
+  }
+  cand <- c("sex", "diet", if (has_age) "age", "tissue")
+  cand <- cand[cand %in% names(x)]
+  single <- Filter(function(v) uniqueN(x[[v]]) <= 1, cand)
+  if (!quiet) for (v in intersect(single, c("sex", "age")))
+    message(sprintf("%s: one value in this set (%s), not used as a covariate", v, x[[v]][1]))
+  extra <- setdiff(names(callable), id_col)
+  terms <- c(setdiff(cand, single), extra)
+  if (!length(terms)) {
+    mm <- matrix(numeric(0), nrow(x), 0, dimnames = list(x[[id_col]], NULL))
+    attr(mm, "sex_col") <- NA_character_; attr(mm, "age_col") <- NA_character_
+    return(mm)
+  }
+  df <- as.data.frame(x)[, terms, drop = FALSE]
+  for (v in intersect(c("sex", "diet", "tissue"), terms)) df[[v]] <- factor(df[[v]])
+  mm <- model.matrix(reformulate(terms), data = df)
   mm <- mm[, -1, drop = FALSE]
   mm <- mm[, apply(mm, 2, function(v) length(unique(v[!is.na(v)])) > 1), drop = FALSE]
-  rownames(mm) <- x$sample
+  rownames(mm) <- x[[id_col]]
+  sc <- grep("^sex", colnames(mm), value = TRUE)
+  attr(mm, "sex_col") <- if (length(sc) == 1) sc else NA_character_
+  attr(mm, "age_col") <- if ("age" %in% colnames(mm)) "age" else NA_character_
   mm
+}
+
+#' Combined (all-tissue) phenotypes, one row per animal. Tissues of one
+#' animal are repeated measures, so each phenotype is first centred on its
+#' tissue mean (removing tissue main effects), then averaged over the
+#' animal's tissues with weights (callable bp for burden-type phenotypes,
+#' mutation counts for signature CLRs). Returns the animal-level phenotype
+#' table, weights, and covariates: log10 total callable bp, number of
+#' tissues and one indicator per tissue (which tissues the animal has).
+combined_phenotypes <- function(pheno, samples, weights) {
+  x <- merge(samples[, .(sample, animal, tissue)], pheno, by = "sample")
+  x <- merge(x, weights, by = "sample", all.x = TRUE)
+  cols <- setdiff(names(pheno), "sample")
+  out <- unique(x[, .(animal)])
+  for (col in cols) {
+    wcol <- if (startsWith(col, "clr_") && "sig_total" %in% names(x)) "sig_total" else "callable_bp"
+    d <- x[!is.na(get(col)), .(animal, tissue, v = get(col), w = pmax(get(wcol), 1))]
+    if (!nrow(d)) next
+    d[, v := v - weighted.mean(v, w), by = tissue]
+    a <- d[, .(v = weighted.mean(v, w)), by = animal]
+    setnames(a, "v", col)
+    out <- merge(out, a, by = "animal", all.x = TRUE)
+  }
+  tis <- sort(unique(x$tissue))
+  cv <- x[, c(list(log10_callable = log10(sum(pmax(callable_bp, 1))), n_tissues = uniqueN(tissue)),
+              setNames(lapply(tis, function(t) as.numeric(t %in% tissue)), paste0("has_", tis))),
+          by = animal]
+  w <- x[, .(callable_bp = sum(callable_bp), n_used = sum(n_used),
+             sig_total = if ("sig_total" %in% names(x)) sum(sig_total, na.rm = TRUE) else NA_real_),
+         by = animal]
+  list(pheno = out, covar = cv, weights = w)
+}
+
+#' Founder allele effects at one marker, as contrasts with the first founder
+#' (which is 0), from a linear model y ~ covariates + allele probabilities
+#' (no kinship term). Returns effect and SE vectors named by founder; NA for
+#' alleles absent at the marker.
+marker_effects <- function(probs_mk, y, cv) {
+  f <- colnames(probs_mk)
+  X <- probs_mk[, -1, drop = FALSE]
+  d <- data.frame(y = y, X, check.names = FALSE)
+  if (!is.null(cv) && ncol(cv)) d <- cbind(d, cv)
+  names(d) <- make.names(names(d), unique = TRUE)
+  fit <- lm(y ~ ., data = d)
+  co <- summary(fit)$coefficients
+  nm <- make.names(f[-1])
+  eff <- setNames(c(0, rep(NA_real_, length(f) - 1)), f)
+  se <- setNames(c(0, rep(NA_real_, length(f) - 1)), f)
+  hit <- nm %in% rownames(co)
+  eff[-1][hit] <- co[nm[hit], 1]; se[-1][hit] <- co[nm[hit], 2]
+  list(eff = eff, se = se)
+}
+
+#' Cochran-style heterogeneity of founder allele effects across tissues at
+#' one locus. `eff` and `se`: tissue x founder matrices of contrasts with the
+#' first founder (column 1 is the reference and ignored). Q sums over the
+#' contrasts estimated in >= 2 tissues; df = sum of (tissues - 1). Tissues
+#' measured on the same animals are positively correlated, so the test is
+#' conservative.
+tissue_heterogeneity <- function(eff, se) {
+  Q <- 0; df <- 0L
+  for (j in seq_len(ncol(eff))[-1]) {
+    ok <- is.finite(eff[, j]) & is.finite(se[, j]) & se[, j] > 0
+    if (sum(ok) < 2) next
+    w <- 1 / se[ok, j]^2
+    b <- eff[ok, j]
+    Q <- Q + sum(w * (b - sum(w * b) / sum(w))^2)
+    df <- df + sum(ok) - 1L
+  }
+  if (df == 0) return(list(Q = NA_real_, df = NA_integer_, p = NA_real_))
+  list(Q = Q, df = df, p = pchisq(Q, df, lower.tail = FALSE))
+}
+
+#' Genome-wide significance thresholds for an interaction LOD (full model
+#' with `intcovar` minus additive model), by permuting individuals'
+#' phenotype, covariates and weights together. With perm_Xsp, separate
+#' autosome and X thresholds as in qtl2::scan1perm (alpha split by length).
+perm_interaction <- function(pr, y, k, cv, intc, w, n_perm, alpha, map, xsp) {
+  is_x <- attr(pr, "is_x_chr")
+  chr_of <- rep(names(map), lengths(map))
+  n <- nrow(y)
+  mA <- mX <- numeric(n_perm)
+  for (i in seq_len(n_perm)) {
+    o <- sample.int(n)
+    yy <- y[o, , drop = FALSE]; rownames(yy) <- rownames(y)
+    cc <- cv[o, , drop = FALSE]; rownames(cc) <- rownames(cv)
+    ii <- intc[o, , drop = FALSE]; rownames(ii) <- rownames(intc)
+    ww <- if (is.null(w)) NULL else setNames(w[o], names(w))
+    a <- qtl2::scan1(pr, yy, k, addcovar = cc, weights = ww)
+    f <- qtl2::scan1(pr, yy, k, addcovar = cc, intcovar = ii, weights = ww)
+    d <- f[, 1] - a[, 1]
+    xm <- chr_of[match(names(d), unlist(lapply(map, names)))] %in% names(is_x)[is_x]
+    mA[i] <- max(d[!xm], 0, na.rm = TRUE)
+    mX[i] <- if (any(xm)) max(d[xm], 0, na.rm = TRUE) else NA_real_
+  }
+  if (xsp && any(is_x)) {
+    len <- vapply(map, function(m) diff(range(m)), 0)
+    LX <- sum(len[names(is_x)[is_x]]); LA <- sum(len[names(is_x)[!is_x]])
+    aA <- 1 - (1 - alpha)^(LA / (LA + LX)); aX <- 1 - (1 - alpha)^(LX / (LA + LX))
+    c(A = unname(quantile(mA, 1 - aA)), X = unname(quantile(mX, 1 - aX)))
+  } else {
+    m <- pmax(mA, mX, na.rm = TRUE)
+    t <- unname(quantile(m, 1 - alpha)); c(A = t, X = t)
+  }
 }
 
 founder_colors <- function(founders) {

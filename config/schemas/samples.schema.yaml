@@ -29,6 +29,9 @@ properties:
   germline_vcf:
     type: string
     description: Optional VCF of heterozygous germline SNVs for this animal or line on the common reference, used for STAR WASP filtering. Ignored when the mode has a genotype source (gbrs or bxd_geno), which supplies WASP sites itself.
+  age:
+    type: [string, number]
+    description: Age at sacrifice, in one unit for the whole sheet (e.g. weeks or months). Used as an additive qtl2 covariate when a cohort has more than one age.
   generation:
     type: string
     description: DO outbreeding generation (GBRS transition probabilities); defaults to genotypes.gbrs.do_generation.
