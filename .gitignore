@@ -7,3 +7,9 @@ logs/
 __pycache__/
 *.pyc
 .Rhistory
+
+# Local, non-public sample metadata (e.g. JAX mouse IDs for GxDiet) and the
+# sheets and overlays built from it on the cluster. Never commit these.
+resources/private/
+config/*_mice.tsv
+config/local*.yaml

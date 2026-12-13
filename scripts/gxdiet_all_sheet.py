@@ -7,13 +7,14 @@ Inputs (both made from public NCBI records; see docs/chpc_quickstart.md):
             https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief
   runs.tsv  SRA runs (columns srr, srx, gsm, ...), from eutils efetch rettype=runinfo
 Optional:
-  animals.tsv  columns orsam, mouse and optionally age_weeks: the mouse each
-               library came from (from the JAX sample metadata, not public).
+  animals     the JAX sample metadata CSV (ThreeBears_metadata1.csv; not
+              public, keep it out of git) or a TSV with columns orsam, mouse,
+              age_weeks: the mouse each library came from, and its age.
                GEO has no mouse ID (the ORSAM barcode is per library), so without
                this file each library is its own "animal": cross-tissue filters
                and mosaic calling then see one tissue per animal and do nothing.
 
-Usage: gxdiet_all_sheet.py gsm.tsv runs.tsv samples.tsv units.tsv [animals.tsv [--anonymise]]
+Usage: gxdiet_all_sheet.py gsm.tsv runs.tsv samples.tsv units.tsv [animals [--anonymise]]
   --anonymise  replace mouse IDs by M01, M02, ... (sorted by the original ID)
 
 One sample per library (ORSAM). The 45 islet libraries appear in both islet
@@ -23,6 +24,7 @@ so downloads already made for the liver pilot are reused.
 """
 import csv
 import sys
+from datetime import datetime
 from collections import defaultdict
 
 STRAIN = {"C57BL/6J": "B6", "CAST/EiJ": "CAST", "NZO/HlLtJ": "NZO"}
@@ -36,17 +38,40 @@ TISSUE = {
 }
 
 
+def _date(s):
+    return datetime.strptime(s, "%m/%d/%y" if len(s.split("/")[-1]) == 2 else "%m/%d/%Y")
+
+
+def read_animals(path):
+    """ORSAM -> mouse ID and age in weeks, from either the JAX sample metadata
+    CSV (columns Organism.Sample.Barcode, From.Organism, Date.of.Birth,
+    Date.of.Death..mm.dd.yyyy.) or a TSV with columns orsam, mouse, age_weeks."""
+    head = open(path).readline()
+    animal_of, age_of = {}, {}
+    if "From.Organism" in head:
+        for r in csv.DictReader(open(path)):
+            o = r["Organism.Sample.Barcode"]
+            animal_of[o] = r["From.Organism"]
+            try:
+                days = (_date(r["Date.of.Death..mm.dd.yyyy."]) - _date(r["Date.of.Birth"])).days
+                age_of[o] = f"{days / 7:.1f}"
+            except (KeyError, ValueError):
+                pass
+    else:
+        for r in csv.DictReader(open(path), delimiter="\t"):
+            animal_of[r["orsam"]] = r["mouse"]
+            if r.get("age_weeks"):
+                age_of[r["orsam"]] = r["age_weeks"]
+    return animal_of, age_of
+
+
 def main(gsm_path, runs_path, samples_out, units_out, animals_path=None, anonymise=False):
     gsms = list(csv.DictReader(open(gsm_path), delimiter="\t"))
     runs = defaultdict(list)
     for r in csv.DictReader(open(runs_path), delimiter="\t"):
         runs[r["gsm"]].append(r["srr"])
-    animal_of, age_of = {}, {}
+    animal_of, age_of = read_animals(animals_path) if animals_path else ({}, {})
     if animals_path:
-        for r in csv.DictReader(open(animals_path), delimiter="\t"):
-            animal_of[r["orsam"]] = r["mouse"]
-            if r.get("age_weeks"):
-                age_of[r["orsam"]] = r["age_weeks"]
         if anonymise:
             ids = {m: f"M{i + 1:02d}" for i, m in enumerate(sorted(set(animal_of.values())))}
             animal_of = {o: ids[m] for o, m in animal_of.items()}

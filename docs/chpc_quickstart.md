@@ -197,14 +197,34 @@ for the downloads in flight.
 library. Without a mapping every library is its own animal, so the
 cross-tissue filter and mosaic calling see one tissue per animal and find
 nothing, and a variant shared by two tissues of one mouse is treated as
-recurrent (panel of normals). Rebuild the sheets with a two-column
-`orsam<TAB>mouse` table to fix that:
+recurrent (panel of normals). The mapping is not public, so it never goes in
+this repository. Build the mouse-linked sheets on the cluster instead:
 
 ```bash
-python scripts/gxdiet_all_sheet.py gsm.tsv runs.tsv config/samples_all.tsv config/units_all.tsv animals.tsv
+mkdir -p resources/private            # git ignores this folder
+cp /path/to/ThreeBears_metadata1.csv resources/private/
+python scripts/gxdiet_all_sheet.py resources/gxdiet/gsm.tsv resources/gxdiet/runs.tsv \
+  config/samples_all_mice.tsv config/units_all_mice.tsv \
+  resources/private/ThreeBears_metadata1.csv
 ```
 
-`gsm.tsv` comes from the GEO record of GSE235498
-(`acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief`) and `runs.tsv` from
-NCBI eutils `efetch db=sra rettype=runinfo` of its SRX accessions; see the
-script's docstring.
+The script reads the JAX CSV directly (`Organism.Sample.Barcode` -> ORSAM,
+`From.Organism` -> mouse, age in weeks from birth and death dates); a TSV with
+columns `orsam`, `mouse`, `age_weeks` also works. It should report "375
+libraries mapped to animals" (81 mice). Then point a local overlay at the new sheets
+(`config/local*.yaml` and `config/*_mice.tsv` are git-ignored):
+
+```bash
+cat > config/local_all.yaml <<'YAML'
+samples: config/samples_all_mice.tsv
+units: config/units_all_mice.tsv
+YAML
+snakemake --profile profiles/chpc \
+  --configfile config/config.yaml config/gxdiet_all.yaml config/local_all.yaml \
+  --resources sra_downloads=8
+```
+
+The public sheets come from `resources/gxdiet/gsm.tsv` (GEO record of
+GSE235498, `acc.cgi?acc=GSE235498&targ=gsm&form=text&view=brief`) and
+`resources/gxdiet/runs.tsv` (NCBI eutils `efetch db=sra rettype=runinfo` of
+its SRX accessions); see the script's docstring.
