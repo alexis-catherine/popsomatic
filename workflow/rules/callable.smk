@@ -122,8 +122,8 @@ rule opportunity:
     input:
         bed="results/callable/{ref}/{sample}.bed",
         ibd="results/refs/{ref}/ibd_b6_territory.bed",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
     output:
         summary="results/callable/{ref}/{sample}.summary.tsv",
         trinuc="results/callable/{ref}/{sample}.trinuc.tsv",

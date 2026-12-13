@@ -45,6 +45,15 @@ ph <- build_phenotypes(burden[sample %chin% samples$sample],
                        if (!is.null(exposures)) exposures[sample %chin% samples$sample] else NULL,
                        primary = unlist(p$primary), count_col = paste0("n_", p$burden_caller))
 cv_extra <- ph$covar
+for (ph_name in setdiff(unlist(p$primary), names(ph$pheno))) {
+  why <- if (startsWith(ph_name, "clr_")) {
+    if (is.null(exposures)) "no signature exposures (signatures.enabled: false)"
+    else "signature not among the assigned exposures"
+  } else if (ph_name == "frac_CA") {
+    "no SBS96 matrix (signatures.enabled: false)"
+  } else "not a phenotype this workflow builds"
+  note("primary phenotype %s not scanned: %s", ph_name, why)
+}
 if (length(snakemake@input$rna_sbs)) {
   rs <- fread(snakemake@input$rna_sbs, colClasses = list(character = c("sample", "signature")))
   r1 <- rs[signature %in% c("RNA-SBS1", "1"), .(sample, rna_sbs1_frac = frac)]
@@ -211,6 +220,10 @@ for (scope in names(scopes)) {
   cv <- S$cv
   pm <- S$pm[, colSums(!is.na(S$pm)) >= p$min_individuals &
                apply(S$pm, 2, function(v) length(unique(na.omit(v))) > 1), drop = FALSE]
+  for (col in setdiff(colnames(S$pm), colnames(pm))) {
+    note("%s: %s not scanned (fewer than %d non-missing values or constant)",
+         scope, col, p$min_individuals)
+  }
   sex_col <- attr(cv, "sex_col"); age_col <- attr(cv, "age_col")
   # interaction models need both groups well represented
   sex_ok <- FALSE
@@ -259,6 +272,22 @@ for (scope in names(scopes)) {
                                                    threshold_X = M$thr[["X"]], n = nrow(y))
       lod_all[[length(lod_all) + 1]] <- data.table(scope = scope, phenotype = col, model = mname,
                                                    marker = rownames(M$lod), lod = M$lod[, 1])
+      # genome-wide scan, written whether or not anything is significant
+      f_gw <- file.path(outdir, sprintf("%s_%s_%s_genome_lod.png", scope, col, mname))
+      png(f_gw, width = 2000, height = 900, res = 200)
+      ymax <- max(c(M$lod[, 1], M$thr), na.rm = TRUE)
+      plot_scan1(M$lod, gp$map, lodcolumn = 1, col = OKABE_ITO[["blue"]],
+                 ylim = c(0, if (is.finite(ymax) && ymax > 0) ymax * 1.05 else 1),
+                 main = sprintf("%s %s (%s), n = %d", scope, col, mname, nrow(y)),
+                 ylab = if (is.null(M$int)) "LOD" else "LOD (full - additive)")
+      abline(h = M$thr[["A"]], lty = 2, col = OKABE_ITO[["vermillion"]])
+      if (xsp) abline(h = M$thr[["X"]], lty = 3, col = OKABE_ITO[["vermillion"]])
+      legend("topright", bty = "n", lty = c(2, if (xsp) 3), col = OKABE_ITO[["vermillion"]],
+             legend = c(sprintf("alpha = %.2f threshold%s", p$alpha, if (xsp) " (autosomes)" else ""),
+                        if (xsp) "X threshold"), cex = 0.8)
+      dev.off()
+      thr_all[[length(thr_all)]][, `:=`(max_lod = max(M$lod[, 1], na.rm = TRUE),
+                                        genome_plot = basename(f_gw))]
       pk <- find_all_peaks(M$lod, M$thr)
       if (is.null(pk) || !nrow(pk)) next
       for (i in seq_len(nrow(pk))) {

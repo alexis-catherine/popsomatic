@@ -96,6 +96,7 @@ jobs:
           ls results/qtl2/bxd-BXD_test/plots
           test "$(ls results/qtl2/bxd-BXD_test/plots/*_snps.png | wc -l)" -ge 1
           grep -q sex_interactive results/qtl2/bxd-BXD_test/thresholds.tsv
+          ls results/qtl2/bxd-BXD_test/plots/liver_log_burden_additive_genome_lod.png
       - name: qtl2 combined scope, tissue effects and sex/age interaction (two-tissue variant of the toy BXD data)
         working-directory: .test
         run: Rscript ../tests/r/test_qtl2_scopes.R

@@ -117,9 +117,9 @@ rule split_n_cigar:
     introns clipped. Read-end masking later therefore also masks junctions."""
     input:
         bam="results/bam/{ref}/{sample}.markdup.bam",
-        fa="results/refs/{ref}/genome.fa",
-        fai="results/refs/{ref}/genome.fa.fai",
-        dict="results/refs/{ref}/genome.dict",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
+        dict=lambda wc: call_dict(wc.sample, wc.ref),
     output:
         bam=temp("results/bam/{ref}/{sample}.split.bam"),
     resources:

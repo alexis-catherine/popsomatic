@@ -21,6 +21,18 @@ GENO = config.get("genotypes", {})
 import os
 
 
+def founder_strains_in_use():
+    """Founder strains (VCF sample names) of the genotype sources that the
+    sample sheet's cohorts actually use: a BXD-only run needs DBA_2J alone,
+    not the eight CC/DO founders."""
+    founders = GENO.get("founders", {})
+    sources = {geno_source(c) for c in set(samples["cohort"])} - {"none"}
+    strains = sorted({s for src in sources for s in founders.get(src, {}).values() if s})
+    if sources and not strains:
+        raise WorkflowError(f"genotypes.founders has no strains for {sorted(sources)}")
+    return strains
+
+
 rule founder_snps:
     """MGP founder SNPs on the exon territory (+/- 1 kb), PASS biallelic,
     restricted to the founder strains in use."""
@@ -31,7 +43,7 @@ rule founder_snps:
         csi="results/genotypes/founder_snps.vcf.gz.csi",
     params:
         url=GENO.get("founder_vcf", ""),
-        strains=lambda wc: ",".join(sorted({s for m in GENO.get("founders", {}).values() for s in m.values() if s})),
+        strains=lambda wc: ",".join(founder_strains_in_use()),
     resources:
         runtime=480,
         mem_mb=8000,
@@ -224,7 +236,9 @@ rule genome_germline_index:
 rule pseudo_fasta:
     """SNV-only pseudo-reference of one genome: its homozygous-alt germline
     SNVs written into the common reference (coordinates unchanged, so the
-    common annotation, territory and callable bases apply as they are)."""
+    common annotation, territory and callable bases apply as they are).
+    Reads are aligned, piled up and called against it (common.smk call_fa);
+    temp, so it is removed once the genome's last calling job is done."""
     input:
         fa=f"results/refs/{COMMON}/genome.fa",
         vcf=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz",
@@ -244,6 +258,20 @@ rule pseudo_fasta:
         bcftools consensus -f {input.fa} -s {wildcards.gid} {output}.vcf.gz > {output} 2>> {log}
         rm -f {output}.vcf.gz {output}.vcf.gz.tbi
         """
+
+
+rule pseudo_faidx_dict:
+    input:
+        "results/pseudo/{gid}/genome.fa",
+    output:
+        fai=temp("results/pseudo/{gid}/genome.fa.fai"),
+        dict=temp("results/pseudo/{gid}/genome.dict"),
+    log:
+        "logs/pseudo/{gid}/faidx.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        "(samtools faidx {input} && samtools dict {input} -o {output.dict}) > {log} 2>&1"
 
 
 rule pseudo_star_index:
