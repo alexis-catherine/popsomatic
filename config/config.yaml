@@ -89,7 +89,6 @@ modes:
     reference: own           # own: line_reference; common: common_reference
     cohort: line             # line: one cohort per line; population: one per `population`
     pon_min_animals: 2       # drop sites with alt reads in >= this many animals of the cohort
-    expect_het: false        # no germline heterozygosity expected
     matched_normals: false   # pass other tissues of the same animal to Mutect2 as normals
     min_tissues: 1
     max_vaf: 0.35            # somatic = VAF <= 0.35 in every mode (decided Dec 2026)
@@ -97,7 +96,6 @@ modes:
     reference: common
     cohort: population       # DBA/2J alleles recur across lines sharing the D haplotype
     pon_min_animals: 2
-    expect_het: false        # mostly fixed, but residual segregating regions exist
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35            # guards against line-private germline when a line has 1 animal
@@ -105,7 +103,6 @@ modes:
     reference: common
     cohort: population
     pon_min_animals: 2
-    expect_het: false        # residual heterozygosity in some lines
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35
@@ -113,7 +110,6 @@ modes:
     reference: common
     cohort: population
     pon_min_animals: 2       # removes common germline alleles and recurrent artifacts
-    expect_het: true
     matched_normals: true    # other tissues of the same animal are the normal
     min_tissues: 2           # required: without a second tissue germline hets cannot be removed
     max_vaf: 0.35
@@ -154,6 +150,13 @@ candidates:
 pon:
   min_alt_reads: 2       # alt reads in an animal for it to count towards recurrence
   min_vaf: 0.0
+  # A base is callable for a sample only where at least this many OTHER
+  # animals of its cohort are covered (depth >= callable.min_depth), so the
+  # panel of normals had a chance to see a germline variant or artifact there.
+  # Bases below it leave both the calls and the denominator. Cohorts with
+  # fewer than k + 1 animals get a warning (no base can qualify). 0 turns
+  # the check off.
+  min_covered_animals: 5
 
 cross_tissue:
   min_alt_reads: 2       # alt reads in another tissue of the same animal that remove a site
@@ -190,6 +193,9 @@ editing:
   # all_AT_GC: every A:T>G:C call goes in the class (the brief's original rule).
   # Rates are reported with and without the class either way.
   ag_policy: strand_aware
+  # Optional per-reference BED of known C>U (APOBEC1) editing sites; calls
+  # there are flagged known_c2u and reported with and without.
+  c2u_bed: {}
   sine_bed: {}               # optional per-reference BED of SINE B1/B2 for the editing index
   source: ""
   format: rediportal_mm10     # rediportal_mm10 | bed

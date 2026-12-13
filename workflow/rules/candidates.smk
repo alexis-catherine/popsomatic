@@ -16,7 +16,7 @@ rule sample_candidates:
     input:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
-        callable="results/callable/{ref}/{sample}.bed",
+        callable="results/callable/{ref}/{sample}.raw.bed",
         fa="results/refs/{ref}/genome.fa",
         fai="results/refs/{ref}/genome.fa.fai",
     output:

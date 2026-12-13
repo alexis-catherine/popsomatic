@@ -18,7 +18,7 @@ trap 'rm -rf "$work"' EXIT
 bash "$(dirname "$0")/fetch_resource.sh" "$src" "$work/src.txt"
 case "$fmt" in
   bed)
-    cut -f1-3 "$work/src.txt" | grep -v '^#' | awk 'BEGIN{OFS="\t"}{print $1,$2,$3,"edit",0,"."}' > "$work/anchor.bed"
+    grep -v -E '^(#|track|browser)' "$work/src.txt" | cut -f1-3 | awk 'BEGIN{OFS="\t"}{print $1,$2,$3,"edit",0,"."}' > "$work/anchor.bed"
     ;;
   rediportal_mm10)
     # header line starts with "Region"; strand column is 5 when present.

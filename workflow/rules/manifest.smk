@@ -7,6 +7,9 @@ localrules:
 
 
 rule resolved_samples:
+    input:
+        config["samples"],
+        config["units"],
     output:
         "results/samples.resolved.tsv",
     run:

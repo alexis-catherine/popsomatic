@@ -47,6 +47,12 @@ rule filter_calls:
         callable=lambda wc: expand(
             "results/callable/{{ref}}/{s}.summary.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
+        callable_beds=lambda wc: expand(
+            "results/callable/{{ref}}/{s}.bed", s=cohort_samples(wc.ref, wc.cohort)
+        ),
+        coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
+        utr3="results/refs/{ref}/utr3.bed",
+        c2u=lambda wc: config["editing"].get("c2u_bed", {}).get(wc.ref, []),
         genes="results/refs/{ref}/genes.bed",
         repeats="results/refs/{ref}/repeats.bed",
         exclude="results/refs/{ref}/exclude.bed",
@@ -73,6 +79,7 @@ rule filter_calls:
         sw_fdr=config["shearwater"]["fdr"],
         apobec_flag_only=config["filters"].get("apobec_flag_only", True),
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),
+        min_covered_animals=config["pon"]["min_covered_animals"],
     resources:
         mem_mb=16000,
         runtime=120,
@@ -93,7 +100,8 @@ rule editing_index:
     input:
         bam="results/bam/{ref}/{sample}.bam",
         bai="results/bam/{ref}/{sample}.bam.bai",
-        callable="results/callable/{ref}/{sample}.bed",
+        # raw callable bases: the index must not depend on cohort size
+        callable="results/callable/{ref}/{sample}.raw.bed",
         repeats=lambda wc: config["editing"].get("sine_bed", {}).get(wc.ref)
         or f"results/refs/{wc.ref}/repeats.bed",
         fa="results/refs/{ref}/genome.fa",

@@ -35,7 +35,6 @@ modes:
     reference: own
     cohort: line
     pon_min_animals: 2
-    expect_het: false
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35
@@ -43,7 +42,6 @@ modes:
     reference: common
     cohort: population
     pon_min_animals: 2
-    expect_het: false
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35
@@ -51,7 +49,6 @@ modes:
     reference: common
     cohort: population
     pon_min_animals: 2
-    expect_het: false
     matched_normals: false
     min_tissues: 1
     max_vaf: 0.35
@@ -59,7 +56,6 @@ modes:
     reference: common
     cohort: population
     pon_min_animals: 2
-    expect_het: true
     matched_normals: true
     min_tissues: 2
     max_vaf: 0.35
@@ -80,6 +76,7 @@ candidates:
 pon:
   min_alt_reads: 2
   min_vaf: 0.0
+  min_covered_animals: 2   # toy cohorts have 3 animals (default 5)
 cross_tissue:
   min_alt_reads: 2
 mutect2:

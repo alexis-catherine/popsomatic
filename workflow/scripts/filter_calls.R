@@ -24,6 +24,17 @@ if (!nrow(support)) support <- data.table(sample = character(), chrom = characte
                                           alt_median_dist = numeric(), context = character())
 callable <- rbindlist(lapply(snakemake@input$callable, fread, sep = "\t",
                              colClasses = list(character = c("sample", "ref"))))
+empty_bed <- data.table(chrom = character(), start = integer(), end = integer())
+bed_samples <- sub("\\.bed$", "", basename(unlist(snakemake@input$callable_beds)))
+callable_beds <- setNames(lapply(unlist(snakemake@input$callable_beds), function(f) {
+  b <- read_bed(f); if (is.null(b)) empty_bed else b
+}), bed_samples)
+cov_path <- snakemake@input$coverage
+coverage <- if (file.exists(cov_path) && file.size(cov_path) > 0)
+  fread(cov_path, sep = "\t", header = FALSE, col.names = c("chrom", "start", "end", "n", "names"),
+        colClasses = c("character", "integer", "integer", "integer", "character")) else
+  data.table(chrom = character(), start = integer(), end = integer(), n = integer(), names = character())
+c2u_path <- unlist(snakemake@input$c2u)
 mode_cfg <- p$mode_cfg
 if (is.null(mode_cfg$max_vaf) || identical(mode_cfg$max_vaf, "None")) mode_cfg$max_vaf <- NULL
 cohort_samples <- samples[sample %chin% callable$sample]
@@ -33,10 +44,12 @@ calls <- build_calls(
   samples = cohort_samples, mode_cfg = mode_cfg,
   p = list(cross_min_alt = p$cross_min_alt, min_depth = p$min_depth, min_alt = p$min_alt,
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
-           ag_policy = p$ag_policy),
+           ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
-  ibd = read_bed(snakemake@input$ibd)
+  ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
+  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage,
+  c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL
 )
 message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))
 fwrite(calls, snakemake@output$calls, sep = "\t")
