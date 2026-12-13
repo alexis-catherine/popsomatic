@@ -15,8 +15,15 @@ printshellcmds: true
 software-deployment-method: conda
 conda-prefix: .snakemake/conda   # move to group space if home quota is tight
 
-# One SLURM array per rule for the per-sample / per-chunk steps.
-slurm-array-jobs: "fetch_sra,star_align,merge_markdup,split_n_cigar,callable_bases,sample_candidates,cohort_counts_chunk,mutect2_chunk,mutect2_filter,read_support"
+# SLURM arrays for the per-sample / per-chunk steps. The plugin holds an
+# array rule's jobs until it has all of that rule's pending jobs or one full
+# chunk of slurm-array-limit. Snakemake hands over at most `jobs` at a time,
+# so a chunk larger than that never fills and nothing is submitted (a
+# deadlock). Keep (number of array rules) x (slurm-array-limit - 1) below
+# `jobs`: 9 x 19 < 200. fetch_sra is not an array rule, so that
+# `--resources sra_downloads=N` can cap downloads without the same stall.
+slurm-array-jobs: "star_align,merge_markdup,split_n_cigar,callable_bases,sample_candidates,cohort_counts_chunk,mutect2_chunk,mutect2_filter,read_support"
+slurm-array-limit: 20
 slurm-logdir: logs/slurm
 slurm-keep-successful-logs: true
 slurm-delete-logfiles-older-than: 0
