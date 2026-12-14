@@ -33,7 +33,16 @@ rule fetch_sra:
         set -euo pipefail
         tmp={resources.tmpdir}/sra_{wildcards.sample}_{wildcards.unit}
         rm -rf $tmp && mkdir -p $tmp {params.outdir}
-        prefetch --max-size u -O $tmp {params.srr} > {log} 2>&1
+        # NCBI's locator service (used by prefetch to find the file) has
+        # outages; every public run is also mirrored at a fixed address on
+        # AWS Open Data, so fall back to downloading the .sra from there.
+        if ! prefetch --max-size u -O $tmp {params.srr} > {log} 2>&1; then
+            echo "prefetch failed; downloading from the AWS Open Data mirror" >> {log}
+            rm -rf $tmp/{params.srr} && mkdir -p $tmp/{params.srr}
+            curl -fsSL --retry 5 --retry-delay 30 \
+                -o $tmp/{params.srr}/{params.srr}.sra \
+                https://sra-pub-run-odp.s3.amazonaws.com/sra/{params.srr}/{params.srr} >> {log} 2>&1
+        fi
         vdb-validate $tmp/{params.srr} >> {log} 2>&1
         fasterq-dump --split-3 -e {threads} -t $tmp -O $tmp $tmp/{params.srr} >> {log} 2>&1
         if [ -f $tmp/{params.srr}_1.fastq ]; then
