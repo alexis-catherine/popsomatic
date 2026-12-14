@@ -280,6 +280,10 @@ rule editing_sites_lift:
         min_mapq=config["liftover"]["min_mapq"],
         fmt="bed",
     threads: 4
+    resources:
+        # minimap2 holds the whole-genome index (~10 GB for a mouse genome)
+        # plus Python's site table; 8 GB was OOM-killed on CAST_EiJ_v3.
+        mem_mb=lambda wc, attempt: 32000 + 16000 * (attempt - 1),
     log:
         "logs/refs/{ref}/editing_sites_lift.log",
     conda:
