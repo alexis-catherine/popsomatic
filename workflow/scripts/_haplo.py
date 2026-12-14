@@ -41,14 +41,20 @@ def call_haplotypes(probs, hom=0.75, het=0.3):
     if probs[a] >= hom:
         return (a, a)
     if probs[a] >= het and probs[b] >= het:
-        return (a, b)
+        return (min(a, b), max(a, b))  # unordered, so a het call never flips at a marker
     return None
 
 
-def blocks_from_markers(markers, chrom_len):
+def blocks_from_markers(markers, chrom_len, gap=True):
     """markers: sorted list of (pos, call) on one chromosome. Returns blocks
-    (start, end, call) with boundaries at midpoints between differing calls;
-    uncertain (None) markers are skipped."""
+    (start, end, call); uncertain (None) markers are skipped.
+
+    Where two neighbouring markers differ, the breakpoint lies somewhere
+    between them. gap=True (default) leaves that interval out of both blocks,
+    so the genome has no haplotype there: it is not patched into the
+    pseudo-reference and genome_mask removes it from callable bases.
+    gap=False puts the boundary at the midpoint (the old behaviour), which
+    patches the wrong founder's alleles into up to half a marker interval."""
     ms = [(p, c) for p, c in markers if c is not None]
     if not ms:
         return []
@@ -56,8 +62,13 @@ def blocks_from_markers(markers, chrom_len):
     start, cur = 0, ms[0][1]
     for (p0, c0), (p1, c1) in zip(ms, ms[1:]):
         if c1 != cur:
-            mid = (p0 + p1) // 2
-            out.append((start, mid, cur))
-            start, cur = mid, c1
+            if gap:
+                out.append((start, p0, cur))
+                start = p1 - 1
+            else:
+                mid = (p0 + p1) // 2
+                out.append((start, mid, cur))
+                start = mid
+            cur = c1
     out.append((start, chrom_len, cur))
     return out

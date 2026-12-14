@@ -63,7 +63,7 @@ def main(sm):
                 per_chrom[c].append((pos, call_haplotypes(avg)))
             for c, ms in per_chrom.items():
                 ms.sort()
-                for s, e, (i, j) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1)):
+                for s, e, (i, j) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1), gap=sm.params.breakpoint_gap):
                     hp.write(f"{unit}\t{c}\t{s}\t{e}\t{FOUNDERS[i]}\t{FOUNDERS[j]}\n")
 
 

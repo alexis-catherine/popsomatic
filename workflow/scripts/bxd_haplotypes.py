@@ -73,5 +73,5 @@ with gzip.open(sm.output.alleleprobs, "wt") as ap, open(sm.output.haplotypes, "w
             per[c].append((p, call.get(g)))
         for c, ms in per.items():
             ms.sort()
-            for s, e, (x, y) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1)):
+            for s, e, (x, y) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1), gap=sm.params.breakpoint_gap):
                 hp.write(f"{u}\t{c}\t{s}\t{e}\t{FOUND[x]}\t{FOUND[y]}\n")
