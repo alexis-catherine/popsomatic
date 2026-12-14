@@ -33,14 +33,15 @@ def read_grid(path):
             for r in rows}
 
 
-def call_haplotypes(probs, hom=0.75, het=0.3):
+def call_haplotypes(probs, hom=0.75, het=0.3, allow_het=True):
     """Allele probabilities (list of founder probs) -> (i, j) founder indices,
-    or None when uncertain."""
+    or None when uncertain. allow_het=False (inbred lines such as CC) returns
+    only homozygous calls; anything else is uncertain, so it becomes a gap."""
     order = sorted(range(len(probs)), key=lambda k: -probs[k])
     a, b = order[0], order[1]
     if probs[a] >= hom:
         return (a, a)
-    if probs[a] >= het and probs[b] >= het:
+    if allow_het and probs[a] >= het and probs[b] >= het:
         return (min(a, b), max(a, b))  # unordered, so a het call never flips at a marker
     return None
 
