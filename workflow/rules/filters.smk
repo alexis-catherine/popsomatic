@@ -100,6 +100,7 @@ rule filter_calls:
         mosaic_burden="results/mosaic/{ref}/{cohort}.burden.tsv",
         mosaic_spectrum="results/mosaic/{ref}/{cohort}.spectrum.tsv",
         mosaic_sharing="results/mosaic/{ref}/{cohort}.sharing.tsv",
+        het_fit="results/calls/{ref}/{cohort}.het_fit.tsv",
     params:
         mode=lambda wc: cohort_mode(wc.cohort),
         mode_cfg=lambda wc: config["modes"][cohort_mode(wc.cohort)],
@@ -120,6 +121,8 @@ rule filter_calls:
             "germline_frac": 0.8, "germ_layers": {}, **(config.get("mosaic") or {}),
         },
         sig_callers=config["signatures"]["callers"],
+        germline_vaf_test=lambda wc: vaf_test(cohort_mode(wc.cohort)),
+        het_test=HET_TEST,
     resources:
         mem_mb=16000,
         runtime=120,

@@ -88,7 +88,8 @@ Both callers are filtered identically. The burden table gives each caller's rate
 |---|---|
 | `recurrent` | alt reads (≥ 2) in ≥ `pon_min_animals` animals of the cohort, from the joint read-count matrix, not PASS status |
 | `cross_tissue` | ≥ 2 alt reads in another tissue of the same animal |
-| `high_vaf` | VAF > 0.35 |
+| `high_vaf` | VAF > 0.35 (`filters.germline_vaf_test` cap or both; the default) |
+| `het_like` | a germline het could easily give this few alt reads: `p_het` ≥ `filters.het_test.alpha` (germline_vaf_test betabinom or both; see below) |
 | `low_support` | < 3 alt reads after masking bases within 6 bp of a read end or splice junction (mates counted once) |
 | `strand` | no alt read on one of the two read orientations |
 | `not_callable` | site outside that sample's own callable BED, or depth < 10 |
@@ -97,6 +98,20 @@ Both callers are filtered identically. The burden table gives each caller's rate
 | `excluded_region` | IG/TR genes, user BED |
 
 Somatic call criteria (decided Dec 2026): ≥ 3 alt reads, VAF ≤ 0.35, support on both strands.
+
+**Germline-het test** (`filters.germline_vaf_test`: `cap` | `betabinom` | `both`; per mode with `modes.<mode>.germline_vaf_test`). The VAF cap ignores depth. At 12x, 4/12 alt reads (0.33) passes the cap, though a germline het gives 4 or fewer of 12 about 20% of the time. At 300x a true 0.37 site fails it. In RNA, allele-specific expression (ASE) also spreads germline hets well away from 0.5, and differently in each tissue. The test asks: if this site were a germline het, how likely is an alt count this low or lower?
+
+`p_het = P(X ≤ alt_n)`, `X ~ BetaBinomial(depth, mu, rho)`
+
+- `mu` is the allele balance at hets (below 0.5 with reference bias). `rho` is the extra spread between het sites, mostly ASE.
+- Both are fitted by maximum likelihood on **known germline het sites**: the het SNVs of each genome from its founder haplotypes (GBRS for CC/DO, `.geno` for BXD; `gt` column of `results/genotypes/{cohort}/germline_sites.tsv.gz`), at depth ≥ `het_test.min_fit_depth`, using every sample's counts at the cohort's candidate sites.
+- The fit is per tissue when a tissue has ≥ `het_test.min_fit_sites` rows, because ASE differs between tissues. Otherwise the fit pools the cohort's tissues. With too few known hets (inbred lines, and most BXD and CC lines, which are nearly homozygous), `het_test.default_mu` (0.5) and `default_rho` (0.05) are used. The default rho is a guess; replace it (`het_test.rho`) with a value fitted on a DO or CC run of the same tissue.
+- A call fails (`het_like`) when `p_het ≥ alpha` (default 0.01).
+- `results/calls/{ref}/{cohort}.het_fit.tsv` gives, per tissue, the source (fitted_tissue, fitted_cohort, default, fixed), the number of sites, `mu`, `rho` and `leak_rate`. `leak_rate` is the share of the fit's own known hets that the test would wrongly keep as somatic. It should be close to `alpha`; if it is much larger, the beta-binomial underfits the het spread (for example, monoallelic expression) and the test leaks germline.
+
+`p_het` and `het_fit.tsv` are written in every mode, so the cap and the test can be compared on any run. The test is stricter than the cap at most depths. With rho 0.05, the largest alt count that rejects a het is VAF 0.16 at 38x, 0.22 at 100x and 0.24 at 300x. With rho 0.01, it is 0.26 at 38x and 0.36 at 300x. The trade-off is recall at VAF 0.2–0.35 against germline leakage, so read it off the spike-ins, which use the same rule.
+
+**Limits.** Known hets are only counted at sites in the cohort's candidate set (alt ≥ 2 reads in some sample). Strongly monoallelic hets can be missing from the fit, which understates the low-VAF tail. Private hets not in the founder SNPs (new germline variants, unresolved haplotype blocks) are exactly what the test is for, but their allele balance is assumed to follow the known hets.
 
 **RNA editing and A>G.** ADAR editing is A-to-I on the RNA, so it can only appear as A>G on the transcribed strand. By default (`editing.ag_policy: strand_aware`) sense-strand A>G is the editing-confounded class. It is kept and reported, but left out of the headline rate. Sense-strand T>C, the same genomic class in the other orientation, stays in the rate as the edit-free estimate. Spectra keep A>G and T>C separate. The burden table also gives the rate with the class included and with every A:T>G:C call removed. `*.editing.tsv` gives three estimates of how much of the A>G class is editing, per sample, to use as a prior:
 
@@ -135,9 +150,9 @@ When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or 
 - **Outputs.** `results/qtl2/{cohort}/inputs.rds` holds genoprobs, map, phenotypes, covariates and kinship, ready for your own qtl2 runs.
 
 **Early embryonic mosaic variants** (`mosaic:`). When an animal has several tissues (the GxDiet inbred mice, DO aging kidney + heart), a call whose alt allele is also seen in another tissue of the same animal is removed from the tissue's clonal burden (`cross_tissue`). Instead of being silently dropped, it is classified from the cohort's read counts in every tissue of the animal (`mosaic_class` in the calls table):
-- `early_embryonic_mosaic`: alt reads (≥ `min_alt_reads`) in ≥ `min_tissues` tissues, VAF ≤ `max_vaf` (0.35) in every carrying tissue, and absent from other animals (panel of normals).
+- `early_embryonic_mosaic`: alt reads (≥ `min_alt_reads`) in ≥ `min_tissues` tissues, below het VAF, and absent from other animals (panel of normals). Below het VAF means VAF ≤ `max_vaf` (0.35) in every carrying tissue with the cap. With the germline-het test, it means the alt and depth summed over the carrying tissues reject a het (`mosaic_p_het` < alpha), using the lowest `mu` and highest `rho` of those tissues' fits. One beta-binomial draw for the pooled reads is exact if ASE is the same in every tissue, and wider than the truth if ASE varies by tissue. So pooling gains power from several tissues without making a het look more mosaic-like than it is. `both` requires both rules.
 - `private_germline`: VAF in the het range (`germline_vaf`, 0.35 to 0.65) in ≥ 80% of covered tissues. This is a private germline or residual heterozygous variant, not somatic.
-- `shared_high_vaf`: shared, above `max_vaf` somewhere, but not het-like.
+- `shared_high_vaf`: shared, but not below het VAF (above `max_vaf` somewhere, or the pooled test cannot reject a het), and not het-like.
 - `tissue_private`: seen in one tissue only (the clonal case).
 - `single_tissue_animal`: the animal has one tissue, so it can't be assessed.
 
@@ -145,7 +160,7 @@ Each call also gets `n_tissues_alt`, `n_tissues_covered`, `tissues_alt`, `tissue
 
 **Functional annotation.** A SnpEff database is built for each reference from the FASTA and GTF the samples were aligned to, so effects are computed in the calls' own coordinates (the own-strain assembly in `inbred` mode, GRCm39 for bxd/cc/do). Each call gets the most severe effect. Ensembl's strain gene builds record the GRCm39 transcript each strain transcript was projected from (`projection_parent_transcript`); that transcript and its GRCm39 gene are added as `parent_transcript`, `parent_gene_id` and `parent_gene_name`, so genes can be compared across strains. Without CDS in the annotation (`annotation.method: none`) the columns stay empty. Optionally (`annotation.dndscv.enabled`), dndscv estimates dN/dS for missense, nonsense and splice mutations with a reference built from the same GTF (stop codon included, longest complete CDS per gene). It runs without covariates, since dndscv's covariates are human-only, and needs many coding mutations to be informative (`min_mutations`, default 50).
 
-**Spike-in recall** (`spikein.enabled`, on by default). For every sample, `spikein.n_sites` known SNVs (default 200) are planted into its final BAM at sites of its own final callable BED, at target VAFs `spikein.vafs` (default 0.05, 0.1, 0.2, 0.3). Each fragment carries the alt allele with probability VAF, so mates agree. A>G and T>C are never planted, so the editing filters can't confound recall. The spiked sites then go through Mutect2 (with the panel of normals and the FilterMutectCalls threshold learned on the sample's real calls), the beta-binomial caller (against the other animals of the cohort) and the read filters (alt reads, both strands, VAF ceiling). `recall_both` mirrors the burden numerator `n_both`; dividing by it gives a recall-corrected burden, so strains, tissues or depths with different sensitivity can be compared. This is BAM-level spiking: it measures caller and filter sensitivity at each sample's real depth, error profile and masking, but not alignment bias against alt-carrying reads.
+**Spike-in recall** (`spikein.enabled`, on by default). For every sample, `spikein.n_sites` known SNVs (default 200) are planted into its final BAM at sites of its own final callable BED, at target VAFs `spikein.vafs` (default 0.05, 0.1, 0.15, 0.2, 0.25; real somatic clones in bulk normal tissue mostly sit well below 0.2) plus `spikein.check_vafs` (default 0.3). Check VAFs are reported per VAF (`check_vaf` column) but left out of the overall recall and the burden correction. They show what the VAF cap or het test costs near its edge. Each fragment carries the alt allele with probability VAF, so mates agree. A>G and T>C are never planted, so the editing filters can't confound recall. The spiked sites then go through Mutect2 (with the panel of normals and the FilterMutectCalls threshold learned on the sample's real calls), the beta-binomial caller (against the other animals of the cohort) and the read filters (alt reads, both strands, and the same VAF cap or germline-het test as the real calls). `recall_both` mirrors the burden numerator `n_both`; dividing by it gives a recall-corrected burden, so strains, tissues or depths with different sensitivity can be compared. This is BAM-level spiking: it measures caller and filter sensitivity at each sample's real depth, error profile and masking, but not alignment bias against alt-carrying reads.
 
 **Optional common reference** (`common_reference.enabled`, off by default). Every inbred sample is also aligned to GRCm39 and the own-assembly PASS calls are lifted across to check concordance (`results/concordance/`).
 
@@ -170,6 +185,7 @@ Each call also gets `n_tissues_alt`, `n_tissues_covered`, `tissues_alt`, `tissue
 | `results/signatures/{pool}/` | Pooled and per-sample matrices, de novo signatures, activities, exposures, signature QC |
 | `results/signatures/rna_sbs_exposures.tsv` | RNA-SBS exposures per sample (QC; RNA-SBS1 = ADAR) |
 | `results/qtl2/{cohort}/` | `peaks.tsv` (scope, model, peak, support interval, top SNP, tissue LODs and heterogeneity), `thresholds.tsv`, `lod.tsv.gz`, `inputs.rds`, `notes.txt` (skipped phenotypes and covariates, with reasons), `plots/` (a genome-wide `*_genome_lod.png` for every scope × phenotype × model, significant or not, plus LOD, effects and SNP plots per peak) |
+| `results/calls/{ref}/{cohort}.het_fit.tsv` | Germline-het model per tissue: source, sites, `mu`, `rho`, `leak_rate` at `alpha` |
 | `results/spikein/{ref}/{cohort}.recall.tsv` | Spike-in recall per sample, line and target VAF, for Mutect2, the beta-binomial caller, the read filters and both callers |
 | `results/spikein/{ref}/{cohort}.burden_corrected.tsv`, `.sites.tsv.gz` | Burden divided by each sample's `recall_both`; every planted site with its observed counts and detection flags |
 | `results/manifest.tsv` | Sample × reference → mode, cohort, units and output paths |

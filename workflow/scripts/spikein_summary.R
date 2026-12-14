@@ -16,15 +16,21 @@ rec <- function(dt, by) {
 }
 meta <- unique(burden[, .(sample, line, tissue)])
 ev <- merge(ev, meta, by = "sample", all.x = TRUE)
+# check VAFs (spikein.check_vafs, default 0.3) are reported per VAF only: the
+# "all" recall used for the burden correction covers spikein.vafs
+chk <- as.numeric(unlist(snakemake@params$check_vafs))
+if (nrow(ev)) ev[, check_vaf := round(as.numeric(vaf_target), 6) %in% round(chk, 6)]
+est <- if (nrow(ev)) ev[check_vaf == FALSE] else ev
 out <- rbindlist(list(
-  rec(ev, c("sample", "line", "tissue"))[, vaf_target := "all"],
+  rec(est, c("sample", "line", "tissue"))[, vaf_target := "all"],
   rec(ev, c("sample", "line", "tissue", "vaf_target"))[, vaf_target := as.character(vaf_target)],
-  rec(ev, c("line"))[, `:=`(sample = "all", tissue = "all", vaf_target = "all")],
+  rec(est, c("line"))[, `:=`(sample = "all", tissue = "all", vaf_target = "all")],
   rec(ev, c("line", "vaf_target"))[, `:=`(sample = "all", tissue = "all",
                                          vaf_target = as.character(vaf_target))]
 ), fill = TRUE, use.names = TRUE)
 if (nrow(out)) {
-  setcolorder(out, c("sample", "line", "tissue", "vaf_target"))
+  out[, check_vaf := vaf_target != "all" & round(suppressWarnings(as.numeric(vaf_target)), 6) %in% round(chk, 6)]
+  setcolorder(out, c("sample", "line", "tissue", "vaf_target", "check_vaf"))
   setorder(out, line, sample, vaf_target)
 }
 fwrite(out, snakemake@output$recall, sep = "\t")

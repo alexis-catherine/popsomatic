@@ -40,7 +40,21 @@ properties:
   pon: {type: object, required: [min_alt_reads, min_vaf, min_covered_animals], properties: {min_covered_animals: {type: integer, minimum: 0}}}
   cross_tissue: {type: object, required: [min_alt_reads]}
   shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
-  filters: {type: object, required: [min_alt_reads, min_alt_per_strand]}
+  filters:
+    type: object
+    required: [min_alt_reads, min_alt_per_strand]
+    properties:
+      germline_vaf_test: {type: string, enum: [cap, betabinom, both]}
+      het_test:
+        type: object
+        properties:
+          alpha: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
+          min_fit_sites: {type: integer, minimum: 1}
+          min_fit_depth: {type: integer, minimum: 1}
+          default_mu: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
+          default_rho: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
+          mu: {type: ["number", "null"]}
+          rho: {type: ["number", "null"]}
   editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}}}
   mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
   annotation:
@@ -88,4 +102,5 @@ definitions:
       matched_normals: {type: boolean}
       min_tissues: {type: integer, minimum: 1}
       max_vaf: {type: ["number", "null"]}
+      germline_vaf_test: {type: string, enum: [cap, betabinom, both]}
     required: [reference, cohort, pon_min_animals, matched_normals, min_tissues, max_vaf]

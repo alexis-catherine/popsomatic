@@ -20,6 +20,9 @@ jobs:
       - name: Dry run with DO through GBRS pseudo-references
         working-directory: .test
         run: snakemake -s ../workflow/Snakefile --configfile config/config.yaml config/gbrs_dryrun.yaml -n --quiet rules
+      - name: Dry run with the germline-het test (both globally, betabinom for DO)
+        working-directory: .test
+        run: snakemake -s ../workflow/Snakefile --configfile config/config.yaml config/het_test_dryrun.yaml -n --quiet rules
 
   unit-tests:
     runs-on: ubuntu-24.04

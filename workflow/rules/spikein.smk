@@ -11,7 +11,7 @@
 #                     whose background is the other animals)
 #   spikein_eval    : per site, detected by Mutect2 / beta-binomial / both,
 #                     and by the final read filters (alt reads, both strands,
-#                     VAF ceiling)
+#                     VAF cap and/or germline-het test)
 #   spikein_summary : recall by sample, line and VAF; burden corrected by
 #                     each sample's recall
 #
@@ -20,9 +20,16 @@
 # against alt-carrying reads (a FASTQ-level spike would).
 
 SPIKE = {
-    "enabled": True, "n_sites": 200, "vafs": [0.05, 0.1, 0.2, 0.3], "min_spacing": 300,
-    "window": 500, "seed": 1, **(config.get("spikein") or {}),
+    "enabled": True, "n_sites": 200, "vafs": [0.05, 0.1, 0.15, 0.2, 0.25], "check_vafs": [0.3],
+    "min_spacing": 300, "window": 500, "seed": 1, **(config.get("spikein") or {}),
 }
+# vafs: the recall estimate (recall_both "all", burden_corrected). check_vafs:
+# planted too, reported per VAF only, to show what the VAF cap or het test
+# costs near its edge; they never enter the recall used for correction. A VAF
+# listed in both counts as an estimate VAF (configs written before check_vafs).
+SPIKE_VAFS = [float(v) for v in SPIKE["vafs"]]
+SPIKE_CHECK_VAFS = [float(v) for v in (SPIKE["check_vafs"] or []) if float(v) not in SPIKE_VAFS]
+SPIKE_ALL_VAFS = SPIKE_VAFS + SPIKE_CHECK_VAFS
 
 
 def spikein_targets():
@@ -47,7 +54,7 @@ rule spikein_plant:
         sites="results/spikein/{ref}/{sample}/sites.tsv",
     params:
         n_sites=SPIKE["n_sites"],
-        vafs=SPIKE["vafs"],
+        vafs=SPIKE_ALL_VAFS,
         min_spacing=SPIKE["min_spacing"],
         window=SPIKE["window"],
         seed=SPIKE["seed"],
@@ -179,6 +186,9 @@ rule spikein_eval:
         mutect="results/spikein/{ref}/{sample}/mutect2_pass.tsv",
         counts="results/spikein/{ref}/{sample}/counts.tsv.gz",
         samples="results/samples.resolved.tsv",
+        # the cohort's germline-het model, only when the het test is in use
+        het_fit=lambda wc: [] if vaf_test(samples.loc[wc.sample, "mode"]) == "cap" else
+        f"results/calls/{wc.ref}/{samples.loc[wc.sample, 'cohort']}.het_fit.tsv",
     output:
         "results/spikein/{ref}/{sample}/eval.tsv",
     params:
@@ -189,6 +199,8 @@ rule spikein_eval:
         min_alt=config["filters"]["min_alt_reads"],
         min_alt_strand=config["filters"]["min_alt_per_strand"],
         max_vaf=lambda wc: config["modes"][samples.loc[wc.sample, "mode"]]["max_vaf"],
+        germline_vaf_test=lambda wc: vaf_test(samples.loc[wc.sample, "mode"]),
+        het_test=HET_TEST,
     log:
         "logs/spikein/{ref}/{sample}/eval.log",
     conda:
@@ -207,6 +219,8 @@ rule spikein_summary:
         sites="results/spikein/{ref}/{cohort}.sites.tsv.gz",
         recall="results/spikein/{ref}/{cohort}.recall.tsv",
         burden="results/spikein/{ref}/{cohort}.burden_corrected.tsv",
+    params:
+        check_vafs=SPIKE_CHECK_VAFS,
     log:
         "logs/spikein/{ref}/{cohort}.summary.log",
     conda:
