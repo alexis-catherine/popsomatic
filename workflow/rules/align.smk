@@ -107,8 +107,13 @@ rule merge_markdup:
         set -euo pipefail
         tmp={resources.tmpdir}/md_{wildcards.ref}_{wildcards.sample}
         rm -rf $tmp && mkdir -p $tmp
-        # Java heap = job memory minus 8 GB for JVM overhead and samtools.
-        xmx=$(( {resources.mem_mb} - 8000 ))
+        # Java heap = job memory minus 8 GB for JVM overhead and samtools,
+        # but never less than 3/4 of the job memory, so small (test or
+        # chromosome-subset) jobs still get a positive heap (#25).
+        mem={resources.mem_mb}
+        xmx=$(( mem - 8000 ))
+        floor=$(( mem * 3 / 4 ))
+        if [ "$xmx" -lt "$floor" ]; then xmx=$floor; fi
         # Append, so a retry keeps the failed attempt's messages.
         echo "== $(date) mem_mb={resources.mem_mb} Xmx=${{xmx}}m" >> {log}
         samtools merge -@ {threads} -f -o $tmp/merged.bam {input} 2>> {log}

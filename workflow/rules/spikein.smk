@@ -73,9 +73,9 @@ rule spikein_mutect2:
         normals=lambda wc: expand("results/bam/{{ref}}/{n}.bam", n=matched_normals(wc)),
         pon=sample_pon,
         pon_tbi=lambda wc: sample_pon(wc) + ".tbi",
-        fa=lambda wc: call_fa(wc.sample, wc.ref),
-        fai=lambda wc: call_fai(wc.sample, wc.ref),
-        dict=lambda wc: call_dict(wc.sample, wc.ref),
+        fa=lambda wc: calling_fa(wc.sample, wc.ref),
+        fai=lambda wc: calling_fai(wc.sample, wc.ref),
+        dict=lambda wc: calling_dict(wc.sample, wc.ref),
         fstats="results/mutect2/{ref}/{sample}.filtering_stats.tsv",
     output:
         "results/spikein/{ref}/{sample}/mutect2_pass.tsv",

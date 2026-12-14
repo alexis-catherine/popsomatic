@@ -56,3 +56,10 @@ def test_gbrs_export_without_marker_ids(tmp_path):
     q = tmp_path / "y.tsv"
     q.write_text("marker\tA\tB\tC\tD\tE\tF\tG\tH\nm9\t1\t0\t0\t0\t0\t0\t0\t0\n")
     assert combine_gbrs.read_export(q)["m9"][0] == 1.0
+
+
+def test_inbred_lines_get_homozygous_calls_only():
+    mix = [0.45, 0.0, 0.0, 0.40, 0.15, 0.0, 0.0, 0.0]
+    assert call_haplotypes(mix) == (0, 3)
+    assert call_haplotypes(mix, allow_het=False) is None
+    assert call_haplotypes([0.8, 0.2] + [0.0] * 6, allow_het=False) == (0, 0)

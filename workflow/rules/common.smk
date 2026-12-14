@@ -151,6 +151,44 @@ def call_fa(sample, ref):
     return f"results/refs/{a}/genome.fa"
 
 
+def calling_fa(sample, ref):
+    """FASTA Mutect2 calls against. In pseudo modes with
+    genotypes.rna_homalt.enabled, the pseudo-reference plus the genome's
+    RNA-derived hom-alt sites (genotypes.smk calling_fasta); otherwise
+    call_fa. Coordinates are the same; discovery pileups keep call_fa, so
+    the extra sites can be found from them without a cycle."""
+    fa = call_fa(sample, ref)
+    rh = (config.get("genotypes", {}) or {}).get("rna_homalt", {}) or {}
+    if fa.startswith("results/pseudo/") and rh.get("enabled", True):
+        return fa[: -len("genome.fa")] + "calling.fa"
+    return fa
+
+
+def calling_fai(sample, ref):
+    return calling_fa(sample, ref) + ".fai"
+
+
+def calling_dict(sample, ref):
+    return calling_fa(sample, ref)[: -len(".fa")] + ".dict"
+
+
+def genome_samples(gid):
+    return [s for s in samples.index if samples.loc[s, "genome"] == gid]
+
+
+def genome_masks(sample):
+    """BEDs removed from a sample's callable bases: breakpoint gaps + founder
+    indels, and RNA hom-alt sites (both only for founder-built genomes)."""
+    gid = samples.loc[sample, "genome"]
+    if not gid:
+        return []
+    out = [f"results/genotypes/genomes/{gid}.mask.bed"]
+    rh = (config.get("genotypes", {}) or {}).get("rna_homalt", {}) or {}
+    if rh.get("enabled", True) and call_fa(sample, COMMON).startswith("results/pseudo/"):
+        out.append(f"results/genotypes/genomes/{gid}.rna_homalt.bed")
+    return out
+
+
 def call_fai(sample, ref):
     return call_fa(sample, ref) + ".fai"
 

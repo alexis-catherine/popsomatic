@@ -174,6 +174,11 @@ rule genome_haplotypes_gbrs:
     params:
         units=lambda wc: [samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)],
         breakpoint_gap=BREAKPOINT_GAP,
+        # CC lines are inbred: a 50/50 founder mix there is GBRS noise (allelic
+        # imbalance, paralogs), not heterozygosity, so call homozygous blocks
+        # only and leave the rest as uncallable gaps (#24).
+        allow_het=lambda wc: cohort_mode(wc.cohort) != "cc"
+        or bool(GENO.get("gbrs", {}).get("cc_het", False)),
     wildcard_constraints:
         cohort=_alt(GBRS_COHORTS, "NO_GBRS_COHORT"),
     log:
@@ -279,14 +284,67 @@ rule pseudo_fasta:
         """
 
 
+RNA_HOMALT = GENO.get("rna_homalt", {}) or {}
+
+
+rule rna_homalt:
+    """Hom-alt sites of one genome seen in its own RNA-seq but missing from
+    the founder catalogue (#20), from the cohort pileup against the
+    genome's pseudo-reference, pooled over the genome's samples."""
+    input:
+        counts=lambda wc: f"results/cohort/{COMMON}/{genome_cohort(wc.gid)}/counts.tsv.gz",
+        fai=f"results/refs/{COMMON}/genome.fa.fai",
+    output:
+        vcf=temp("results/genotypes/genomes/{gid}.rna_homalt.vcf"),
+        bed="results/genotypes/genomes/{gid}.rna_homalt.bed",
+    params:
+        samples=lambda wc: genome_samples(wc.gid),
+        min_depth=RNA_HOMALT.get("min_depth", 10),
+        min_af=RNA_HOMALT.get("min_af", 0.9),
+        min_sample_depth=RNA_HOMALT.get("min_sample_depth", 3),
+        min_sample_af=RNA_HOMALT.get("min_sample_af", 0.75),
+    log:
+        "logs/genotypes/genomes/{gid}.rna_homalt.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/rna_homalt.py"
+
+
+rule calling_fasta:
+    """The pseudo-reference with the genome's RNA hom-alt sites patched in:
+    Mutect2's reference (common.smk calling_fa). SNVs only, so coordinates
+    and sequence dictionary are unchanged and the BAMs need no realignment."""
+    input:
+        fa="results/pseudo/{gid}/genome.fa",
+        vcf="results/genotypes/genomes/{gid}.rna_homalt.vcf",
+    output:
+        temp("results/pseudo/{gid}/calling.fa"),
+    log:
+        "logs/pseudo/{gid}/calling.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        bgzip -c {input.vcf} > {output}.vcf.gz 2> {log}
+        bcftools index -t {output}.vcf.gz 2>> {log}
+        echo "RNA hom-alt SNVs: $(bcftools view -H {output}.vcf.gz | wc -l)" >> {log}
+        bcftools consensus -f {input.fa} {output}.vcf.gz > {output} 2>> {log}
+        rm -f {output}.vcf.gz {output}.vcf.gz.tbi
+        """
+
+
 rule pseudo_faidx_dict:
     input:
-        "results/pseudo/{gid}/genome.fa",
+        "results/pseudo/{gid}/{fa}.fa",
     output:
-        fai=temp("results/pseudo/{gid}/genome.fa.fai"),
-        dict=temp("results/pseudo/{gid}/genome.dict"),
+        fai=temp("results/pseudo/{gid}/{fa}.fa.fai"),
+        dict=temp("results/pseudo/{gid}/{fa}.dict"),
+    wildcard_constraints:
+        fa="genome|calling",
     log:
-        "logs/pseudo/{gid}/faidx.log",
+        "logs/pseudo/{gid}/faidx_{fa}.log",
     conda:
         "../envs/tools.yaml"
     shell:

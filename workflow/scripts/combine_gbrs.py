@@ -84,7 +84,7 @@ def main(sm):
                 avg = [sum(v[k] for v in vs) / len(vs) for k in range(8)]
                 ap.write(f"{unit}\t{m}\t{c}\t{pos}\t{cm if cm is not None else 'NA'}\t"
                          + "\t".join(f"{x:.4f}" for x in avg) + "\n")
-                per_chrom[c].append((pos, call_haplotypes(avg)))
+                per_chrom[c].append((pos, call_haplotypes(avg, allow_het=sm.params.allow_het)))
             for c, ms in per_chrom.items():
                 ms.sort()
                 for s, e, (i, j) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1), gap=sm.params.breakpoint_gap):

@@ -143,6 +143,17 @@ genotypes:
   # pseudo-reference, not callable). midpoint: split it (old behaviour;
   # patches the wrong founder's alleles into up to half the interval).
   breakpoints: gap
+  # Hom-alt sites a genome shows in its own RNA-seq (pooled over its samples)
+  # that the founder catalogue missed: patched into a second, calling-only
+  # copy of the pseudo-reference that Mutect2 uses, and removed from callable
+  # bases. Without this, these AF~1 sites make Mutect2 drop nearby true calls
+  # as clustered events (#20). Discovery pileups stay on the first copy.
+  rna_homalt:
+    enabled: true
+    min_depth: 10          # pooled reads over the genome's samples
+    min_af: 0.9            # pooled alt fraction
+    min_sample_depth: 3    # samples with at least this many reads must also be
+    min_sample_af: 0.75    # hom-alt-like on their own
   founders:
     gbrs: {A: A_J, B: "", C: 129S1_SvImJ, D: NOD_ShiLtJ, E: NZO_HlLtJ, F: CAST_EiJ, G: PWK_PhJ, H: WSB_EiJ}
     bxd_geno: {B: "", D: DBA_2J}
@@ -155,6 +166,9 @@ genotypes:
     # GBRS ships DO transition matrices only; for fully inbred CC lines an
     # early-generation matrix keeps recombination sparse.
     cc_transition: tranprob.DO.G1.F.npz
+    # CC lines are called homozygous-only (stretches without a >=0.75
+    # founder become uncallable gaps); true to allow het blocks in CC (#24).
+    cc_het: false
   bxd:
     # GeneNetwork BXD genotypes (.geno; @mat:B @pat:D). Download from
     # GeneNetwork (BXD.geno) and give the local path.
