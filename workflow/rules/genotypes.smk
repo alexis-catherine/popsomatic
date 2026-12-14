@@ -333,9 +333,10 @@ INDEL_VCF = GENO.get("founder_indel_vcf", "")
 
 
 rule founder_indels:
-    """MGP founder indels on the exon territory (+/- 1 kb), PASS, restricted
-    to the founder strains in use. Only made when genotypes.founder_indel_vcf
-    is set."""
+    """MGP founder indels on the exon territory (+/- 1 kb), restricted to the
+    founder strains in use. Only made when genotypes.founder_indel_vcf is set.
+    The MGP REL-2112 indel file leaves FILTER empty ('.'), so unfiltered
+    records are kept too: masking errs on the side of more indels."""
     input:
         territory=f"results/refs/{COMMON}/territory.bed",
     output:
@@ -356,7 +357,7 @@ rule founder_indels:
         set -euo pipefail
         awk 'BEGIN{{OFS="\\t"}}{{s=$2-1000; if (s<0) s=0; print $1,s,$3+1000}}' {input.territory} \
           | sort -k1,1 -k2,2n | bedtools merge > {output.vcf}.regions.bed
-        bcftools view -R {output.vcf}.regions.bed -s {params.strains} -v indels -f PASS \
+        bcftools view -R {output.vcf}.regions.bed -s {params.strains} -v indels -f 'PASS,.' \
             '{params.url}' -Ou 2> {log} \
           | bcftools view -c 1 -Oz -o {output.vcf} 2>> {log}
         bcftools index {output.vcf} 2>> {log}
