@@ -132,6 +132,17 @@ genotypes:
   # `bcftools view -r`) first: the many region requests over HTTPS can fail
   # partway through ("Invalid BGZF header").
   founder_vcf: https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_snps.vcf.gz
+  # MGP REL-2112 indels. The pseudo-references hold SNVs only, so each founder
+  # indel a genome carries is removed from its callable bases, +/- indel_pad
+  # bases (reads misalign there and Mutect2 sees clustered events). Leave
+  # empty to skip; a local per-chromosome copy is best on a cluster.
+  founder_indel_vcf: https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_indels.vcf.gz
+  indel_pad: 10
+  # Where neighbouring markers disagree, the breakpoint is somewhere between
+  # them. gap: leave that interval without a haplotype (not patched into the
+  # pseudo-reference, not callable). midpoint: split it (old behaviour;
+  # patches the wrong founder's alleles into up to half the interval).
+  breakpoints: gap
   founders:
     gbrs: {A: A_J, B: "", C: 129S1_SvImJ, D: NOD_ShiLtJ, E: NZO_HlLtJ, F: CAST_EiJ, G: PWK_PhJ, H: WSB_EiJ}
     bxd_geno: {B: "", D: DBA_2J}

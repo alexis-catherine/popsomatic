@@ -16,6 +16,10 @@
 # The same founder probabilities are exported to r/qtl2 (mapping.smk).
 
 GENO = config.get("genotypes", {})
+# Between two neighbouring markers with different haplotype calls: "gap"
+# leaves the interval without a haplotype (not patched, not callable);
+# "midpoint" splits it (patches the wrong alleles into up to half of it).
+BREAKPOINT_GAP = str(GENO.get("breakpoints", "gap")).lower() != "midpoint"
 
 
 import os
@@ -81,6 +85,7 @@ rule gbrs_sample:
     probabilities. Commands follow the GBRS README (v1.x)."""
     input:
         fq=lambda wc: sample_fastqs(wc.sample),
+        fai=f"results/refs/{COMMON}/genome.fa.fai",  # fallback chromosome lengths for GBRS
     output:
         export="results/genotypes/gbrs/{sample}.founder_probs.tsv",
         genotypes="results/genotypes/gbrs/{sample}.genotypes.tsv",
@@ -104,6 +109,18 @@ rule gbrs_sample:
         set -euo pipefail
         exec > {log} 2>&1
         D={params.data}; T={resources.tmpdir}/gbrs_{wildcards.sample}; rm -rf $T; mkdir -p $T
+        # GBRS >= 1.0 reads chromosome lengths from $GBRS_DATA/ref.fa.fai (and
+        # founder colours from $GBRS_DATA/founder.hexcolor.info). The Zenodo
+        # bundle ships the index as Mus_musculus.GRCm39.*.fa.fai, so link it
+        # under the expected name in a per-job view of the bundle.
+        mkdir -p $T/data
+        for f in $D/*; do ln -s "$f" $T/data/; done
+        if [ ! -e $T/data/ref.fa.fai ]; then
+            fai=$(ls $D/*.fa.fai 2>/dev/null | head -1 || true)
+            ln -s "${{fai:-$PWD/{input.fai}}}" $T/data/ref.fa.fai
+        fi
+        export GBRS_DATA=$T/data
+        mkdir -p $(dirname {output.export})
         align() {{ zcat $1 | bowtie -p {threads} -q -a --best --strata --sam -v 3 $D/{params.bowtie} - \
                      | samtools view -bS - > $2; }}
         align "{params.r1}" $T/r1.bam
@@ -156,6 +173,7 @@ rule genome_haplotypes_gbrs:
         haplotypes="results/genotypes/{cohort}/haplotypes.tsv",
     params:
         units=lambda wc: [samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)],
+        breakpoint_gap=BREAKPOINT_GAP,
     wildcard_constraints:
         cohort=_alt(GBRS_COHORTS, "NO_GBRS_COHORT"),
     log:
@@ -179,6 +197,7 @@ rule genome_haplotypes_bxd:
         units=lambda wc: sorted({samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)}),
         pos_column=GENO.get("bxd", {}).get("pos_column", ""),
         lift=bool(GENO.get("bxd", {}).get("lift", False)),
+        breakpoint_gap=BREAKPOINT_GAP,
     wildcard_constraints:
         cohort=_alt(BXD_COHORTS, "NO_BXD_COHORT"),
     log:
@@ -321,3 +340,62 @@ rule genome_het_vcf:
         "../envs/tools.yaml"
     shell:
         "bcftools view -s {wildcards.gid} -i 'GT=\"het\"' -H {input.vcf} 2> {log} | cut -f1-10 > {output}"
+
+
+INDEL_VCF = GENO.get("founder_indel_vcf", "")
+
+
+rule founder_indels:
+    """MGP founder indels on the exon territory (+/- 1 kb), restricted to the
+    founder strains in use. Only made when genotypes.founder_indel_vcf is set.
+    The MGP REL-2112 indel file leaves FILTER empty ('.'), so unfiltered
+    records are kept too: masking errs on the side of more indels."""
+    input:
+        territory=f"results/refs/{COMMON}/territory.bed",
+    output:
+        vcf="results/genotypes/founder_indels.vcf.gz",
+        csi="results/genotypes/founder_indels.vcf.gz.csi",
+    params:
+        url=INDEL_VCF,
+        strains=lambda wc: ",".join(founder_strains_in_use()),
+    resources:
+        runtime=480,
+        mem_mb=8000,
+    log:
+        "logs/genotypes/founder_indels.log",
+    conda:
+        "../envs/tools.yaml"
+    shell:
+        """
+        set -euo pipefail
+        awk 'BEGIN{{OFS="\\t"}}{{s=$2-1000; if (s<0) s=0; print $1,s,$3+1000}}' {input.territory} \
+          | sort -k1,1 -k2,2n | bedtools merge > {output.vcf}.regions.bed
+        bcftools view -R {output.vcf}.regions.bed -s {params.strains} -v indels -f 'PASS,.' \
+            '{params.url}' -Ou 2> {log} \
+          | bcftools view -c 1 -Oz -o {output.vcf} 2>> {log}
+        bcftools index {output.vcf} 2>> {log}
+        rm -f {output.vcf}.regions.bed
+        """
+
+
+rule genome_mask:
+    """Bases of one genome whose pseudo-reference cannot be trusted: no
+    haplotype (breakpoint gaps, uncertain stretches) and founder indels it
+    carries, +/- genotypes.indel_pad. Removed from callable bases
+    (callable_final), so calls there fail not_callable and they leave the
+    denominator."""
+    input:
+        haplotypes=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/haplotypes.tsv",
+        fai=f"results/refs/{COMMON}/genome.fa.fai",
+        indels="results/genotypes/founder_indels.vcf.gz" if INDEL_VCF else [],
+    output:
+        bed="results/genotypes/genomes/{gid}.mask.bed",
+    params:
+        founders=lambda wc: GENO["founders"][geno_source(genome_cohort(wc.gid))],
+        pad=GENO.get("indel_pad", 10),
+    log:
+        "logs/genotypes/genomes/{gid}.mask.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/genome_mask.py"

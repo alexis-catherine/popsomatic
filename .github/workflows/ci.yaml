@@ -39,7 +39,7 @@ jobs:
     # Runs the whole DAG on the toy data with real STAR, samtools, bcftools,
     # bedtools and minimap2. GATK is replaced by tests/shims/gatk, so Mutect2
     # returns no calls here; the beta-binomial caller must find the planted
-    # SNVs: three per inbred cohort, and 15 in the BXD cohort, which is
+    # SNVs: three per inbred cohort, and 14 of 15 in the BXD cohort, which is
     # aligned to per-line pseudo-references built from the BXD genotypes and
     # then mapped with r/qtl2. SigProfiler is not run in CI.
     runs-on: ubuntu-24.04
@@ -73,8 +73,10 @@ jobs:
             n=$(awk -F'\t' 'NR>1' $c.pass.tsv | wc -l)
             echo "$c: $n PASS calls"; test "$n" -eq 3
           done
+          # 15 planted in the BXD lines; BXD6's 1:11295 lies between two
+          # markers with different calls (breakpoint gap), so it is not callable
           n=$(awk -F'\t' 'NR>1' results/calls/B6toy/bxd-BXD_test.pass.tsv | wc -l)
-          echo "BXD: $n PASS calls"; test "$n" -eq 15
+          echo "BXD: $n PASS calls"; test "$n" -eq 14
       - name: Check spike-in recall (beta-binomial caller finds planted SNVs)
         working-directory: .test
         run: |

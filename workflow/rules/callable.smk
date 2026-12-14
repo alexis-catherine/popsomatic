@@ -90,6 +90,10 @@ rule callable_final:
     input:
         raw="results/callable/{ref}/{sample}.raw.bed",
         coverage=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/animal_coverage.bed",
+        # genomes built from founder haplotypes: drop breakpoint gaps and
+        # founder indels (genotypes.smk genome_mask)
+        mask=lambda wc: (f"results/genotypes/genomes/{samples.loc[wc.sample, 'genome']}.mask.bed"
+                         if samples.loc[wc.sample, "genome"] else []),
     output:
         "results/callable/{ref}/{sample}.bed",
     params:
@@ -107,7 +111,13 @@ rule callable_final:
             {{ n=$4; m=split($5, L, ","); own=0; for (i=1;i<=m;i++) if (L[i]==a) own=1;
                if (n-own >= k) print $1,$2,$3 }}' {input.coverage} > {output}.others
         if [ -s {input.raw} ] && [ -s {output}.others ]; then
-            bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}
+            bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}.kept
+            if [ -n "{input.mask}" ] && [ -s "{input.mask}" ]; then
+                bedtools subtract -a {output}.kept -b {input.mask} > {output}
+            else
+                mv {output}.kept {output}
+            fi
+            rm -f {output}.kept
         else
             : > {output}
         fi
