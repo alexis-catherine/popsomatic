@@ -194,6 +194,66 @@ sm <- mosaic_summary(mt, sh, ms)
 check(sm$burden$n_mosaic == 1 && abs(sm$burden$mosaic_rate - 0.01) < 1e-12 && nrow(sm$sharing) == 1,
       "mosaic burden and sharing summary")
 
+# germline-het test
+bbl_brute <- function(x, n, mu, rho) {
+  a <- mu * (1 - rho) / rho; b <- (1 - mu) * (1 - rho) / rho
+  k <- 0:x
+  sum(exp(lchoose(n, k) + lbeta(k + a, n - k + b) - lbeta(a, b)))
+}
+check(abs(pbb_lower(11, 38, 0.5, 0.05) - bbl_brute(11, 38, 0.5, 0.05)) < 1e-12, "pbb_lower brute force")
+check(abs(pbb_lower(11, 38, 0.5, 1e-8) - pbinom(11, 38, 0.5)) < 1e-6, "pbb_lower binomial limit")
+check(identical(pbb_lower(c(5, 12, NA), c(10, 12, 10), 0.5, 0.05)[2:3], c(1, NA_real_)), "pbb_lower edges")
+set.seed(3)
+sim_het <- function(n_sites, mu, rho, depth) {
+  a <- mu * (1 - rho) / rho; b <- (1 - mu) * (1 - rho) / rho
+  d <- rep_len(depth, n_sites)
+  data.table(alt_n = rbinom(n_sites, d, rbeta(n_sites, a, b)), depth = d)
+}
+h <- sim_het(4000, 0.46, 0.04, c(30, 60, 120, 300))
+f <- fit_betabinom(h$alt_n, h$depth)
+check(abs(f$mu - 0.46) < 0.01 && abs(f$rho - 0.04) < 0.01, sprintf("beta-binomial fit (mu %.3f rho %.4f)", f$mu, f$rho))
+hc <- rbind(h[, .(sample = "s1", tissue = "liver", chrom = "1", pos = .I, alt_n, depth)],
+            sim_het(50, 0.5, 0.1, 40)[, .(sample = "s2", tissue = "heart", chrom = "1", pos = .I, alt_n, depth)])
+ft <- het_fit_table(hc, c("heart", "liver", "islet"), list(alpha = 0.01, min_fit_sites = 200))
+check(identical(ft$source, c("fitted_cohort", "fitted_cohort", "fitted_tissue")) &&
+      ft[tissue == "liver", n_tissue_sites] == 4000, "het fit: tissue fit, cohort fallback")
+check(abs(ft[tissue == "liver", leak_rate] - 0.01) < 0.01, "het fit: leak rate near alpha on its own hets")
+fd <- het_fit_table(hc[0], c("liver"), list(default_rho = 0.03))
+check(fd$source == "default" && fd$rho == 0.03 && fd$mu == 0.5 && is.na(fd$leak_rate), "het fit: default")
+fx <- het_fit_table(hc, c("liver"), list(rho = 0.02))
+check(fx$source == "fixed" && fx$rho == 0.02, "het fit: fixed rho")
+# depth matters: 4/12 passes the cap but a het gives <= 4/12 often; 150/400
+# (0.375) fails the cap but a het (rho 0.005) rarely gives it
+fit1 <- data.table(tissue = "liver", mu = 0.5, rho = 0.005)
+ph <- het_pvalue(c(4, 150, 3), c(12, 400, 40), rep("liver", 3), fit1)
+check(ph[1] > 0.05 && ph[2] < 0.01 && ph[3] < 1e-6, "p_het by depth")
+v <- c(4 / 12, 150 / 400, 3 / 40)
+check(identical(germline_vaf_fail(v, ph, "cap", 0.35), c(FALSE, TRUE, FALSE)), "cap rule")
+check(identical(germline_vaf_fail(v, ph, "betabinom", alpha = 0.01), c(TRUE, FALSE, FALSE)), "het-test rule")
+check(identical(germline_vaf_fail(v, ph, "both", 0.35, 0.01), c(TRUE, TRUE, FALSE)), "cap and het test")
+# known het sites: matched by genome and alt allele
+gl <- data.table(genome = c("G1", "G1", "G2"), chrom = "1", pos = c(10L, 20L, 10L), alt = c("T", "A", "T"),
+                 gt = c("het", "hom", "het"))
+sm2 <- data.table(sample = c("x", "y"), genome = c("G1", "G3"), tissue = "liver", animal = c("x", "y"), line = "DO")
+cn2 <- data.table(sample = c("x", "x", "x", "y"), chrom = "1", pos = c(10L, 10L, 20L, 10L), ref = "C",
+                  alt = c("T", "G", "A", "T"), depth = 50L, alt_n = c(24L, 1L, 50L, 25L))
+hs <- het_site_counts(cn2, sm2, gl)
+check(nrow(hs) == 1 && hs$sample == "x" && hs$alt_n == 24, "het site counts")
+check(nrow(het_site_counts(cn2, sm2, gl[, .(genome, chrom, pos)])) == 0, "het site counts need gt")
+# mosaic with the het test: site 10 (10/100 + 8/100) rejects het; a 3+3 of
+# 10+10 site cannot, so it is not called a mosaic at low depth
+cnt_lo <- rbind(cnt, data.table(sample = c("A1_l", "A1_h", "A1_hy"), chrom = "1", pos = 60L, ref = "C",
+                                alt = "T", depth = c(10L, 10L, 100L), alt_n = c(3L, 3L, 0L)))
+cl_lo <- rbind(cl, data.table(sample = "A1_l", animal = "A1", chrom = "1", pos = 60L, ref = "C", alt = "T"))
+fit_m <- data.table(tissue = c("liver", "heart", "hypothalamus"), mu = 0.5, rho = 0.02)
+mb <- mosaic_annotate(copy(cl_lo), cnt_lo, ms, mcfg, min_depth = 10, het_fit = fit_m, test = "betabinom", alpha = 0.01)
+check(identical(mb$mosaic_class, c("early_embryonic_mosaic", "private_germline", "tissue_private",
+                                   "shared_high_vaf", "early_embryonic_mosaic", "single_tissue_animal",
+                                   "shared_high_vaf")), "mosaic classes with het test")
+check(mb$mosaic_p_het[1] < 1e-6 && mb$mosaic_p_het[7] > 0.01, "mosaic pooled p_het")
+mc <- mosaic_annotate(copy(cl_lo), cnt_lo, ms, mcfg, min_depth = 10)
+check(mc$mosaic_class[7] == "early_embryonic_mosaic", "cap alone calls the low-depth shared site mosaic")
+
 source("R/signatures.R")
 check(length(SBS96) == 96 && length(RNA192) == 192 && !anyDuplicated(RNA192), "channel sets")
 check(identical(rna192_class(c("TCA", "TGA", "TCA"), c("C", "G", "C"), c("T", "A", "T"), c("+", "-", ".")),

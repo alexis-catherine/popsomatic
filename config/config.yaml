@@ -118,6 +118,8 @@ modes:
     matched_normals: true    # other tissues of the same animal are the normal
     min_tissues: 2           # required: without a second tissue germline hets cannot be removed
     max_vaf: 0.35
+    # germline_vaf_test: betabinom   # per-mode override of filters.germline_vaf_test;
+    #                                # DO is where the het test matters most
 
 # ---------------------------------------------------------------------------
 # Founder haplotypes and germline for bxd / cc / do (modes.<mode>.genotypes)
@@ -246,6 +248,9 @@ cross_tissue:
 #   private_germline       : VAF within germline_vaf in >= germline_frac of
 #                            the covered tissues (private or residual het)
 #   shared_high_vaf        : shared, above max_vaf somewhere, not het-like
+# With filters.germline_vaf_test betabinom/both, "VAF <= max_vaf" is replaced
+# (or joined, for both) by the het test on the alt and depth summed over the
+# carrying tissues (mosaic_p_het < alpha).
 # Mosaic variants passing every other filter are reported per animal in
 # results/mosaic/ with their germ-layer sharing pattern.
 mosaic:
@@ -270,8 +275,13 @@ mosaic:
 # spiking measures caller and filter sensitivity, not alignment bias.
 spikein:
   enabled: true
-  n_sites: 200           # per sample
-  vafs: [0.05, 0.1, 0.2, 0.3]
+  n_sites: 200           # per sample, spread evenly over vafs + check_vafs
+  # Real somatic clones in bulk normal tissue mostly sit well below VAF 0.2,
+  # so recall (and the burden correction) is estimated over 0.05-0.25.
+  vafs: [0.05, 0.1, 0.15, 0.2, 0.25]
+  # Planted and reported per VAF, but left out of the recall used for the
+  # correction: a check on what the VAF cap or het test costs near its edge.
+  check_vafs: [0.3]
   min_spacing: 300       # bp between planted sites
   window: 500            # reads within this many bp of a site are copied
   seed: 1
@@ -295,11 +305,31 @@ shearwater:
   min_alt_reads: 3
 
 # Somatic call criteria (decided Dec 2026): >= 3 alt reads, VAF <= 0.35
-# (modes: max_vaf), alt reads on both strands.
+# (modes: max_vaf, or the germline-het test below), alt reads on both strands.
 filters:
   min_alt_reads: 3            # after read-end/junction masking
   min_alt_per_strand: 1       # read-orientation support on both strands
   apobec_flag_only: true      # flag C>T in TCW context; rates given with and without
+  # How a call is kept away from germline-het VAFs (README "Germline-het test"):
+  #   cap       : VAF <= modes.<mode>.max_vaf (filter high_vaf). Default.
+  #   betabinom : depth-aware test against a germline het (filter het_like):
+  #               p_het = P(alt <= observed | het), beta-binomial with the
+  #               het allele balance (mu) and overdispersion (rho) fitted on
+  #               known het sites; the call fails when p_het >= alpha
+  #   both      : must pass the cap AND the test
+  # modes.<mode>.germline_vaf_test overrides this per mode (e.g. betabinom for
+  # DO, cap for inbred lines, which have almost no germline hets).
+  # p_het and results/calls/{ref}/{cohort}.het_fit.tsv are written in every
+  # mode, so the test can be compared with the cap on any run.
+  germline_vaf_test: cap
+  het_test:
+    alpha: 0.01               # keep a call only if a het would give this few alt reads < 1% of the time
+    min_fit_sites: 200        # known het site x sample rows needed to fit a tissue (else cohort pooled, else default)
+    min_fit_depth: 20         # known hets below this depth are not used for the fit
+    default_mu: 0.5           # used when there are too few known hets (inbred lines, most BXD/CC)
+    default_rho: 0.05         # guess: typical RNA-seq ASE overdispersion; set from a DO/CC het_fit.tsv if you have one
+    mu: null                  # set a number to skip the fit and use it everywhere
+    rho: null
 
 # ---------------------------------------------------------------------------
 # RNA editing

@@ -42,18 +42,29 @@ mode_cfg <- p$mode_cfg
 if (is.null(mode_cfg$max_vaf) || identical(mode_cfg$max_vaf, "None")) mode_cfg$max_vaf <- NULL
 cohort_samples <- samples[sample %chin% callable$sample]
 
+# germline-het model per tissue (filters.germline_vaf_test, filters.het_test):
+# fitted on known het sites (GBRS / BXD haplotypes; the germline sites table
+# needs its gt column), else the configured defaults
+het_counts <- het_site_counts(counts, cohort_samples, germline)
+het_fit <- het_fit_table(het_counts, unique(cohort_samples$tissue), p$het_test)
+message(sprintf("germline-het model: %d known het site x sample rows; per tissue: %s", nrow(het_counts),
+                paste(sprintf("%s %s mu=%.3f rho=%.4f", het_fit$tissue, het_fit$source, het_fit$mu, het_fit$rho),
+                      collapse = "; ")))
+fwrite(het_fit, snakemake@output$het_fit, sep = "\t")
+
 calls <- build_calls(
   mutect = mutect, sw = sw, counts = counts, rec = rec, support = support,
   samples = cohort_samples, mode_cfg = mode_cfg,
   p = list(cross_min_alt = p$cross_min_alt, min_depth = p$min_depth, min_alt = p$min_alt,
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
            ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals,
-           mosaic = p$mosaic),
+           mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
   utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germline,
-  c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL
+  c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL,
+  het_fit = het_fit
 )
 message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))
 fwrite(calls, snakemake@output$calls, sep = "\t")

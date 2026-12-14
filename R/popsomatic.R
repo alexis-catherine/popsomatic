@@ -136,6 +136,140 @@ pbb_upper <- function(x, n, mu, rho) {
   out
 }
 
+#' Lower tail P(X <= x) for X ~ BetaBinomial(n, mean mu, overdispersion rho).
+#' n, mu and rho are recycled to the length of x.
+pbb_lower <- function(x, n, mu, rho) {
+  len <- length(x)
+  n <- rep_len(n, len); mu <- rep_len(mu, len); rho <- rep_len(rho, len)
+  out <- rep(NA_real_, len)
+  for (i in seq_len(len)) {
+    xi <- x[i]; ni <- n[i]
+    if (is.na(xi) || is.na(ni) || is.na(mu[i]) || is.na(rho[i]) || ni <= 0) next
+    if (xi >= ni) { out[i] <- 1; next }
+    if (xi < 0) { out[i] <- 0; next }
+    a <- mu[i] * (1 - rho[i]) / rho[i]; b <- (1 - mu[i]) * (1 - rho[i]) / rho[i]
+    k <- 0:xi
+    lp <- lchoose(ni, k) + lbeta(k + a, ni - k + b) - lbeta(a, b)
+    out[i] <- min(1, sum(exp(lp)))
+  }
+  out
+}
+
+# ---------------------------------------------------------------------------
+# Germline-het test (filters.germline_vaf_test: cap | betabinom | both)
+# ---------------------------------------------------------------------------
+# A somatic call should sit well below the VAF of a germline het. The hard cap
+# (modes.<mode>.max_vaf) ignores depth: at 12x a 4/12 site passes it although
+# a het can easily give 4/12, and at 300x a 0.37 site fails it although a het
+# almost never gives 0.37 by chance alone. The het test asks instead: if this
+# site were a germline het, how likely is an alt count this low or lower?
+#   p_het = P(X <= alt_n), X ~ BetaBinomial(depth, mu_het, rho_het)
+# mu_het (allele balance at hets, < 0.5 with reference bias) and rho_het
+# (extra spread between sites from allele-specific expression, ASE) are
+# fitted on known germline het sites of the cohort, per tissue, because ASE
+# differs between tissues. A call fails the test when p_het >= alpha.
+
+HET_TEST_DEFAULTS <- list(alpha = 0.01, min_fit_sites = 200L, min_fit_depth = 20L,
+                          default_mu = 0.5, default_rho = 0.05, mu = NULL, rho = NULL)
+
+het_cfg <- function(cfg) {
+  out <- HET_TEST_DEFAULTS
+  for (k in names(cfg)) if (!is.null(cfg[[k]]) && !identical(cfg[[k]], "None")) out[[k]] <- cfg[[k]]
+  out
+}
+
+#' Maximum-likelihood beta-binomial fit of allele counts k out of depth n.
+#' Returns mu (mean allele fraction) and rho (overdispersion, 0 = binomial).
+fit_betabinom <- function(k, n) {
+  ok <- !is.na(k) & !is.na(n) & n > 0
+  k <- k[ok]; n <- n[ok]
+  nll <- function(par) {
+    mu <- plogis(par[1]); rho <- plogis(par[2])
+    a <- mu * (1 - rho) / rho; b <- (1 - mu) * (1 - rho) / rho
+    -sum(lbeta(k + a, n - k + b) - lbeta(a, b))
+  }
+  mu0 <- min(max(sum(k) / sum(n), 0.01), 0.99)
+  # method-of-moments start for rho, kept inside (1e-4, 0.5)
+  v <- stats::var(k / n); bin <- mean(mu0 * (1 - mu0) / n)
+  nb <- mean(n)
+  rho0 <- if (is.finite(v) && v > bin) min(max((v - bin) / (mu0 * (1 - mu0) * (1 - 1 / nb)), 1e-4), 0.5) else 1e-3
+  o <- stats::optim(c(qlogis(mu0), qlogis(rho0)), nll, method = "Nelder-Mead",
+                    control = list(maxit = 2000, reltol = 1e-10))
+  list(mu = plogis(o$par[1]), rho = plogis(o$par[2]), converged = o$convergence == 0)
+}
+
+#' Allele counts of each sample at the known germline het sites of its genome.
+#' germline: genome, chrom, pos, and gt (het | hom); alt is used when present,
+#' otherwise the sample's most-supported alt allele at the site. Returns
+#' sample, tissue, chrom, pos, alt_n, depth.
+het_site_counts <- function(counts, samples, germline) {
+  empty <- data.table(sample = character(), tissue = character(), chrom = character(),
+                      pos = integer(), alt_n = integer(), depth = integer())
+  if (is.null(germline) || !nrow(germline) || !"gt" %in% names(germline) ||
+      !"genome" %in% names(samples) || !nrow(counts)) return(empty)
+  het <- unique(germline[gt == "het", intersect(c("genome", "chrom", "pos", "alt"), names(germline)),
+                         with = FALSE])
+  het[, pos := as.integer(pos)]
+  smp <- samples[, .(sample, genome, tissue)]
+  x <- merge(counts[, .(sample, chrom, pos, ref, alt, depth, alt_n)], smp, by = "sample")
+  on <- intersect(c("genome", "chrom", "pos", "alt"), names(het))
+  x <- merge(x, het, by = on)
+  if (!nrow(x)) return(empty)
+  setorder(x, sample, chrom, pos, -alt_n)
+  x <- x[, .SD[1], by = .(sample, chrom, pos)]
+  x[, .(sample, tissue, chrom, pos, alt_n, depth)]
+}
+
+#' Het allele-balance model per tissue: fitted on that tissue's known het
+#' sites (depth >= min_fit_depth) when it has >= min_fit_sites, else on all
+#' tissues of the cohort pooled, else the configured defaults. mu / rho set in
+#' the config override the fit ("fixed"). leak_rate is the share of the fit's
+#' own known hets that the test would wrongly pass as somatic at alpha: it
+#' should be close to alpha if the model fits.
+het_fit_table <- function(het_counts, tissues, cfg) {
+  cfg <- het_cfg(cfg)
+  tissues <- sort(unique(as.character(tissues)))
+  h <- het_counts[depth >= cfg$min_fit_depth]
+  leak <- function(d, mu, rho) if (nrow(d)) mean(pbb_lower(d$alt_n, d$depth, mu, rho) < cfg$alpha) else NA_real_
+  one <- function(d, src) {
+    f <- fit_betabinom(d$alt_n, d$depth)
+    data.table(source = src, n_sites = nrow(d), median_depth = as.numeric(median(d$depth)),
+               mu = f$mu, rho = f$rho, converged = f$converged)
+  }
+  pooled <- if (nrow(h) >= cfg$min_fit_sites) one(h, "fitted_cohort") else
+    data.table(source = "default", n_sites = nrow(h), median_depth = if (nrow(h)) as.numeric(median(h$depth)) else NA_real_,
+               mu = cfg$default_mu, rho = cfg$default_rho, converged = NA)
+  out <- rbindlist(lapply(tissues, function(t) {
+    d <- h[tissue == t]
+    r <- if (nrow(d) >= cfg$min_fit_sites) one(d, "fitted_tissue") else copy(pooled)
+    if (!is.null(cfg$mu)) { r[, mu := as.numeric(cfg$mu)]; r[, source := "fixed"] }
+    if (!is.null(cfg$rho)) { r[, rho := as.numeric(cfg$rho)]; r[, source := "fixed"] }
+    r[, `:=`(tissue = t, n_tissue_sites = nrow(d), leak_rate = leak(d, r$mu, r$rho))]
+    r
+  }))
+  if (!nrow(out)) out <- data.table(tissue = character(), source = character(), n_sites = integer(),
+                                    n_tissue_sites = integer(), median_depth = numeric(), mu = numeric(),
+                                    rho = numeric(), converged = logical(), leak_rate = numeric())
+  out[, alpha := cfg$alpha]
+  setcolorder(out, c("tissue", "source", "n_sites", "n_tissue_sites"))
+  out[]
+}
+
+#' p_het of each (alt_n, depth) under its tissue's het model.
+het_pvalue <- function(alt_n, depth, tissue, fit) {
+  i <- match(as.character(tissue), fit$tissue)
+  pbb_lower(as.integer(alt_n), as.integer(depth), fit$mu[i], fit$rho[i])
+}
+
+#' TRUE where a call fails the germline-VAF test of the given kind:
+#' cap: VAF > max_vaf; betabinom: p_het >= alpha (or no p_het); both: either.
+germline_vaf_fail <- function(vaf, p_het, test = "cap", max_vaf = NULL, alpha = 0.01) {
+  test <- if (is.null(test)) "cap" else match.arg(test, c("cap", "betabinom", "both"))
+  cap <- if (is.null(max_vaf)) rep(FALSE, length(vaf)) else (!is.na(vaf) & vaf > max_vaf)
+  bb <- is.na(p_het) | p_het >= alpha
+  switch(test, cap = cap, betabinom = bb & !is.na(vaf), both = cap | (bb & !is.na(vaf)))
+}
+
 #' Test each sample x site-allele against the other animals of the cohort.
 #' Background excludes every sample of the same animal (other tissues are
 #' handled by the cross-tissue filter). Both strands must be significant.
@@ -314,7 +448,7 @@ read_genes <- function(path) {
 build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
                         genes = NULL, editing = NULL, repeats = NULL, exclude = NULL,
                         ibd = NULL, callable_beds = NULL, utr3 = NULL, germline = NULL,
-                        c2u = NULL, coverage = NULL) {
+                        c2u = NULL, coverage = NULL, het_fit = NULL) {
   key <- c("sample", "chrom", "pos", "ref", "alt")
   m <- unique(mutect[, ..key])[, mutect := TRUE]
   s <- sw[call == TRUE, c(key, "q"), with = FALSE][, shearwater := TRUE]
@@ -417,6 +551,14 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     calls[, in_callable := !is.na(depth) & depth >= p$min_depth]
   }
 
+  # germline-het test: p_het is always reported; filters.germline_vaf_test
+  # decides whether the cap (f_high_vaf), the test (f_het_like) or both apply
+  vtest <- if (!is.null(mode_cfg$germline_vaf_test)) mode_cfg$germline_vaf_test else
+    if (!is.null(p$germline_vaf_test)) p$germline_vaf_test else "cap"
+  hcfg <- het_cfg(p$het_test)
+  if (is.null(het_fit)) het_fit <- het_fit_table(het_site_counts(counts[0], samples, NULL),
+                                                 unique(samples$tissue), hcfg)
+  calls[, p_het := het_pvalue(alt_n, depth, tissue, het_fit)]
   # filters (TRUE = fails)
   max_vaf <- mode_cfg$max_vaf
   calls[, `:=`(
@@ -428,7 +570,9 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
       n_other_animals_covered < p$min_covered_animals,
     f_recurrent = n_animals_alt >= mode_cfg$pon_min_animals,
     f_cross_tissue = other_tissues_alt > 0,
-    f_high_vaf = if (is.null(max_vaf)) FALSE else (!is.na(vaf) & vaf > max_vaf),
+    f_high_vaf = if (vtest %in% c("cap", "both")) germline_vaf_fail(vaf, p_het, "cap", max_vaf) else FALSE,
+    f_het_like = if (vtest %in% c("betabinom", "both"))
+      germline_vaf_fail(vaf, p_het, "betabinom", alpha = hcfg$alpha) else FALSE,
     f_low_support = is.na(alt_f) | (alt_f + alt_r) < p$min_alt,
     f_strand = is.na(alt_f) | alt_f < p$min_alt_strand | alt_r < p$min_alt_strand,
     f_known_editing = known_editing,
@@ -442,8 +586,9 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }), .SDcols = fcols]
   calls[, line_singleton := !is.na(line_animals) & line_animals < 2]
   if (!is.null(p$mosaic) && isTRUE(p$mosaic$enabled)) {
-    calls <- mosaic_annotate(calls, counts, samples, p$mosaic, p$min_depth)
-    other <- setdiff(fcols, c("f_cross_tissue", "f_high_vaf"))
+    calls <- mosaic_annotate(calls, counts, samples, p$mosaic, p$min_depth,
+                             het_fit = het_fit, test = vtest, alpha = hcfg$alpha)
+    other <- setdiff(fcols, c("f_cross_tissue", "f_high_vaf", "f_het_like"))
     calls[, mosaic_pass := mosaic_class == "early_embryonic_mosaic" & !Reduce(`|`, .SD), .SDcols = other]
   }
   calls[, caller := fifelse(mutect & shearwater, "both", fifelse(mutect, "mutect2", "shearwater"))]
@@ -451,7 +596,7 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "filters", "class_tx",
                        "class6", "sbs96", "editing_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
                        "apobec1_mooring", "in_utr3", "known_c2u", "strand", "strand_source", "vaf",
-                       "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
+                       "p_het", "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
   setorder(calls, sample, chrom, pos)
   calls[]
 }
@@ -484,13 +629,21 @@ germ_layer <- function(tissue, map = GERM_LAYERS_DEFAULT) {
 #' carrying tissues, and a class:
 #'   tissue_private          alt in one tissue only (the clonal case)
 #'   private_germline        VAF in the het range in >= germline_frac of covered tissues
-#'   early_embryonic_mosaic  alt in >= min_tissues tissues, every carrying tissue at VAF <= max_vaf
-#'   shared_high_vaf         shared, but above max_vaf somewhere and not het-like
+#'   early_embryonic_mosaic  alt in >= min_tissues tissues and below het VAF (see below)
+#'   shared_high_vaf         shared, but not below het VAF and not het-like
 #'   single_tissue_animal    the animal has one tissue: not assessable
-mosaic_annotate <- function(calls, counts, samples, m, min_depth) {
+#' "Below het VAF" follows filters.germline_vaf_test. cap: every carrying
+#' tissue at VAF <= max_vaf. betabinom: the alt and depth summed over the
+#' carrying tissues reject a germline het (mosaic_p_het < alpha), using the
+#' lowest mu and highest rho of those tissues' het models. A single beta-
+#' binomial draw for the pooled reads is exact if ASE is the same in every
+#' tissue and conservative (wider than the truth) if it varies by tissue, so
+#' pooling never makes a het look more mosaic-like than it is. both: both.
+mosaic_annotate <- function(calls, counts, samples, m, min_depth, het_fit = NULL,
+                            test = "cap", alpha = 0.01) {
   calls[, `:=`(n_tissues_covered = NA_integer_, n_tissues_alt = NA_integer_, tissues_alt = NA_character_,
                tissue_vafs = NA_character_, germ_layers = NA_character_, n_germ_layers = NA_integer_,
-               mosaic_class = "single_tissue_animal")]
+               mosaic_p_het = NA_real_, mosaic_class = "single_tissue_animal")]
   if (!nrow(calls)) return(calls)
   layers <- if (length(m$germ_layers)) unlist(m$germ_layers) else GERM_LAYERS_DEFAULT
   at <- unique(samples[, .(sample, animal, tissue)])
@@ -511,14 +664,30 @@ mosaic_annotate <- function(calls, counts, samples, m, min_depth) {
              germ_layers = paste(sort(unique(layer[carry])), collapse = "+"),
              n_germ_layers = uniqueN(layer[carry]),
              max_alt_vaf = if (any(carry)) max(v[carry], na.rm = TRUE) else NA_real_,
-             germ_frac = if (any(covered)) mean(v[covered] >= lo & v[covered] <= hi) else 0),
+             germ_frac = if (any(covered)) mean(v[covered] >= lo & v[covered] <= hi) else 0,
+             pool_alt = sum(alt_n[carry]), pool_depth = sum(depth[carry]),
+             tissues_carry = list(unique(tissue[carry]))),
          by = site]
+  if (is.null(het_fit)) het_fit <- het_fit_table(data.table(sample = character(), tissue = character(),
+                                                            chrom = character(), pos = integer(),
+                                                            alt_n = integer(), depth = integer()),
+                                                 unique(samples$tissue), list(alpha = alpha))
+  pick <- function(t, col, f, dflt) { v <- het_fit[[col]][het_fit$tissue %in% t]; if (length(v)) f(v) else dflt }
+  s[, `:=`(pool_mu = vapply(tissues_carry, pick, 0, col = "mu", f = min, dflt = HET_TEST_DEFAULTS$default_mu),
+           pool_rho = vapply(tissues_carry, pick, 0, col = "rho", f = max, dflt = HET_TEST_DEFAULTS$default_rho))]
+  s[, mosaic_p_het := fifelse(pool_depth > 0, pbb_lower(pool_alt, pool_depth, pool_mu, pool_rho), NA_real_)]
+  below_het <- switch(test,
+                      betabinom = !is.na(s$mosaic_p_het) & s$mosaic_p_het < alpha,
+                      both = !is.na(s$mosaic_p_het) & s$mosaic_p_het < alpha & s$max_alt_vaf <= m$max_vaf,
+                      s$max_alt_vaf <= m$max_vaf)
+  s[, below_het := below_het]
   s[, mosaic_class := fifelse(n_tissues_alt < m$min_tissues, "tissue_private",
                       fifelse(n_tissues_covered >= 2 & germ_frac >= m$germline_frac, "private_germline",
-                      fifelse(max_alt_vaf <= m$max_vaf, "early_embryonic_mosaic", "shared_high_vaf")))]
+                      fifelse(below_het, "early_embryonic_mosaic", "shared_high_vaf")))]
   calls[s, `:=`(n_tissues_covered = i.n_tissues_covered, n_tissues_alt = i.n_tissues_alt,
                 tissues_alt = i.tissues_alt, tissue_vafs = i.tissue_vafs, germ_layers = i.germ_layers,
-                n_germ_layers = i.n_germ_layers, mosaic_class = i.mosaic_class), on = site]
+                n_germ_layers = i.n_germ_layers, mosaic_p_het = i.mosaic_p_het,
+                mosaic_class = i.mosaic_class), on = site]
   # sites of multi-tissue animals with no pileup rows stay "single_tissue_animal": relabel
   calls[animal %chin% multi & is.na(n_tissues_alt), mosaic_class := "tissue_private"]
   calls[]

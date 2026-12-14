@@ -251,8 +251,11 @@ rule genome_germline_index:
         set -euo pipefail
         bcftools sort {input} -Oz -o {output.vcf} 2> {log}
         bcftools index -t {output.vcf} 2>> {log}
-        ( printf 'genome\tchrom\tpos\n'
-          bcftools query -i 'GT="alt"' -f '[%SAMPLE\t%CHROM\t%POS\n]' {output.vcf} ) \
+        # gt: het sites (alt allele in alt) are the known hets the germline-het
+        # test fits its allele-balance model on; hom = hom-alt
+        ( printf 'genome\tchrom\tpos\talt\tgt\n'
+          bcftools query -i 'GT="het"' -f '[%SAMPLE\t%CHROM\t%POS\t%ALT\thet\n]' {output.vcf}
+          bcftools query -i 'GT="AA"' -f '[%SAMPLE\t%CHROM\t%POS\t%ALT\thom\n]' {output.vcf} ) \
           | gzip > {output.sites} 2>> {log}
         """
 

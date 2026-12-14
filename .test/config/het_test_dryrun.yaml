@@ -1,0 +1,7 @@
+# CI dry run: germline-het test in every mode (DO by mode override, the rest
+# through the global switch with the cap kept).
+filters:
+  germline_vaf_test: both
+modes:
+  do:
+    germline_vaf_test: betabinom

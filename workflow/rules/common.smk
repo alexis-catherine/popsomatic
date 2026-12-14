@@ -310,6 +310,22 @@ def germline_vcf(sample):
 # ---------------------------------------------------------------------------
 # Scatter chunks
 # ---------------------------------------------------------------------------
+# Germline-VAF test (filters.germline_vaf_test, filters.het_test): see
+# R/popsomatic.R het_fit_table and README "Germline-het test".
+# modes.<mode>.germline_vaf_test overrides filters.germline_vaf_test.
+GERMLINE_VAF_TEST = (config.get("filters") or {}).get("germline_vaf_test", "cap")
+
+
+def vaf_test(mode):
+    return (config["modes"].get(mode) or {}).get("germline_vaf_test") or GERMLINE_VAF_TEST
+
+
+HET_TEST = {
+    "alpha": 0.01, "min_fit_sites": 200, "min_fit_depth": 20, "default_mu": 0.5,
+    "default_rho": 0.05, "mu": None, "rho": None,
+    **((config.get("filters") or {}).get("het_test") or {}),
+}
+
 CHUNKS = [f"{i:04d}" for i in range(int(config["scatter_count"]))]
 
 
