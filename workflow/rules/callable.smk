@@ -111,7 +111,9 @@ rule callable_final:
                if (n-own >= k) print $1,$2,$3 }}' {input.coverage} > {output}.others
         if [ -s {input.raw} ] && [ -s {output}.others ]; then
             bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}.kept
-            if [ -n "{input.mask}" ] && cat {input.mask} | grep -q .; then
+            # (no `cat | grep -q`: with pipefail, grep's early exit fails cat
+            # with SIGPIPE on a large mask and the mask would be skipped)
+            if [ -n "{input.mask}" ] && awk 'NF {{ f = 1 }} END {{ exit !f }}' {input.mask}; then
                 cat {input.mask} | sort -k1,1 -k2,2n | bedtools merge > {output}.mask
                 bedtools subtract -a {output}.kept -b {output}.mask > {output}
                 rm -f {output}.mask
