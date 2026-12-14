@@ -41,3 +41,18 @@ def test_mask_gaps_and_carried_indels():
     # a contig the cohort has haplotypes for but this genome does not: all masked
     assert mask["2"] == [(0, 5000)]
     assert n_indel == 2 and n_gap == 1999 + 1999 + 5000
+
+
+def test_gbrs_export_without_marker_ids(tmp_path):
+    """GBRS >= 1.0 exports a '# A..H' matrix in grid order, without IDs."""
+    sys.modules.setdefault("snakemake", type(sys)("snakemake"))
+    import builtins
+    builtins.snakemake = type("S", (), {"scriptdir": str(Path(genome_mask.__file__).parent)})
+    import combine_gbrs
+    p = tmp_path / "x.tsv"
+    p.write_text("# A\tB\tC\tD\tE\tF\tG\tH\n" + "0.5\t0.5\t0\t0\t0\t0\t0\t0\n" + "0\t0\t0\t0\t0\t0\t1\t1\n")
+    probs = combine_gbrs.read_export(p, ["m1", "m2"])
+    assert probs["m1"][:2] == [0.5, 0.5] and probs["m2"][6:] == [0.5, 0.5]
+    q = tmp_path / "y.tsv"
+    q.write_text("marker\tA\tB\tC\tD\tE\tF\tG\tH\nm9\t1\t0\t0\t0\t0\t0\t0\t0\n")
+    assert combine_gbrs.read_export(q)["m9"][0] == 1.0
