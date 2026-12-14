@@ -179,7 +179,7 @@ Each call also gets `n_tissues_alt`, `n_tissues_covered`, `tissues_alt`, `tissue
 
 Step-by-step first run on one dataset (GxDiet liver, chr19 smoke test then full run): [docs/chpc_quickstart.md](docs/chpc_quickstart.md).
 
-`profiles/chpc/config.yaml` uses the Snakemake SLURM executor. Per-sample and per-chunk rules are submitted as SLURM job arrays (`slurm-array-jobs`). SLURM logs go to `logs/slurm/` and are kept for successful jobs too, with per-rule logs in `logs/`. Before the first run:
+`profiles/chpc/config.yaml` uses the Snakemake SLURM executor. Every job is its own `sbatch` call: SLURM job arrays are off because plugin 2.8.0 array tasks can fail and delete the first task's outputs (see the comment in the profile). SLURM logs go to `logs/slurm/` and are kept for successful jobs too, with per-rule logs in `logs/`. Before the first run:
 
 1. Run `myallocation` and set `slurm_account` and `slurm_partition` in the profile. The values there are placeholders.
 2. Point `tmpdir` and `conda-prefix` at scratch or group space.
