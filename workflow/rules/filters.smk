@@ -73,7 +73,8 @@ rule filter_calls:
         ),
         coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
         utr3="results/refs/{ref}/utr3.bed",
-        c2u=lambda wc: config["editing"].get("c2u_bed", {}).get(wc.ref, []),
+        # editing.c2u_bed[ref], else the known APOBEC1 sites (rules/apobec1.smk)
+        c2u=known_c2u_bed,
         trinuc=lambda wc: expand(
             "results/callable/{{ref}}/{s}.trinuc.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
