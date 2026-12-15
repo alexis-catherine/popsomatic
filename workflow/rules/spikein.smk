@@ -196,6 +196,7 @@ rule spikein_eval:
         pseudocount=config["shearwater"]["pseudocount"],
         fdr=config["shearwater"]["fdr"],
         sw_min_alt=config["shearwater"]["min_alt_reads"],
+        sw_enabled=SW_ON,
         min_alt=config["filters"]["min_alt_reads"],
         min_alt_strand=config["filters"]["min_alt_per_strand"],
         max_vaf=lambda wc: config["modes"][samples.loc[wc.sample, "mode"]]["max_vaf"],
@@ -221,6 +222,7 @@ rule spikein_summary:
         burden="results/spikein/{ref}/{cohort}.burden_corrected.tsv",
     params:
         check_vafs=SPIKE_CHECK_VAFS,
+        primary_caller=PRIMARY["caller"],
     log:
         "logs/spikein/{ref}/{cohort}.summary.log",
     conda:

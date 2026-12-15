@@ -118,7 +118,7 @@ rule dndscv:
         global_="results/dndscv/{ref}/{cohort}.global.tsv",
         genes="results/dndscv/{ref}/{cohort}.genes.tsv",
     params:
-        caller=DNDS.get("caller", "both"),
+        caller=DNDS.get("caller", "primary"),
         min_mutations=DNDS.get("min_mutations", 50),
         max_per_gene=DNDS.get("max_muts_per_gene_per_sample", 3),
         max_per_sample=DNDS.get("max_coding_muts_per_sample", 3000),

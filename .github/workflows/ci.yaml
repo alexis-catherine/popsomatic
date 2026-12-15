@@ -44,7 +44,8 @@ jobs:
     # returns no calls here; the beta-binomial caller must find the planted
     # SNVs: three per inbred cohort, and 14 of 15 in the BXD cohort, which is
     # aligned to per-line pseudo-references built from the BXD genotypes and
-    # then mapped with r/qtl2. SigProfiler is not run in CI.
+    # then mapped with r/qtl2. SigProfiler is not run in CI. The toy config
+    # sets primary_set.caller to either, so the primary set is Shearwater's.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -87,6 +88,15 @@ jobs:
             $h["sample"]=="all" && $h["vaf_target"]=="all" {print; n++; if ($h["n_sites"]>=40 && $h["recall_shearwater"]>=0.4) ok++}
             END {exit !(n==1 && ok==1)}' results/spikein/B6toy/inbred-B6.recall.tsv
           head -1 results/spikein/B6toy/inbred-B6.burden_corrected.tsv | grep -q rate_both_corrected
+          head -1 results/spikein/B6toy/inbred-B6.burden_corrected.tsv | grep -q rate_primary_corrected
+      - name: Check the primary call set (toy primary_set.caller is either, as the GATK shim makes no Mutect2 calls)
+        working-directory: .test
+        run: |
+          awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
+            {n += $h["n_primary"]; if ($h["primary_set"] != "either;-editing_class;-apobec1_like;-known_c2u") bad++}
+            END {print n" primary calls"; exit !(n==3 && !bad)}' results/calls/B6toy/inbred-B6.burden.tsv
+          head -1 results/calls/B6toy/inbred-B6.burden.tsv | grep -q n_mutect2_no_apobec1_like
+          grep -q "primary" results/calls/B6toy/inbred-B6.spectrum.tsv
       - name: Check mosaic tables are written (DO animals have two tissues)
         working-directory: .test
         run: |

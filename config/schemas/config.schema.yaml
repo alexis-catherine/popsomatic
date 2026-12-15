@@ -39,7 +39,12 @@ properties:
   candidates: {type: object, required: [min_alt_reads]}
   pon: {type: object, required: [min_alt_reads, min_vaf, min_covered_animals], properties: {min_covered_animals: {type: integer, minimum: 0}}}
   cross_tissue: {type: object, required: [min_alt_reads]}
-  shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads]}
+  shearwater: {type: object, required: [rho, pseudocount, fdr, min_alt_reads], properties: {enabled: {type: boolean}}}
+  primary_set:
+    type: object
+    properties:
+      caller: {type: string, enum: [mutect2, both, either, shearwater]}
+      exclude: {type: array, items: {type: string, enum: [apobec1_like, apobec1_wcw, apobec_tcw, known_c2u]}}
   filters:
     type: object
     required: [min_alt_reads, min_alt_per_strand]
@@ -61,7 +66,7 @@ properties:
     type: object
     properties:
       snpeff: {type: object, properties: {enabled: {type: boolean}, upstream_downstream: {type: integer, minimum: 0}}}
-      dndscv: {type: object, properties: {enabled: {type: boolean}, caller: {type: string, enum: [both, mutect2, shearwater]}}}
+      dndscv: {type: object, properties: {enabled: {type: boolean}, caller: {type: string, enum: [primary, both, mutect2, shearwater, either]}}}
   genotypes:
     type: object
     properties:
@@ -73,7 +78,8 @@ properties:
     type: object
     properties:
       enabled: {type: boolean}
-      callers: {type: array, items: {type: string, enum: [both, mutect2, shearwater]}}
+      call_set: {type: string, enum: [primary, both, mutect2, shearwater, either]}
+      callers: {type: array, description: "replaced by call_set (ignored)"}
       pool_by: {type: array, items: {type: string, enum: [line, tissue, line_tissue]}}
       rna_sbs: {type: string}
       genome: {type: string}
@@ -81,7 +87,7 @@ properties:
       min_signatures: {type: integer, minimum: 1}
       max_signatures: {type: integer, minimum: 1}
       nmf_replicates: {type: integer, minimum: 1}
-    required: [enabled, callers, pool_by, genome, cosmic_version]
+    required: [enabled, pool_by, genome, cosmic_version]
   qtl2:
     type: object
     properties:
@@ -89,6 +95,7 @@ properties:
       n_perm: {type: integer, minimum: 0}
       alpha: {type: number}
       drop: {type: number}
+      burden_caller: {type: string, enum: [primary, both, mutect2, shearwater, either]}
     required: [enabled, n_perm, alpha, drop]
 required: [samples, units, references, common_reference, modes, star, reads, callable, candidates, pon, cross_tissue, shearwater, filters, editing, signatures, scatter_count, contigs_regex]
 definitions:

@@ -44,7 +44,7 @@ build_genoprobs <- function(ap, ind_unit) {
 #' Phenotype and covariate matrices from burden, SBS96 and exposures.
 #' Returns per-individual (sample) phenotypes with class primary/exploratory.
 build_phenotypes <- function(burden, sbs96 = NULL, exposures = NULL, primary, min_muts = 5,
-                             count_col = "n_both") {
+                             count_col = "n_primary") {
   b <- copy(burden)
   b[, n_used := get(count_col)]
   b[, log_burden := log10((n_used + 0.5) / pmax(callable_bp, 1))]

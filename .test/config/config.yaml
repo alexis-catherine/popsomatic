@@ -83,7 +83,13 @@ cross_tissue:
 mutect2:
   extra: --dont-use-soft-clipped-bases --min-base-quality-score 20
   germline_resource: {}
+# the GATK shim makes no Mutect2 calls, so the toy primary set is
+# Shearwater's (either caller)
+primary_set:
+  caller: either
+  exclude: [apobec1_like, known_c2u]
 shearwater:
+  enabled: true
   rho: 0.0001
   pseudocount: 0.5
   fdr: 0.05
@@ -106,7 +112,7 @@ liftover:
   min_mapq: 30
 signatures:
   enabled: false
-  callers: [both]
+  call_set: primary
   pool_by: [line, tissue]
   genome: mm10
   cosmic_version: 3.4
@@ -117,7 +123,7 @@ qtl2:
   drop: 1.5
   primary: [log_burden, frac_CA]
   min_individuals: 6
-  burden_caller: shearwater  # the GATK shim makes no Mutect2 calls
+  burden_caller: primary     # primary_set.caller either (the GATK shim makes no Mutect2 calls)
   sex_interaction: true
   n_perm_interaction: 10
   min_per_stratum: 3

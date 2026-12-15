@@ -111,6 +111,33 @@ check(b[sample == "a1_liv", n_both] == 1 && b[sample == "a1_liv", n_both_no_apob
       "burden with and without APOBEC")
 check(is.na(b[sample == "a1_liv", rate_both_ibd]), "IBD rate NA without IBD bases")
 
+# primary call set: Mutect2 calls outside the editing class, minus flags
+check(calls3$primary && calls3$primary_eligible, "PASS Mutect2 call is in the primary set")
+check(b[sample == "a1_liv", n_primary] == 1 && abs(b[sample == "a1_liv", rate_primary] - 1e-3) < 1e-15 &&
+      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u" &&
+      b[sample == "a2_liv", n_primary] == 0, "primary burden and its label")
+check(b[sample == "a1_liv", n_mutect2_with_editing_class] == 1 && b[sample == "a1_liv", n_mutect2_no_apobec1] == 0 &&
+      b[sample == "a1_liv", n_mutect2_no_apobec] == 0 && b[sample == "a1_liv", n_mutect2_no_apobec1_like] == 1,
+      "Mutect2 robustness family (TCA is TCW and WCW, not APOBEC1-like)")
+check(identical(names(b)[match("primary_set", names(b)) + 0:2], c("primary_set", "n_primary", "rate_primary")),
+      "headline columns first")
+bw <- burden_table(calls3, callable, samples, list(caller = "mutect2", exclude = list("apobec1_wcw")))
+check(bw[sample == "a1_liv", n_primary] == 0 && bw[sample == "a1_liv", n_mutect2] == 1,
+      "primary_set.exclude removes flagged calls")
+check(identical(caller_set(c("both", "mutect2", "shearwater"), "mutect2"), c(TRUE, TRUE, FALSE)) &&
+      identical(caller_set(c("both", "mutect2", "shearwater"), "both"), c(TRUE, FALSE, FALSE)) &&
+      identical(caller_set(c("both", "mutect2", "shearwater"), "either"), c(TRUE, TRUE, TRUE)),
+      "caller sets nest: mutect2 includes both-caller calls")
+pm <- data.table(caller = c("mutect2", "shearwater", "mutect2", "mutect2"), editing_class = c(FALSE, FALSE, TRUE, FALSE),
+                 apobec1_like = c(FALSE, FALSE, FALSE, TRUE), known_c2u = FALSE)
+check(identical(primary_mask(pm), c(TRUE, FALSE, FALSE, FALSE)) &&
+      identical(call_set_mask(pm, "either"), c(TRUE, TRUE, FALSE, TRUE)), "primary and named call-set masks")
+check(inherits(try(primary_cfg(list(exclude = "tcw")), silent = TRUE), "try-error") &&
+      inherits(try(primary_cfg(list(caller = "any")), silent = TRUE), "try-error"), "primary_set validated")
+sp3 <- spectrum_table(calls3)
+check(sp3[set == "primary" & scheme == "collapsed_6_no_AG", sum(n)] == 1 &&
+      nrow(spectrum_table(calls3, list(exclude = "apobec1_wcw"))[set == "primary"]) == 0, "primary spectrum set")
+
 # APOBEC contexts: unknown strand tests both orientations (G>A at TGA / AGA)
 check(apobec_context("TCA", ".", "C>T") && apobec_context("TGA", ".", "G>A") &&
       apobec_context("AGA", ".", "G>A") && !apobec_context("CGA", ".", "G>A"),
@@ -193,6 +220,12 @@ check(nrow(sh) == 1 && sh$shared_callable_bp == 100, "bases callable in >= 2 tis
 sm <- mosaic_summary(mt, sh, ms)
 check(sm$burden$n_mosaic == 1 && abs(sm$burden$mosaic_rate - 0.01) < 1e-12 && nrow(sm$sharing) == 1,
       "mosaic burden and sharing summary")
+check(sm$burden$n_mosaic_primary == 0 && !mt$primary_eligible, "mosaic without primary flags is not primary")
+ma[, primary_eligible := caller != "shearwater"]
+mt2 <- mosaic_table(ma)
+sm2 <- mosaic_summary(mt2, sh, ms)
+check(mt2$primary_eligible && sm2$burden$n_mosaic_primary == 1 && abs(sm2$burden$mosaic_rate_primary - 0.01) < 1e-12,
+      "mosaic primary count: eligible in at least one carrying tissue")
 
 # germline-het test
 bbl_brute <- function(x, n, mu, rho) {

@@ -1,6 +1,9 @@
 # Score one sample's planted SNVs: was each found by Mutect2 (PASS), by the
 # beta-binomial caller, and does it pass the final read filters (alt reads,
-# both strands, VAF cap or germline-het test)? "both" mirrors the burden numerator n_both.
+# both strands, VAF cap or germline-het test)? "both" mirrors the burden
+# numerator n_both; spikein_summary derives the primary set's recall
+# (primary_set.caller) from these columns. With shearwater.enabled false the
+# beta-binomial caller is not run and shearwater is FALSE.
 source(file.path(snakemake@scriptdir, "_common.R"))
 p <- snakemake@params
 smp <- snakemake@wildcards$sample
@@ -21,9 +24,12 @@ mt <- fread(snakemake@input$mutect, sep = "\t",
 mt <- unique(mt[sample == smp, ..key])[, mutect2 := TRUE]
 
 counts <- read_counts(snakemake@input$counts)
-sw <- shearwater(counts, samples, rho = p$rho, pseudocount = p$pseudocount,
-                 fdr = p$fdr, min_alt = p$sw_min_alt)
-sw <- sw[sample == smp & call == TRUE, ..key][, shearwater := TRUE]
+sw <- if (isFALSE(p$sw_enabled)) data.table(chrom = character(), pos = integer(), ref = character(),
+                                            alt = character(), shearwater = logical()) else {
+  z <- shearwater(counts, samples, rho = p$rho, pseudocount = p$pseudocount,
+                  fdr = p$fdr, min_alt = p$sw_min_alt)
+  z[sample == smp & call == TRUE, ..key][, shearwater := TRUE]
+}
 obs <- counts[sample == smp, .(chrom, pos, ref, alt, obs_depth = depth, obs_alt = alt_n,
                                obs_alt_f = alt_f, obs_alt_r = alt_r)]
 

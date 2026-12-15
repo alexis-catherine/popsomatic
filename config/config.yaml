@@ -270,7 +270,8 @@ mosaic:
 # denominator), then run through Mutect2 (with the threshold learned on the
 # sample's real calls), the beta-binomial caller and the read filters.
 # recall.tsv gives recall per sample, line and target VAF;
-# burden_corrected.tsv divides n_both by each sample's recall. A>G and T>C
+# burden_corrected.tsv divides n_primary (and n_both) by each sample's recall
+# for that set (recall_primary, recall_both). A>G and T>C
 # are never planted (editing filters would confound recall). BAM-level
 # spiking measures caller and filter sensitivity, not alignment bias.
 spikein:
@@ -298,7 +299,13 @@ mutect2:
   # SNPs for GRCm39. Leave empty to run without one.
   germline_resource: {}
 
+# Shearwater-style beta-binomial caller. Since Dec 2026 an optional
+# high-confidence subset, not a gate: on the GxDiet livers (16 mice per
+# strain) it made 0-4 calls per library against ~10 from Mutect2.
+# enabled: false skips it (Mutect2 only; primary_set.caller must then be
+# mutect2 or either).
 shearwater:
+  enabled: true
   rho: 1.0e-4            # beta-binomial overdispersion
   pseudocount: 0.5
   fdr: 0.05
@@ -328,6 +335,24 @@ filters:
     min_fit_depth: 20         # known hets below this depth are not used for the fit
     default_mu: 0.5           # used when there are too few known hets (inbred lines, most BXD/CC)
     default_rho: 0.05         # guess: typical RNA-seq ASE overdispersion; set from a DO/CC het_fit.tsv if you have one
+
+# Primary call set (decided Dec 2026): the calls every analysis uses by
+# default (burden n_primary / rate_primary, spectrum set "primary", SBS96
+# catalogs and signatures, spike-in burden correction, qtl2 log_burden and
+# frac_CA, dndscv, impact counts). Always PASS and outside the editing class
+# (A-to-I, editing.ag_policy), then:
+#   caller : mutect2    every Mutect2 call, whether or not Shearwater also made it
+#            both       called by Mutect2 and the beta-binomial caller
+#            either     called by at least one
+#            shearwater every beta-binomial call
+#   exclude: call flags removed as likely C-to-U (APOBEC) editing:
+#            apobec1_like (WCW C>T in a 3' UTR or with a mooring-like flank),
+#            apobec1_wcw (any WCW C>T), apobec_tcw (TCW, APOBEC3), known_c2u
+#            (editing.c2u_bed)
+# The burden table keeps the unfiltered and both-caller versions as columns.
+primary_set:
+  caller: mutect2
+  exclude: [apobec1_like, known_c2u]
     mu: null                  # set a number to skip the fit and use it everywhere
     rho: null
 
@@ -369,7 +394,8 @@ liftover:
 # ---------------------------------------------------------------------------
 # Mutational signatures (SigProfiler)
 # ---------------------------------------------------------------------------
-# PASS calls outside the editing-confounded class go into SBS96 catalogs.
+# PASS calls of signatures.call_set (outside the editing-confounded class)
+# go into SBS96 catalogs.
 # De novo extraction (SigProfilerExtractor) runs on catalogs pooled by each
 # pool_by grouping (line, tissue, or line_tissue), after rescaling counts from
 # the trinucleotide content of the callable territory to genome content.
@@ -380,7 +406,7 @@ liftover:
 # damage are flagged as QC.
 signatures:
   enabled: true
-  callers: [both]                # calls used: both | mutect2 | shearwater
+  call_set: primary              # primary (primary_set:) | mutect2 | both | either | shearwater
   pool_by: [line, tissue]
   genome: mm39                   # COSMIC build: mm39 (matches GRCm39) or mm10
   cosmic_version: 3.4
@@ -417,7 +443,7 @@ annotation:
   # dndscv's covariates are human-only (cv = NULL here).
   dndscv:
     enabled: false
-    caller: both                # both | mutect2 | shearwater
+    caller: primary             # primary | mutect2 | both | either | shearwater
     min_mutations: 50
     max_muts_per_gene_per_sample: 3
     max_coding_muts_per_sample: 3000
@@ -436,7 +462,7 @@ qtl2:
   drop: 1.5                      # LOD drop for support intervals
   primary: [log_burden, clr_SBS18, clr_SBS1, clr_SBS5, frac_CA]
   min_individuals: 10            # per scan (tissue or pooled)
-  burden_caller: both            # burden phenotype counts: both | mutect2 | shearwater
+  burden_caller: primary         # burden phenotype counts n_<this>: primary | mutect2 | both | shearwater | either
   # Scopes: one scan per tissue, plus a combined scan (one row per animal,
   # tissue-centred phenotypes averaged over the animal's tissues) when a
   # cohort has several tissues. Sex, diet and age (sample sheet `age`) are

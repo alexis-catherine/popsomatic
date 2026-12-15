@@ -326,6 +326,41 @@ HET_TEST = {
     **((config.get("filters") or {}).get("het_test") or {}),
 }
 
+# Primary call set (primary_set:): the caller set and flags the burden,
+# spectrum, signature, spike-in, qtl2 and dndscv outputs use by default.
+# See R/popsomatic.R primary_cfg.
+PRIMARY = {
+    "caller": "mutect2", "exclude": ["apobec1_like", "known_c2u"],
+    **(config.get("primary_set") or {}),
+}
+# shearwater.enabled: false drops the beta-binomial caller (Mutect2 only)
+SW_ON = bool(config["shearwater"].get("enabled", True))
+if not SW_ON and PRIMARY["caller"] in ("both", "shearwater"):
+    raise WorkflowError(
+        f"primary_set.caller is {PRIMARY['caller']!r} but shearwater.enabled is false."
+    )
+
+
+# signatures.call_set: the calls in SBS96 catalogs (primary by default);
+# replaces signatures.callers, a list of per-call caller labels
+_SIG_CFG = config.get("signatures") or {}
+SIG_SET = _SIG_CFG.get("call_set") or "primary"
+if "callers" in _SIG_CFG and "call_set" not in _SIG_CFG:
+    print(
+        "popsomatic: signatures.callers is replaced by signatures.call_set; "
+        f"using call_set {SIG_SET!r}",
+        file=sys.stderr,
+    )
+# caller set for the RNA-SBS QC fit (editing class kept): the primary set's
+# caller when call_set is primary
+SIG_CALLER = PRIMARY["caller"] if SIG_SET == "primary" else SIG_SET
+
+
+def shearwater_table(ref, cohort):
+    """The cohort's Shearwater calls, or [] when shearwater.enabled is false."""
+    return f"results/cohort/{ref}/{cohort}/shearwater.tsv.gz" if SW_ON else []
+
+
 CHUNKS = [f"{i:04d}" for i in range(int(config["scatter_count"]))]
 
 
