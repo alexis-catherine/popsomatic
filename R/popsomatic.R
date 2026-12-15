@@ -441,6 +441,63 @@ read_genes <- function(path) {
 }
 
 # ---------------------------------------------------------------------------
+# Primary call set (primary_set: in config.yaml)
+# ---------------------------------------------------------------------------
+#' The calls the analyses use by default: a caller set, outside the editing
+#' class (A-to-I), minus calls carrying any flag in `exclude`. Decided Dec
+#' 2026: Mutect2 calls (whether or not Shearwater also made them) without
+#' APOBEC1-like or known C>U sites, since requiring both callers left 0-3
+#' calls per liver library.
+PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("apobec1_like", "known_c2u"))
+PRIMARY_CALLERS <- c("mutect2", "both", "either", "shearwater")
+PRIMARY_FLAGS <- c("apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
+
+primary_cfg <- function(x = NULL) {
+  cfg <- PRIMARY_DEFAULT
+  if (!is.null(x$caller)) cfg$caller <- x$caller
+  if (!is.null(x$exclude)) cfg$exclude <- as.character(unlist(x$exclude))
+  if (!cfg$caller %in% PRIMARY_CALLERS)
+    stop(sprintf("primary_set.caller must be one of %s, not %s", paste(PRIMARY_CALLERS, collapse = ", "), cfg$caller))
+  bad <- setdiff(cfg$exclude, PRIMARY_FLAGS)
+  if (length(bad)) stop(sprintf("primary_set.exclude: unknown flag(s) %s", paste(bad, collapse = ", ")))
+  cfg
+}
+
+#' A short label of the primary set, written into burden tables.
+primary_label <- function(cfg) {
+  paste(c(cfg$caller, "-editing_class", if (length(cfg$exclude)) paste0("-", cfg$exclude)), collapse = ";")
+}
+
+#' TRUE for calls in a caller set. `caller` is the per-call label
+#' (both | mutect2 | shearwater), so the mutect2 set is every call Mutect2
+#' made, including those Shearwater also made.
+caller_set <- function(caller, set) {
+  switch(set,
+         both = caller %chin% "both",
+         mutect2 = caller %chin% c("both", "mutect2"),
+         shearwater = caller %chin% c("both", "shearwater"),
+         either = caller %chin% c("both", "mutect2", "shearwater"),
+         stop(sprintf("unknown caller set %s", set)))
+}
+
+#' TRUE for calls in the primary set, ignoring `pass`: in the caller set,
+#' outside the editing class, and carrying none of the excluded flags.
+primary_mask <- function(dt, cfg = PRIMARY_DEFAULT) {
+  if (!nrow(dt)) return(logical())
+  keep <- caller_set(dt$caller, cfg$caller) & !(dt$editing_class %in% TRUE)
+  for (f in cfg$exclude) if (f %in% names(dt)) keep <- keep & !(dt[[f]] %in% TRUE)
+  keep
+}
+
+#' Calls of a named set for downstream analyses: "primary", or a caller set
+#' (both | mutect2 | shearwater | either) outside the editing class.
+call_set_mask <- function(dt, set, cfg = PRIMARY_DEFAULT) {
+  if (!nrow(dt)) return(logical())
+  if (identical(set, "primary")) primary_mask(dt, cfg) else
+    caller_set(dt$caller, set) & !(dt$editing_class %in% TRUE)
+}
+
+# ---------------------------------------------------------------------------
 # Final filter table
 # ---------------------------------------------------------------------------
 #' Join both callers' candidates with counts, read support and annotations,
@@ -593,7 +650,11 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }
   calls[, caller := fifelse(mutect & shearwater, "both", fifelse(mutect, "mutect2", "shearwater"))]
   calls[, in_ibd_set := in_ibd_set & in_callable]
-  setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "filters", "class_tx",
+  # primary set: primary_eligible ignores the filters (used for mosaics),
+  # primary = PASS and eligible (the default call set of every analysis)
+  calls[, primary_eligible := primary_mask(calls, primary_cfg(p$primary))]
+  calls[, primary := pass & primary_eligible]
+  setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "primary", "filters", "class_tx",
                        "class6", "sbs96", "editing_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
                        "apobec1_mooring", "in_utr3", "known_c2u", "strand", "strand_source", "vaf",
                        "p_het", "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
@@ -701,16 +762,20 @@ MOSAIC_EMPTY <- data.table(animal = character(), chrom = character(), pos = inte
                            class6 = character(), sbs96 = character(), editing_class = logical(),
                            called_in = character(), callers = character(), n_tissues_alt = integer(),
                            n_tissues_covered = integer(), tissues_alt = character(),
-                           tissue_vafs = character(), germ_layers = character(), n_germ_layers = integer())
+                           tissue_vafs = character(), germ_layers = character(), n_germ_layers = integer(),
+                           primary_eligible = logical())
 mosaic_table <- function(calls) {
   if (!nrow(calls) || !"mosaic_pass" %in% names(calls)) return(copy(MOSAIC_EMPTY))
   m <- calls[mosaic_pass == TRUE]
   if (!nrow(m)) return(copy(MOSAIC_EMPTY))
+  if (!"primary_eligible" %in% names(m)) m[, primary_eligible := NA]
   m[, .(line = line[1], class_tx = class_tx[1], class6 = class6[1], sbs96 = sbs96[1],
         editing_class = editing_class[1], called_in = paste(sort(unique(tissue)), collapse = ","),
         callers = paste(sort(unique(caller)), collapse = ","), n_tissues_alt = n_tissues_alt[1],
         n_tissues_covered = n_tissues_covered[1], tissues_alt = tissues_alt[1],
-        tissue_vafs = tissue_vafs[1], germ_layers = germ_layers[1], n_germ_layers = n_germ_layers[1]),
+        tissue_vafs = tissue_vafs[1], germ_layers = germ_layers[1], n_germ_layers = n_germ_layers[1],
+        # in the primary set in at least one carrying tissue (caller and flags)
+        primary_eligible = any(primary_eligible %in% TRUE)),
     by = .(animal, chrom, pos, ref, alt)]
 }
 
@@ -737,18 +802,23 @@ animal_shared_callable <- function(callable_beds, samples, k = 2L) {
 
 #' Per-animal mosaic burden (outside the editing class) and spectrum, plus
 #' a sharing summary by germ-layer pattern and number of carrying tissues.
+#' n_mosaic counts calls of either caller; n_mosaic_primary only those in
+#' the primary set (primary_set: caller and excluded flags).
 mosaic_summary <- function(mt, shared, samples) {
   an <- samples[, .(n_tissues = uniqueN(tissue)), by = .(animal, line)]
   an <- an[n_tissues >= 2]
   b <- merge(an, shared, by = "animal", all.x = TRUE)
   if (nrow(mt)) {
-    cnt <- mt[editing_class == FALSE, .(n_mosaic = .N, n_mosaic_both = sum(grepl("both", callers))), by = animal]
+    cnt <- mt[editing_class == FALSE, .(n_mosaic = .N, n_mosaic_both = sum(grepl("both", callers)),
+                                        n_mosaic_primary = sum(primary_eligible %in% TRUE)), by = animal]
     cnt_ed <- mt[, .(n_mosaic_with_editing_class = .N), by = animal]
     b <- merge(b, cnt, by = "animal", all.x = TRUE)
     b <- merge(b, cnt_ed, by = "animal", all.x = TRUE)
-  } else b[, `:=`(n_mosaic = 0L, n_mosaic_both = 0L, n_mosaic_with_editing_class = 0L)]
-  for (c in c("n_mosaic", "n_mosaic_both", "n_mosaic_with_editing_class")) b[is.na(get(c)), (c) := 0L]
+  } else b[, `:=`(n_mosaic = 0L, n_mosaic_both = 0L, n_mosaic_primary = 0L, n_mosaic_with_editing_class = 0L)]
+  for (c in c("n_mosaic", "n_mosaic_both", "n_mosaic_primary", "n_mosaic_with_editing_class"))
+    b[is.na(get(c)), (c) := 0L]
   b[, mosaic_rate := fifelse(shared_callable_bp > 0, n_mosaic / shared_callable_bp, NA_real_)]
+  b[, mosaic_rate_primary := fifelse(shared_callable_bp > 0, n_mosaic_primary / shared_callable_bp, NA_real_)]
   spec <- if (nrow(mt)) mt[, .N, by = .(animal, class6, editing_class)] else
     data.table(animal = character(), class6 = character(), editing_class = logical(), N = integer())
   share <- if (nrow(mt)) mt[editing_class == FALSE, .N, by = .(animal, germ_layers, n_germ_layers, n_tissues_alt)] else
@@ -757,15 +827,30 @@ mosaic_summary <- function(mt, shared, samples) {
   list(burden = b, spectrum = spec, sharing = share)
 }
 
-#' Per-sample burden on each sample's own callable bases. The headline rate
-#' (rate_both) excludes the editing class (strand-aware by default: sense
-#' A>G only). It is also given with that class included, with every
-#' A:T>G:C call removed (rate_both_no_AT_GC), without APOBEC TCW C>T sites,
-#' and on the IBD-with-B6 set.
-#' "both" = called by Mutect2 and by the beta-binomial model.
-burden_table <- function(calls, callable, samples) {
+#' Per-sample burden on each sample's own callable bases.
+#'
+#' Headline: n_primary / rate_primary, the primary set (primary_set: in the
+#' config; default Mutect2 calls outside the editing class, without
+#' APOBEC1-like or known C>U sites). primary_set names the set used.
+#' n_primary_no_AT_GC drops every A:T>G:C call; n_primary_ibd /
+#' rate_primary_ibd are the IBD-with-B6 set.
+#'
+#' Robustness columns, for two caller sets, "mutect2" (every Mutect2 call,
+#' whether or not Shearwater also made it) and "both" (called by Mutect2 and
+#' by the beta-binomial caller): n_<set> outside the editing class (strand-
+#' aware by default: sense A>G only), _with_editing_class, _no_AT_GC (every
+#' A:T>G:C call removed), _no_apobec (TCW), _no_apobec1 (WCW),
+#' _no_apobec_any (TCW or WCW), _no_apobec1_like, _no_known_c2u, _ibd, with
+#' a rate_ column for each.
+#'
+#' The flag counts n_apobec1_wcw, n_apobec1_wcw_utr3, n_apobec1_like,
+#' n_known_c2u, n_apobec_tcw (outside the editing class) and n_editing_class
+#' are over PASS calls of EITHER caller, not one caller set.
+burden_table <- function(calls, callable, samples, primary = NULL) {
+  pcfg <- primary_cfg(primary)
   b <- copy(callable)
   pc <- if (nrow(calls)) calls[pass == TRUE] else calls
+  if (nrow(pc)) pc[, in_primary := primary_mask(pc, pcfg)]
   cnt <- function(cond) {
     if (!nrow(pc)) return(data.table(sample = character(), n = integer()))
     keep <- eval(cond, envir = pc)
@@ -777,51 +862,71 @@ burden_table <- function(calls, callable, samples) {
     dt[is.na(get(name)), (name) := 0L]
     dt
   }
+  b <- add(b, "n_primary", quote(in_primary))
+  b <- add(b, "n_primary_no_AT_GC", quote(in_primary & class6 != "T>C"))
+  b <- add(b, "n_primary_ibd", quote(in_primary & in_ibd_set))
   b <- add(b, "n_both", quote(!editing_class & caller == "both"))
   b <- add(b, "n_mutect2", quote(!editing_class & mutect))
   b <- add(b, "n_shearwater", quote(!editing_class & shearwater))
   b <- add(b, "n_either", quote(!editing_class))
-  b <- add(b, "n_both_with_editing_class", quote(caller == "both"))
-  b <- add(b, "n_both_no_AT_GC", quote(caller == "both" & class6 != "T>C"))
-  b <- add(b, "n_both_no_apobec1", quote(!editing_class & caller == "both" & !apobec1_wcw))
-  b <- add(b, "n_both_no_apobec_any", quote(!editing_class & caller == "both" & !apobec1_wcw & !apobec_tcw))
   b <- add(b, "n_apobec1_wcw", quote(apobec1_wcw & !editing_class))
   b <- add(b, "n_apobec1_wcw_utr3", quote(apobec1_wcw & in_utr3 & !editing_class))
   b <- add(b, "n_apobec1_like", quote(apobec1_like & !editing_class))
-  b <- add(b, "n_both_no_apobec1_like", quote(!editing_class & caller == "both" & !apobec1_like))
   b <- add(b, "n_known_c2u", quote(known_c2u & !editing_class))
-  b <- add(b, "n_both_no_known_c2u", quote(!editing_class & caller == "both" & !known_c2u))
-  b <- add(b, "n_both_no_apobec", quote(!editing_class & caller == "both" & !apobec_tcw))
-  b <- add(b, "n_both_ibd", quote(!editing_class & caller == "both" & in_ibd_set))
   b <- add(b, "n_editing_class", quote(editing_class))
   b <- add(b, "n_apobec_tcw", quote(apobec_tcw & !editing_class))
+  # the same robustness family for each caller set (column names as before
+  # for "both")
+  sets <- list(both = quote(caller == "both"), mutect2 = quote(mutect))
+  fam <- list(
+    with_editing_class = function(s) bquote(.(s)),
+    no_AT_GC = function(s) bquote(.(s) & class6 != "T>C"),
+    no_apobec1 = function(s) bquote(!editing_class & .(s) & !apobec1_wcw),
+    no_apobec_any = function(s) bquote(!editing_class & .(s) & !apobec1_wcw & !apobec_tcw),
+    no_apobec1_like = function(s) bquote(!editing_class & .(s) & !apobec1_like),
+    no_known_c2u = function(s) bquote(!editing_class & .(s) & !known_c2u),
+    no_apobec = function(s) bquote(!editing_class & .(s) & !apobec_tcw),
+    ibd = function(s) bquote(!editing_class & .(s) & in_ibd_set)
+  )
+  for (st in names(sets)) for (f in names(fam)) b <- add(b, paste0("n_", st, "_", f), fam[[f]](sets[[st]]))
   r <- function(n, d) fifelse(d > 0, n / d, NA_real_)
+  b[, primary_set := primary_label(pcfg)]
   b[, `:=`(
+    rate_primary = r(n_primary, callable_bp),
+    rate_primary_no_AT_GC = r(n_primary_no_AT_GC, callable_bp),
+    rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp),
     rate_both = r(n_both, callable_bp),
     rate_mutect2 = r(n_mutect2, callable_bp),
-    rate_shearwater = r(n_shearwater, callable_bp),
-    rate_both_with_editing_class = r(n_both_with_editing_class, callable_bp),
-    rate_both_no_AT_GC = r(n_both_no_AT_GC, callable_bp),
-    rate_both_no_apobec = r(n_both_no_apobec, callable_bp),
-    rate_both_no_apobec1 = r(n_both_no_apobec1, callable_bp),
-    rate_both_no_apobec_any = r(n_both_no_apobec_any, callable_bp),
-    rate_both_no_apobec1_like = r(n_both_no_apobec1_like, callable_bp),
-    rate_both_no_known_c2u = r(n_both_no_known_c2u, callable_bp),
-    rate_both_ibd = r(n_both_ibd, ibd_callable_bp)
+    rate_shearwater = r(n_shearwater, callable_bp)
   )]
-  merge(samples[, .(sample, animal, line, mode, tissue, sex, diet)], b, by = "sample")
+  for (st in names(sets)) for (f in names(fam)) {
+    d <- if (f == "ibd") b$ibd_callable_bp else b$callable_bp
+    set(b, j = paste0("rate_", st, "_", f), value = r(b[[paste0("n_", st, "_", f)]], d))
+  }
+  out <- merge(samples[, .(sample, animal, line, mode, tissue, sex, diet)], b, by = "sample")
+  # headline first, after the sample and callable columns
+  head <- c("primary_set", "n_primary", "rate_primary")
+  setcolorder(out, c(setdiff(names(out), grep("^(n|rate)_|^primary_set$", names(out), value = TRUE)),
+                     head, setdiff(grep("^n_", names(out), value = TRUE), head),
+                     setdiff(grep("^rate_", names(out), value = TRUE), head)))
+  out
 }
 
 #' Per-sample spectra: 12 transcribed-strand classes and 6 collapsed classes,
-#' per caller set, on PASS calls. A>G is reported, never merged into T>C.
-spectrum_table <- function(calls) {
+#' per call set (primary, both, mutect2, shearwater), on PASS calls. A>G is
+#' reported, never merged into T>C.
+spectrum_table <- function(calls, primary = NULL) {
   if (!nrow(calls)) {
     return(data.table(sample = character(), set = character(), scheme = character(),
                       class = character(), n = integer()))
   }
   pc <- calls[pass == TRUE]
-  sets <- list(both = quote(caller == "both"), mutect2 = quote(mutect),
-               shearwater = quote(shearwater))
+  # "primary": the primary set's caller set without its excluded flags; the
+  # editing class is kept here and split out by the schemes below
+  pcfg <- primary_cfg(primary)
+  pc[, in_primary_any_class := primary_mask(copy(pc)[, editing_class := FALSE], pcfg)]
+  sets <- list(primary = quote(in_primary_any_class), both = quote(caller == "both"),
+               mutect2 = quote(mutect), shearwater = quote(shearwater))
   rbindlist(lapply(names(sets), function(nm) {
     keep <- eval(sets[[nm]], envir = pc)
     z <- pc[keep]

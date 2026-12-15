@@ -37,7 +37,7 @@ rule read_support:
         fai=lambda wc: call_fai(wc.sample, wc.ref),
         mutect="results/mutect2/{ref}/{sample}.pass_snvs.tsv",
         strandedness="results/qc/{ref}/{sample}.strandedness.tsv",
-        shearwater=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/shearwater.tsv.gz",
+        shearwater=lambda wc: shearwater_table(wc.ref, samples.loc[wc.sample, "cohort"]),
     output:
         "results/support/{ref}/{sample}.tsv",
     params:
@@ -60,7 +60,7 @@ rule filter_calls:
         samples="results/samples.resolved.tsv",
         counts="results/cohort/{ref}/{cohort}/counts.tsv.gz",
         recurrence="results/cohort/{ref}/{cohort}/recurrence.tsv.gz",
-        shearwater="results/cohort/{ref}/{cohort}/shearwater.tsv.gz",
+        shearwater=lambda wc: shearwater_table(wc.ref, wc.cohort),
         mutect=lambda wc: expand(
             "results/mutect2/{{ref}}/{s}.pass_snvs.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
@@ -120,7 +120,8 @@ rule filter_calls:
             "min_tissues": 2, "max_vaf": 0.35, "germline_vaf": [0.35, 0.65],
             "germline_frac": 0.8, "germ_layers": {}, **(config.get("mosaic") or {}),
         },
-        sig_callers=config["signatures"]["callers"],
+        sig_set=SIG_SET,
+        primary=PRIMARY,
         germline_vaf_test=lambda wc: vaf_test(cohort_mode(wc.cohort)),
         het_test=HET_TEST,
     resources:

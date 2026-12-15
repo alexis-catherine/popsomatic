@@ -66,7 +66,7 @@ rule qtl2_map:
         drop=QTL2.get("drop", 1.5),
         primary=QTL2.get("primary", ["log_burden"]),
         min_individuals=QTL2.get("min_individuals", 10),
-        burden_caller=QTL2.get("burden_caller", "both"),
+        burden_caller=QTL2.get("burden_caller", "primary"),
         sex_interaction=QTL2.get("sex_interaction", True),
         age_interaction=QTL2.get("age_interaction", False),
         n_perm_int=QTL2.get("n_perm_interaction", QTL2.get("n_perm", 1000)),

@@ -104,3 +104,17 @@ def test_eqx_cigar_is_one_block(tmp_path):
     assert aln.query_qualities[29] > 2  # the mismatch itself is not masked
     c = read_support.count_site(bam, "1", 100, "T", "A", mapq=60, bq=20, end_mask=6)
     assert c["alt_f"] == 1 and c["alt_masked_out"] == 0
+
+
+def test_candidates_without_shearwater(tmp_path):
+    """shearwater.enabled: false gives read_support no Shearwater table."""
+    import gzip
+
+    m = tmp_path / "m.tsv"
+    m.write_text("sample\tchrom\tpos\tref\talt\ns1\t1\t10\tC\tT\n")
+    assert read_support.candidates(str(m), [], "s1") == [("1", 10, "C", "T")]
+    sw = tmp_path / "sw.tsv.gz"
+    with gzip.open(sw, "wt") as fh:
+        fh.write("sample\tchrom\tpos\tref\talt\tcall\n"
+                 "s1\t1\t20\tA\tG\tTRUE\ns1\t1\t30\tA\tC\tFALSE\ns2\t1\t40\tA\tC\tTRUE\n")
+    assert read_support.candidates(str(m), str(sw), "s1") == [("1", 10, "C", "T"), ("1", 20, "A", "G")]

@@ -146,9 +146,10 @@ def main(sm):
             r.update(ann.get((r["chrom"], int(r["pos"]), r["ref"], r["alt"]), empty))
             w.writerow(r)
 
-    # Per-sample counts on PASS calls outside the editing class, by caller set,
-    # matching the burden table's headline sets.
+    # Per-sample counts on PASS calls outside the editing class, by call set,
+    # matching the burden table: primary (n_primary) and the caller sets.
     sets = {
+        "primary": lambda r: r.get("primary") == "TRUE",
         "both": lambda r: r["caller"] == "both",
         "mutect2": lambda r: r["caller"] in ("both", "mutect2"),
         "shearwater": lambda r: r["caller"] in ("both", "shearwater"),

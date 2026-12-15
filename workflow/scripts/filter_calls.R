@@ -4,7 +4,9 @@ samples <- read_samples(snakemake@input$samples)
 counts <- read_counts(snakemake@input$counts)
 cohort_s <- unique(counts$sample)
 rec <- fread(snakemake@input$recurrence, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt")))
-sw <- fread(snakemake@input$shearwater, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "sample")))
+# shearwater.enabled: false -> no Shearwater table, Mutect2 calls only
+sw_path <- unlist(snakemake@input$shearwater)
+sw <- if (length(sw_path)) fread(sw_path[1], sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "sample"))) else data.table()
 if (!nrow(sw)) sw <- data.table(sample = character(), chrom = character(), pos = integer(),
                                 ref = character(), alt = character(), q = numeric(), call = logical())
 mutect <- rbindlist(lapply(snakemake@input$mutect, fread, sep = "\t",
@@ -58,7 +60,8 @@ calls <- build_calls(
   p = list(cross_min_alt = p$cross_min_alt, min_depth = p$min_depth, min_alt = p$min_alt,
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
            ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals,
-           mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test),
+           mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test,
+           primary = p$primary),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
@@ -80,14 +83,18 @@ fwrite(ms$spectrum, snakemake@output$mosaic_spectrum, sep = "\t")
 fwrite(ms$sharing, snakemake@output$mosaic_sharing, sep = "\t")
 message(sprintf("%d early embryonic mosaic variants in %d animals", nrow(mt),
                 if (nrow(mt)) uniqueN(mt$animal) else 0L))
-pass_cols <- c("sample", "chrom", "pos", "ref", "alt", "caller", "class_tx", "vaf")
-fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample = character(), chrom = character(), pos = integer(), ref = character(), alt = character(), caller = character(), class_tx = character(), vaf = numeric()),
+pass_cols <- c("sample", "chrom", "pos", "ref", "alt", "caller", "primary", "class_tx", "vaf")
+fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample = character(), chrom = character(), pos = integer(), ref = character(), alt = character(), caller = character(), primary = logical(), class_tx = character(), vaf = numeric()),
        snakemake@output$passed, sep = "\t")
-fwrite(burden_table(calls, callable, cohort_samples), snakemake@output$burden, sep = "\t")
-fwrite(spectrum_table(calls), snakemake@output$spectrum, sep = "\t")
+pcfg <- primary_cfg(p$primary)
+message(sprintf("primary call set: %s", primary_label(pcfg)))
+fwrite(burden_table(calls, callable, cohort_samples, pcfg), snakemake@output$burden, sep = "\t")
+fwrite(spectrum_table(calls, pcfg), snakemake@output$spectrum, sep = "\t")
 source(file.path(snakemake@scriptdir, "..", "..", "R", "signatures.R"))
 trinuc <- rbindlist(lapply(snakemake@input$trinuc, fread, sep = "\t", colClasses = list(character = c("sample", "context"))))
-sig_calls <- if (nrow(calls)) calls[pass == TRUE & editing_class == FALSE & caller %chin% unlist(p$sig_callers)] else calls
+# signatures.call_set: primary (default) or a caller set, editing class out
+sig_calls <- if (nrow(calls)) calls[pass == TRUE & editing_class == FALSE] else calls
+if (nrow(sig_calls)) sig_calls <- sig_calls[call_set_mask(sig_calls, p$sig_set, pcfg)]
 fwrite(sbs96_table(sig_calls, trinuc), snakemake@output$sbs96, sep = "\t")
 
 idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",

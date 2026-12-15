@@ -29,6 +29,8 @@ def candidates(mutect_tsv, shearwater_tsv, sample):
         for line in fh:
             d = dict(zip(header, line.rstrip("\n").split("\t")))
             sites.add((d["chrom"], int(d["pos"]), d["ref"], d["alt"]))
+    if not shearwater_tsv:  # shearwater.enabled: false
+        return sorted(sites)
     with gzip.open(shearwater_tsv, "rt") as fh:
         header = fh.readline().rstrip("\n").split("\t")
         for line in fh:

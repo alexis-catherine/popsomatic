@@ -160,7 +160,7 @@ rule rna_sbs_fit:
     output:
         "results/signatures/rna_sbs_exposures.tsv",
     params:
-        sig_callers=SIG.get("callers", ["both"]),
+        sig_caller=SIG_CALLER,
         background=SIG.get("rna_background", ["SBS1", "SBS5"]),
     log:
         "logs/signatures/rna_sbs.log",
