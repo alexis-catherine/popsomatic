@@ -81,6 +81,15 @@ jobs:
           # markers with different calls (breakpoint gap), so it is not callable
           n=$(awk -F'\t' 'NR>1' results/calls/B6toy/bxd-BXD_test.pass.tsv | wc -l)
           echo "BXD: $n PASS calls"; test "$n" -eq 14
+      - name: Check the APOBEC1 index (toy sites covered, GeneC stands in for Apobec1)
+        working-directory: .test
+        run: |
+          for f in results/editing/B6toy/inbred-B6 results/editing/CASTtoy/inbred-CAST; do
+            awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
+              {n++; if ($h["site_n"]==3 && $h["site_n_covered"]>=2 && $h["apobec1_cpm"]>0 && $h["utr3_c_cov"]>0) ok++}
+              END {exit !(n==3 && ok==3)}' $f.apobec1.tsv
+            test -s $f.apobec1_by_tissue.tsv
+          done
       - name: Check spike-in recall (beta-binomial caller finds planted SNVs)
         working-directory: .test
         run: |

@@ -100,6 +100,8 @@ filters:
   apobec_flag_only: true
 editing:
   ag_policy: strand_aware
+  c2u_sites: data/c2u_toy.bed   # toy APOBEC1 sites on B6toy
+  apobec1_gene: [GeneC]        # stands in for Apobec1 in the toy GTF
   sine_bed: {}
   source: ''
   format: rediportal_mm10

@@ -389,6 +389,7 @@ def final_targets():
             f"results/calls/{ref}/{cohort}.burden.tsv",
             f"results/calls/{ref}/{cohort}.spectrum.tsv",
             f"results/calls/{ref}/{cohort}.editing.tsv",
+            f"results/editing/{ref}/{cohort}.apobec1.tsv",
         ]
     for own, cohort in concordance_cohorts():
         t.append(f"results/concordance/{own}/{cohort}.tsv")

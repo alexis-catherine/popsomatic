@@ -60,7 +60,7 @@ properties:
           default_rho: {type: number, exclusiveMinimum: 0, exclusiveMaximum: 1}
           mu: {type: ["number", "null"]}
           rho: {type: ["number", "null"]}
-  editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}}}
+  editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}, c2u_sites: {type: string}, c2u_min_depth: {type: integer, minimum: 1}, apobec1_gene: {type: [string, array]}}}
   mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
   annotation:
     type: object
