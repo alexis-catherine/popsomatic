@@ -369,8 +369,17 @@ editing:
   # all_AT_GC: every A:T>G:C call goes in the class (the brief's original rule).
   # Rates are reported with and without the class either way.
   ag_policy: strand_aware
-  # Optional per-reference BED of known C>U (APOBEC1) editing sites; calls
-  # there are flagged known_c2u and reported with and without.
+  # Known APOBEC1 C-to-U sites on the anchor reference (BED6; strand = the
+  # edited transcript's strand). Lifted to every other reference. Used for the
+  # per-library C-to-U index (results/editing/<ref>/<cohort>.apobec1.tsv) and,
+  # unless c2u_bed has an entry for that reference, to flag calls known_c2u.
+  # Shipped list: 68 intestine/liver sites from Blanc et al. 2014 (see
+  # resources/apobec1/README.md). Empty string = no known sites.
+  c2u_sites: resources/apobec1/apobec1_c2u_sites.GRCm39.bed
+  c2u_min_depth: 10          # reads for a site to count in the site index
+  apobec1_gene: [Apobec1]    # gene_name or gene_id in each reference's GTF
+  # Optional per-reference BED of known C>U (APOBEC1) editing sites that
+  # replaces the lifted c2u_sites for the known_c2u flag.
   c2u_bed: {}
   # Editing-fraction estimates leave out recurrent A:T>G:C sites that sit
   # within this many bp of a recurrent call of any other class (mismapping or

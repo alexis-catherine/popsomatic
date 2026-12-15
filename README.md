@@ -125,7 +125,14 @@ Estimates 1 and 2 keep recurrent calls (recurrent edits count), except A:T>G:C c
 
 **C>T and APOBEC.** Two flags, each reported with and without:
 - `apobec_tcw`: C>T at TCW, the APOBEC3 DNA signature (SBS2/13).
-- `apobec1_wcw` / `apobec1_like`: C>U in a WCW (A/U-flanked) context, the RNA editing preference of APOBEC1, which is the main C>U editor in mouse liver and gut. `apobec1_like` also needs a 3′ UTR position (exon past the last CDS base) or a mooring-like A/U-rich flank (≥ 70% A/U in the 10 nt 3′ of the C on the transcript). This mooring rule is a heuristic. An optional per-reference BED of known C>U sites (`editing.c2u_bed`) sets `known_c2u`.
+- `apobec1_wcw` / `apobec1_like`: C>U in a WCW (A/U-flanked) context, the RNA editing preference of APOBEC1, which is the main C>U editor in mouse liver and gut. `apobec1_like` also needs a 3′ UTR position (exon past the last CDS base) or a mooring-like A/U-rich flank (≥ 70% A/U in the 10 nt 3′ of the C on the transcript). This mooring rule is a heuristic. `known_c2u` marks calls at known APOBEC1 sites: by default the 68 intestine and liver sites of Blanc et al. 2014 shipped in `resources/apobec1/` (`editing.c2u_sites`, GRCm39, lifted to the other assemblies), or a per-reference BED in `editing.c2u_bed`.
+
+**APOBEC1 activity per library** (`results/editing/{ref}/{cohort}.apobec1.tsv`). The C-to-U counterpart of the A-to-I editing index, measured from the reads and independent of the calls, so it can be compared across tissues and used as a covariate for C>T burden:
+- known sites: edited-read fraction at the `editing.c2u_sites` sites with at least `editing.c2u_min_depth` reads (`site_index`, pooled; `site_mean_frac`, mean of per-site fractions), and the canonical *Apob* C6666 site alone (`apob_c6666_frac`). These are intestine and liver sites, so other tissues may have few covered sites.
+- 3' UTR index: sense C-to-U reads per sense C read over callable 3' UTR bases (`utr3_c2u_index`), with sense G-to-A as the noise baseline (`utr3_g2a_index`) and their difference (`utr3_c2u_excess`). Does not depend on the site list. 3' UTRs that overlap on both strands are left out.
+- expression: *Apobec1* fragments per million uniquely mapped fragments (`apobec1_cpm`, and `apobec1_fpkm` per kb of exons; gene picked by `editing.apobec1_gene`), counted from the existing BAMs.
+
+`{cohort}.apobec1_sites.tsv` has the per-site counts and `{cohort}.apobec1_by_tissue.tsv` medians and ranges by tissue and line.
 
 When the strand is unknown, both orientations are tested, so G>A at TGA/AGA (or WGW) is flagged as well.
 
@@ -180,6 +187,7 @@ Each call also gets `n_tissues_alt`, `n_tissues_covered`, `tissues_alt`, `tissue
 | `results/calls/{ref}/{cohort}.impact.tsv` | Per sample and call set (`primary`, `both`, `mutect2`, `shearwater`): PASS calls outside the editing class by SnpEff impact and effect class (missense, synonymous, nonsense, splice, UTR, ...) |
 | `results/dndscv/{ref}/{cohort}.global.tsv`, `.genes.tsv` | dN/dS (optional, `annotation.dndscv.enabled`) |
 | `results/calls/{ref}/{cohort}.editing.tsv` | The three editing-fraction estimates |
+| `results/editing/{ref}/{cohort}.apobec1.tsv` | APOBEC1 C-to-U activity per library: known-site edited fraction, 3' UTR C-to-U index, *Apobec1* expression (also `.apobec1_sites.tsv`, `.apobec1_by_tissue.tsv`) |
 | `results/callable/{ref}/{sample}.summary.tsv` | Callable bases per sample |
 | `results/callable/{ref}/{sample}.trinuc.tsv` | Trinucleotide opportunity of the callable bases |
 | `results/calls/{ref}/{cohort}.sbs96.tsv` | SBS96 counts per sample with opportunity and rate |
