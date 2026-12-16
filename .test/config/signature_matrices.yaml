@@ -1,0 +1,9 @@
+# Overlay for CI: turn signatures on so the SBS96 matrices (genome
+# rescaling and pooling) run on the toy calls. SigProfiler itself is not
+# run in CI; the smoke step targets the matrices only.
+signatures:
+  enabled: true
+  call_set: primary
+  pool_by: [line, tissue]
+  genome: mm10
+  cosmic_version: 3.4

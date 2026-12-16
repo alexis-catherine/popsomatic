@@ -35,10 +35,12 @@ sbs96_table <- function(calls, trinuc) {
 rescale_to_genome <- function(tab, genome_freq) {
   g <- genome_freq[, .(context, gfrac = count / sum(count))]
   x <- merge(tab, g, by.x = "context", by.y = "context", all.x = TRUE)
+  x[is.na(gfrac), gfrac := 0]   # context absent from the sampled genome
   x[, ofrac := opportunity / sum(opportunity), by = group]
   x[, w := fifelse(ofrac > 0, gfrac / ofrac, 0)]
   x[, n_adj := n * w]
-  x[, n_adj := fifelse(sum(n_adj) > 0, n_adj * sum(n) / sum(n_adj), 0), by = group]
+  # one test per group, so if/else (fifelse needs a test as long as the group)
+  x[, n_adj := if (sum(n_adj) > 0) n_adj * sum(n) / sum(n_adj) else n_adj * 0, by = group]
   x
 }
 
