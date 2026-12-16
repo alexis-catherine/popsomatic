@@ -94,6 +94,8 @@ modes:
     matched_normals: false   # pass other tissues of the same animal to Mutect2 as normals
     min_tissues: 1
     max_vaf: 0.35            # somatic = VAF <= 0.35 in every mode (decided Dec 2026)
+    germline_vaf_test: cap   # inbred lines have no known hets to fit rho: keep the cap
+                             # until rho is fitted on DO/CC hets (liver pilot, Dec 16 2026)
   bxd:               # BXD recombinant inbred: B6 / DBA/2J mosaic, few animals per line
     reference: pseudo        # per-line SNV pseudo-reference from the BXD genotypes
     genotypes: bxd_geno
@@ -348,13 +350,19 @@ filters:
 #            either     called by at least one
 #            shearwater every beta-binomial call
 #   exclude: call flags removed as likely C-to-U (APOBEC) editing:
+#            c2u_class (every C>T on the transcribed strand, plus C:G>T:A of
+#            unknown strand; sense G>A stays in as the edit-free estimate,
+#            like T>C for A>G. Added Dec 16 2026 after the liver pilot:
+#            APOBEC1 C>U outside WCW contexts inflated male CAST burden),
 #            apobec1_like (WCW C>T in a 3' UTR or with a mooring-like flank),
 #            apobec1_wcw (any WCW C>T), apobec_tcw (TCW, APOBEC3), known_c2u
 #            (editing.c2u_bed)
-# The burden table keeps the unfiltered and both-caller versions as columns.
+# The burden table keeps the unfiltered and both-caller versions as columns,
+# plus n_primary_with_c2u_class (C-to-U class put back), n_c2u_class,
+# n_primary_ga_tx (edit-free C:G>T:A) and n_primary_alt4 (>= 4 alt fragments).
 primary_set:
   caller: mutect2
-  exclude: [apobec1_like, known_c2u]
+  exclude: [c2u_class, apobec1_like, known_c2u]
 
 # ---------------------------------------------------------------------------
 # RNA editing
