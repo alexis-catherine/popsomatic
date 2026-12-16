@@ -13,7 +13,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "snakemake>=8,<10" pandas
+      - run: pip install "snakemake>=8,<10" pandas pyyaml
+      - name: Every YAML file in config/, profiles/ and .test/config/ parses
+        run: |
+          for f in $(git ls-files 'config/*.yaml' 'config/**/*.yaml' 'profiles/**/*.yaml' '.test/config/*.yaml'); do
+            python -c "import sys, yaml; yaml.safe_load(open(sys.argv[1]))" "$f" || exit 1; echo "$f OK"
+          done
+      - name: Dry run with the repository's default config (the one CHPC runs use)
+        run: snakemake -s workflow/Snakefile --configfile config/config.yaml -n --quiet rules
+      - name: Dry run with the CHPC smoke overlay
+        run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/chpc_smoke.yaml -n --quiet rules
       - name: Dry run on the toy dataset
         working-directory: .test
         run: snakemake -s ../workflow/Snakefile -n --quiet rules
