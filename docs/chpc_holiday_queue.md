@@ -1,0 +1,165 @@
+# Queueing long runs on CHPC (unattended, e.g. over the holidays)
+
+Each run lives in its own clone, with its own tmpdir, and is driven by
+`scripts/chpc/run_driver.sh`, which runs Snakemake itself as a SLURM job
+instead of in tmux on the login node. Stages that must run in order are
+chained with SLURM dependencies (`--dependency=afterok:<jobid>`).
+
+## Why a driver job
+
+Snakemake's controlling process only submits and watches jobs, but it has to
+stay alive for the whole run. On the login node it is lost when the node is
+rebooted, and twice (Dec 2026) it stopped making progress with an empty
+queue. Inside a SLURM job (2 cores, 16 GB, up to 14 days on quinlan-rw) a
+reboot of the login node does not matter. The script also has a watchdog:
+when no job of the run is queued or running, no local job is running and
+Snakemake's log has been silent for 2 hours (two checks in a row), it stops
+Snakemake (SIGINT, its clean stop) and starts it again. A run that ends with
+failed jobs is started again too, up to 3 starts in all. Snakemake resumes
+from the files it already made, as after any restart.
+
+Analogy: the driver job is the head job of a Nextflow run submitted to the
+cluster; `afterok` between driver jobs is the dependency chain you would
+write by hand for SLURM arrays.
+
+The SLURM plugin warns "You are running snakemake in a SLURM job context";
+that is expected. It clears the job's `SLURM_*` variables before submitting
+(plugin 2.8.0 source), and the driver does the same.
+
+## The queue
+
+| # | Run | Clone | Stage | Starts | Notes |
+|---|-----|-------|-------|--------|-------|
+| 1 | GxDiet all tissues | `popsomatic-alltissue` | to the end (calling, summaries) | now, once PR 34 and 35 are merged and pulled | replaces the tmux run (`--until mask_block_ends`) |
+| 2a | BXD downloads | `popsomatic-bxd` | `--until fetch_sra`, 4 downloads | now, in parallel with 1 | DTN partition; 472 runs |
+| 2b | BXD alignment | `popsomatic-bxd` | `--until mask_block_ends` | `afterok` 2a | per-line pseudo-references; lower priority (`--nice`) than 1 |
+| 3 | BXD calling | `popsomatic-bxd` | to the end | after issue #20 is settled | not queued |
+| 4 | CC / DO | — | downloads only | optional, needs sample sheets | not queued |
+
+BXD alignment does not wait for issue #20. Reads are aligned to each line's
+SNV pseudo-reference (GRCm39 + the line's homozygous DBA/2J SNVs from
+BXD.geno x MGP). The #20 work changes only the calling-only copy of that
+reference (`genotypes.rna_homalt` -> `calling.fa`) and the callable masks,
+both downstream of the BAMs (`workflow/rules/common.smk`, `call_fa` vs
+`calling_fa`). A #20 fix that changed the alignment reference itself (for
+example indels or paralog sequence in the pseudo-reference) would mean
+realigning, but nothing in the current plan does that.
+
+Downloads first, then alignment, because the 84 per-line STAR indexes
+(about 25 GB each, kept until all of a line's libraries are aligned) would
+otherwise all be built while the downloads trickle in. With the FASTQs
+already on disk, each line's libraries align right after its index is
+built, and `--resources pseudo_index=6` keeps at most 6 being built at once.
+
+## Disk (estimates from SRA sizes, Dec 16 2026)
+
+BAM size is scaled from the GxDiet liver run (about 0.5 GB of final BAM per
+Gbp of reads); FASTQ.gz is taken as about the size of the .sra files.
+
+| Data | Libraries | Reads | FASTQ (transient) | Final BAMs |
+|------|-----------|-------|-------------------|------------|
+| BXD liver GSE310411 | 150 | 1.08 Tbp PE150 | 0.42 TB | ~0.55 TB |
+| BXD heart GSE348752 + GSE347831 (BXD, B6, D2 only) | 225 | ~1.55 Tbp PE150 | ~0.45 TB | ~0.8 TB |
+| BXD cecum PRJNA953833 (host RNA only) | 80 | 0.15 Tbp SE75 | 0.05 TB | ~0.08 TB |
+| **BXD total** | 455 | ~2.8 Tbp | **~0.9-1.2 TB** | **~1.4 TB** (+ ~0.15 TB pseudo indexes while aligning) |
+| CC GSE199702 (3 tissues) | 348 | 1.11 Tbp SE100 | 0.34 TB | ~0.55 TB |
+| DO kidney GSE121330 + heart PRJNA510989 | 380 | 1.64 Tbp SE100 | 0.91 TB | ~0.8 TB |
+| Attie DO HF/HS, 5 tissues | ~2,280 | ~22 Tbp | ~6.9 TB | ~11 TB |
+
+FASTQs are deleted as each library is aligned (`fetch.keep_fastq: false`).
+The MGP SNP + indel VCFs add about 25 GB.
+
+## Setup (once per run)
+
+All paths below assume the group scratch space used so far.
+
+```bash
+cd /scratch/ucgd/lustre-labs/quinlan/u6070793
+```
+
+### BXD clone
+
+```bash
+git clone https://github.com/alexis-catherine/popsomatic.git popsomatic-bxd
+cd popsomatic-bxd
+# reuse the GRCm39 reference, annotation and territory already built
+# (hard links: no extra space, nothing is copied)
+mkdir -p results/refs && cp -al ../popsomatic-alltissue/results/refs/GRCm39 results/refs/
+cp ../popsomatic-alltissue/profiles/chpc/config.yaml profiles/chpc/config.yaml
+```
+
+Edit `profiles/chpc/config.yaml` in this clone:
+
+- `tmpdir`: `.../popsomatic_tmp_bxd` (never share a tmpdir between runs).
+- under `default-resources`, add `slurm_extra: "'--nice=1000'"` so that the
+  GxDiet jobs go first when both runs wait for the same nodes.
+
+Inputs (the MGP files are shared by every BXD/CC/DO run, so keep them once):
+
+```bash
+mkdir -p ../mgp resources
+for f in snps indels; do
+  for x in vcf.gz vcf.gz.csi; do
+    curl -fL -o ../mgp/mgp_REL2021_$f.$x \
+      https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_$f.$x
+  done
+done
+curl -fL -o resources/BXD.geno https://genenetwork.org/api/v_pre1/genotypes/BXD.geno
+curl -fL -o resources/mm10ToMm39.over.chain.gz \
+  https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
+python scripts/bxd_sheets.py /tmp/s.tsv /tmp/u.tsv --geno resources/BXD.geno   # optional: checks line names
+cat > config/local_bxd.yaml <<EOF
+genotypes:
+  founder_vcf: $(cd ../mgp && pwd)/mgp_REL2021_snps.vcf.gz
+  founder_indel_vcf: $(cd ../mgp && pwd)/mgp_REL2021_indels.vcf.gz
+EOF
+```
+
+### Starting the stages
+
+```bash
+mkdir -p logs/driver
+BXD="--configfile config/config.yaml config/bxd_all.yaml config/local_bxd.yaml"
+snakemake --profile profiles/chpc $BXD --until fetch_sra -n | tail -5      # dry run
+dl=$(sbatch --parsable -J psm-bxd-dl scripts/chpc/run_driver.sh $BXD \
+       --until fetch_sra --rerun-triggers mtime --resources sra_downloads=4)
+snakemake --profile profiles/chpc $BXD --until mask_block_ends -n | tail -25 # dry run
+sbatch -J psm-bxd-align --dependency=afterok:$dl scripts/chpc/run_driver.sh $BXD \
+       --until mask_block_ends --rerun-triggers mtime --resources sra_downloads=4 pseudo_index=6
+```
+
+For the GxDiet all-tissue run (after stopping its tmux Snakemake with one
+Ctrl-c and pulling main):
+
+```bash
+ALL="--configfile config/config.yaml config/gxdiet_all.yaml config/local_all.yaml"
+snakemake --profile profiles/chpc $ALL --rerun-triggers mtime -n | tail -40
+sbatch -J psm-alltissue scripts/chpc/run_driver.sh $ALL --rerun-triggers mtime --resources sra_downloads=8
+```
+
+A run that needs more than 14 days: queue the same command again with
+`--dependency=afterany:<jobid>`. It picks up where the first one stopped
+(the driver stops Snakemake 15 minutes before its time limit).
+
+## Checking in
+
+```bash
+squeue -u $USER -o '%.10i %.14j %.8T %.12M %R' | head -30      # drivers are psm-*
+for d in popsomatic-alltissue popsomatic-bxd; do
+  echo "== $d"; tail -3 /scratch/ucgd/lustre-labs/quinlan/u6070793/$d/logs/driver/*.out
+  tail -2 $(ls /scratch/ucgd/lustre-labs/quinlan/u6070793/$d/.snakemake/log/*.log | tail -1)
+done
+```
+
+- The last Snakemake log line has "N of M steps (x%) done": progress.
+- `Snakemake looks hung; stopping it and starting again` in the driver log:
+  the watchdog did its job; nothing to do.
+- `giving up after 3 starts`: jobs fail for a real reason. Find them with
+  `grep -B2 -A8 "Error in rule" $(ls .snakemake/log/*.log | tail -1) | less`
+  and the rule's log under `logs/`.
+- A driver no longer in `squeue` but its run not done: `sacct -j <jobid>
+  --format=JobID,JobName,State,Elapsed,ExitCode`, then resubmit the same
+  sbatch line (add `--export=ALL,PSM_UNLOCK=1` if the driver log says the
+  directory is locked and no other Snakemake runs there).
+- Disk: `lfs quota -g $(id -gn) /scratch/ucgd/lustre-labs` (group quota is not
+  enforced, so `df` is misleading) and `du -sh results/bam` in each clone.

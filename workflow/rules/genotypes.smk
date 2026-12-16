@@ -201,6 +201,7 @@ rule genome_haplotypes_bxd:
     params:
         units=lambda wc: sorted({samples.loc[s, "genome"] for s in cohort_samples_all(wc.cohort)}),
         pos_column=GENO.get("bxd", {}).get("pos_column", ""),
+        fixed=GENO.get("bxd", {}).get("fixed_lines", {}) or {},
         lift=bool(GENO.get("bxd", {}).get("lift", False)),
         breakpoint_gap=BREAKPOINT_GAP,
     wildcard_constraints:
@@ -369,6 +370,9 @@ rule pseudo_star_index:
     resources:
         mem_mb=40000,
         runtime=240,
+        # ~25 GB of disk each until the genome's samples are aligned; cap how
+        # many exist at once with e.g. --resources pseudo_index=6
+        pseudo_index=1,
     log:
         "logs/pseudo/{gid}/star_index.log",
     conda:

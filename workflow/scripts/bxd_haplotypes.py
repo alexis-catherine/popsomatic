@@ -5,7 +5,9 @@ then a header 'Chr Locus cM Mb<...> BXD1 BXD2 ...'. Marker positions in the
 column chosen by `pos_column` (default: first column starting with 'Mb') are
 in Mb on `build`; when build != the common reference, positions are lifted
 with the UCSC chain (CrossMap). Lines in the sample sheet are matched to
-.geno columns by name.
+.geno columns by name. Lines with a fixed genotype (`fixed_lines`, e.g. the
+parents B6 = B and DBA2J = D, F1s = H; GeneNetwork's BXD.geno has no parent
+columns) get that genotype at every marker.
 
 Outputs: alleleprobs.tsv.gz (unit marker chrom pos cM B D), haplotypes.tsv.
 """
@@ -37,7 +39,8 @@ mat, pat = meta.get("mat", "B"), meta.get("pat", "D")
 het, unk = meta.get("het", "H"), meta.get("unk", "U")
 pcol = sm.params.pos_column or next(h for h in header if h.lower().startswith("mb"))
 ci, li, mi, pi = header.index("Chr"), header.index("Locus"), header.index("cM"), header.index(pcol)
-lines = [u for u in sm.params.units if u in header]
+fixed = {u: g for u, g in (sm.params.fixed or {}).items() if u not in header}
+lines = [u for u in sm.params.units if u in header or u in fixed]
 missing = sorted(set(sm.params.units) - set(lines))
 if missing:
     sys.exit(f"lines not in the .geno file: {missing}")
@@ -63,10 +66,10 @@ with gzip.open(sm.output.alleleprobs, "wt") as ap, open(sm.output.haplotypes, "w
     ap.write(f"unit\tmarker\tchrom\tpos\tcM\t{mat}\t{pat}\n")
     hp.write("unit\tchrom\tstart\tend\thap1\thap2\n")
     for u in lines:
-        j = header.index(u)
+        j = header.index(u) if u in header else None
         per = defaultdict(list)
         for c, p, name, cm, r in markers:
-            g = r[j]
+            g = r[j] if j is not None else fixed[u]
             if g in code:
                 a, b = code[g]
                 ap.write(f"{u}\t{name}\t{c}\t{p}\t{cm}\t{a}\t{b}\n")
