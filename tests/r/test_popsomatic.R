@@ -111,11 +111,30 @@ check(b[sample == "a1_liv", n_both] == 1 && b[sample == "a1_liv", n_both_no_apob
       "burden with and without APOBEC")
 check(is.na(b[sample == "a1_liv", rate_both_ibd]), "IBD rate NA without IBD bases")
 
-# primary call set: Mutect2 calls outside the editing class, minus flags
-check(calls3$primary && calls3$primary_eligible, "PASS Mutect2 call is in the primary set")
-check(b[sample == "a1_liv", n_primary] == 1 && abs(b[sample == "a1_liv", rate_primary] - 1e-3) < 1e-15 &&
-      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u" &&
-      b[sample == "a2_liv", n_primary] == 0, "primary burden and its label")
+# primary call set: Mutect2 calls outside the editing class, minus flags.
+# By default the C-to-U class (sense C>T) is out, like A>G.
+check(calls3$c2u_class && calls3$pass && !calls3$primary && !calls3$primary_eligible,
+      "sense C>T is the C-to-U class and out of the default primary set")
+check(b[sample == "a1_liv", n_primary] == 0 && b[sample == "a1_liv", n_primary_with_c2u_class] == 1 &&
+      b[sample == "a1_liv", n_c2u_class] == 1 && b[sample == "a1_liv", n_primary_ga_tx] == 0 &&
+      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-c2u_class;-apobec1_like;-known_c2u",
+      "default primary set drops the C-to-U class and reports it")
+calls3o <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
+                       mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
+                       p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L,
+                                apobec_flag_only = TRUE, primary = list(exclude = list("apobec1_like", "known_c2u"))),
+                       genes = genes)
+check(calls3o$primary && calls3o$primary_eligible, "PASS Mutect2 call is in the primary set (C-to-U class kept)")
+bo <- burden_table(calls3, callable, samples, list(exclude = list("apobec1_like", "known_c2u")))
+check(bo[sample == "a1_liv", n_primary] == 1 && abs(bo[sample == "a1_liv", rate_primary] - 1e-3) < 1e-15 &&
+      bo[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u" &&
+      bo[sample == "a2_liv", n_primary] == 0, "primary burden and its label")
+a4 <- calls3$alt_f + calls3$alt_r
+check(bo[sample == "a1_liv", n_primary_alt4] == as.integer(a4 >= 4), "n_primary_alt4 counts >= 4 alt fragments")
+ga <- copy(calls3)[, `:=`(class_tx = "G>A", c2u_class = FALSE, apobec1_wcw = FALSE, apobec_tcw = FALSE)]
+bg <- burden_table(ga, callable, samples)
+check(bg[sample == "a1_liv", n_primary] == 1 && bg[sample == "a1_liv", n_primary_ga_tx] == 1 &&
+      bg[sample == "a1_liv", n_c2u_class] == 0, "sense G>A stays in the primary set as the edit-free estimate")
 check(b[sample == "a1_liv", n_mutect2_with_editing_class] == 1 && b[sample == "a1_liv", n_mutect2_no_apobec1] == 0 &&
       b[sample == "a1_liv", n_mutect2_no_apobec] == 0 && b[sample == "a1_liv", n_mutect2_no_apobec1_like] == 1,
       "Mutect2 robustness family (TCA is TCW and WCW, not APOBEC1-like)")

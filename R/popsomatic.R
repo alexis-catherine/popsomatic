@@ -447,10 +447,14 @@ read_genes <- function(path) {
 #' class (A-to-I), minus calls carrying any flag in `exclude`. Decided Dec
 #' 2026: Mutect2 calls (whether or not Shearwater also made them) without
 #' APOBEC1-like or known C>U sites, since requiring both callers left 0-3
-#' calls per liver library.
-PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("apobec1_like", "known_c2u"))
+#' calls per liver library. Dec 16 2026 (liver pilot QC): the whole C-to-U
+#' class (c2u_class, transcribed C>T) is excluded too, as A>G is, because
+#' APOBEC1 C>U editing outside WCW contexts inflated male CAST burden and
+#' made the strain and sex contrasts; transcribed G>A stays in as the
+#' edit-free estimate of C:G>T:A.
+PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("c2u_class", "apobec1_like", "known_c2u"))
 PRIMARY_CALLERS <- c("mutect2", "both", "either", "shearwater")
-PRIMARY_FLAGS <- c("apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
+PRIMARY_FLAGS <- c("c2u_class", "apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
 
 primary_cfg <- function(x = NULL) {
   cfg <- PRIMARY_DEFAULT
@@ -580,6 +584,11 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   } else {
     calls[, editing_class := class_tx == "A>G" | (strand == "." & class6 == "T>C")]
   }
+  # C-to-U (APOBEC) editing is C>U on the RNA, so it can only appear as C>T
+  # on the transcribed strand: sense C>T (and C:G>T:A sites of unknown
+  # strand) are the C-to-U class; sense G>A (the same genomic class in
+  # antisense orientation) is the edit-free estimate, as for A>G / T>C
+  calls[, c2u_class := class_tx == "C>T" | (strand == "." & class6 == "C>T")]
   calls[, apobec_tcw := !is.na(context) & apobec_context(context, strand, class_tx)]
   calls[, apobec1_wcw := !is.na(context) & apobec1_context(context, strand, class_tx)]
   calls[, in_utr3 := in_bed_stranded(chrom, pos, strand, utr3)]
@@ -655,7 +664,7 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   calls[, primary_eligible := primary_mask(calls, primary_cfg(p$primary))]
   calls[, primary := pass & primary_eligible]
   setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "primary", "filters", "class_tx",
-                       "class6", "sbs96", "editing_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
+                       "class6", "sbs96", "editing_class", "c2u_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
                        "apobec1_mooring", "in_utr3", "known_c2u", "strand", "strand_source", "vaf",
                        "p_het", "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
   setorder(calls, sample, chrom, pos)
@@ -865,6 +874,18 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   b <- add(b, "n_primary", quote(in_primary))
   b <- add(b, "n_primary_no_AT_GC", quote(in_primary & class6 != "T>C"))
   b <- add(b, "n_primary_ibd", quote(in_primary & in_ibd_set))
+  # robustness: >= 4 alt fragments (filters.min_alt_reads is 3); the primary
+  # set with the C-to-U class put back; the edit-free C:G>T:A estimate
+  # (sense G>A) inside the primary set
+  if (nrow(pc) && all(c("alt_f", "alt_r") %in% names(pc))) pc[, alt_frags := alt_f + alt_r] else
+    if (nrow(pc)) pc[, alt_frags := NA_integer_]
+  b <- add(b, "n_primary_alt4", quote(in_primary & !is.na(alt_frags) & alt_frags >= 4L))
+  if (nrow(pc)) {
+    pc[, in_primary_with_c2u := primary_mask(pc, modifyList(pcfg, list(exclude = setdiff(pcfg$exclude, "c2u_class"))))]
+    if (!"c2u_class" %in% names(pc)) pc[, c2u_class := FALSE]
+  }
+  b <- add(b, "n_primary_with_c2u_class", quote(in_primary_with_c2u))
+  b <- add(b, "n_primary_ga_tx", quote(in_primary & class_tx == "G>A" & strand != "."))
   b <- add(b, "n_both", quote(!editing_class & caller == "both"))
   b <- add(b, "n_mutect2", quote(!editing_class & mutect))
   b <- add(b, "n_shearwater", quote(!editing_class & shearwater))
@@ -874,6 +895,7 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   b <- add(b, "n_apobec1_like", quote(apobec1_like & !editing_class))
   b <- add(b, "n_known_c2u", quote(known_c2u & !editing_class))
   b <- add(b, "n_editing_class", quote(editing_class))
+  b <- add(b, "n_c2u_class", quote(c2u_class & !editing_class))
   b <- add(b, "n_apobec_tcw", quote(apobec_tcw & !editing_class))
   # the same robustness family for each caller set (column names as before
   # for "both")
@@ -895,6 +917,9 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
     rate_primary = r(n_primary, callable_bp),
     rate_primary_no_AT_GC = r(n_primary_no_AT_GC, callable_bp),
     rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp),
+    rate_primary_alt4 = r(n_primary_alt4, callable_bp),
+    rate_primary_with_c2u_class = r(n_primary_with_c2u_class, callable_bp),
+    rate_primary_ga_tx = r(n_primary_ga_tx, callable_bp),
     rate_both = r(n_both, callable_bp),
     rate_mutect2 = r(n_mutect2, callable_bp),
     rate_shearwater = r(n_shearwater, callable_bp)
@@ -924,7 +949,8 @@ spectrum_table <- function(calls, primary = NULL) {
   # "primary": the primary set's caller set without its excluded flags; the
   # editing class is kept here and split out by the schemes below
   pcfg <- primary_cfg(primary)
-  pc[, in_primary_any_class := primary_mask(copy(pc)[, editing_class := FALSE], pcfg)]
+  # (and so is the C-to-U class, so the APOBEC splits stay visible)
+  pc[, in_primary_any_class := primary_mask(copy(pc)[, `:=`(editing_class = FALSE, c2u_class = FALSE)], pcfg)]
   sets <- list(primary = quote(in_primary_any_class), both = quote(caller == "both"),
                mutect2 = quote(mutect), shearwater = quote(shearwater))
   rbindlist(lapply(names(sets), function(nm) {
