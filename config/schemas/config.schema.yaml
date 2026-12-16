@@ -44,7 +44,7 @@ properties:
     type: object
     properties:
       caller: {type: string, enum: [mutect2, both, either, shearwater]}
-      exclude: {type: array, items: {type: string, enum: [apobec1_like, apobec1_wcw, apobec_tcw, known_c2u]}}
+      exclude: {type: array, items: {type: string, enum: [c2u_class, apobec1_like, apobec1_wcw, apobec_tcw, known_c2u]}}
   filters:
     type: object
     required: [min_alt_reads, min_alt_per_strand]
