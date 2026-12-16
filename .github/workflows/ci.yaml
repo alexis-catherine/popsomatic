@@ -79,6 +79,15 @@ jobs:
       - name: Run workflow
         working-directory: .test
         run: PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake -s ../workflow/Snakefile -c 2
+      - name: SBS96 signature matrices on the toy calls (SigProfiler itself is not run)
+        working-directory: .test
+        run: >
+          PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake -s ../workflow/Snakefile -c 2
+          results/signatures/line/pooled_sbs96.tsv results/signatures/line/samples_sbs96.tsv
+          results/signatures/tissue/pooled_sbs96.tsv
+          --configfile config/config.yaml config/signature_matrices.yaml
+          && awk -F'\t' 'NR>1 {for (i=2;i<=NF;i++) s+=$i} END {print s" mutations pooled"; exit !(s>0)}'
+          results/signatures/line/pooled_sbs96.tsv
       - name: Check planted SNVs are called
         working-directory: .test
         run: |

@@ -289,6 +289,20 @@ check(mc$mosaic_class[7] == "early_embryonic_mosaic", "cap alone calls the low-d
 
 source("R/signatures.R")
 check(length(SBS96) == 96 && length(RNA192) == 192 && !anyDuplicated(RNA192), "channel sets")
+# genome rescaling and pooling on samples with real calls (96 rows per group)
+ctx <- unique(sbs96_context(SBS96))
+gfq <- data.table(context = ctx, count = seq_along(ctx))
+sb <- rbindlist(lapply(c("s1", "s2", "s3"), function(x) data.table(
+  sample = x, channel = SBS96, n = if (x == "s3") 0L else as.integer(seq_along(SBS96) %% 3),
+  opportunity = 100 + seq_along(SBS96))))
+sb[, context := sbs96_context(channel)]
+rs2 <- rescale_to_genome(copy(sb)[, group := sample], gfq)
+check(rs2[group == "s1", abs(sum(n_adj) - sum(n)) < 1e-9] && rs2[group == "s3", all(n_adj == 0)],
+      "genome rescaling keeps each group's total; empty group stays 0")
+pm <- pooled_matrix(sb[, .(sample, channel, n, opportunity, context)],
+                    data.table(sample = c("s1", "s2", "s3"), line = c("A", "A", "B")), "line", gfq)
+check(nrow(pm) == 96 && identical(names(pm), c("MutationType", "A", "B")) && sum(pm$A) > 0 && sum(pm$B) == 0,
+      "pooled SBS96 matrix")
 check(identical(rna192_class(c("TCA", "TGA", "TCA"), c("C", "G", "C"), c("T", "A", "T"), c("+", "-", ".")),
                 c("T[C>T]A", "T[C>T]A", NA_character_)), "RNA channel on the transcript strand")
 rs <- data.table(MutationType = RNA192, s1 = as.numeric(RNA192 == "A[A>G]A"), s2 = 1 / 192)
