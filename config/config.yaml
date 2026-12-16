@@ -335,6 +335,8 @@ filters:
     min_fit_depth: 20         # known hets below this depth are not used for the fit
     default_mu: 0.5           # used when there are too few known hets (inbred lines, most BXD/CC)
     default_rho: 0.05         # guess: typical RNA-seq ASE overdispersion; set from a DO/CC het_fit.tsv if you have one
+    mu: null                  # set a number to skip the fit and use it everywhere
+    rho: null
 
 # Primary call set (decided Dec 2026): the calls every analysis uses by
 # default (burden n_primary / rate_primary, spectrum set "primary", SBS96
@@ -353,8 +355,6 @@ filters:
 primary_set:
   caller: mutect2
   exclude: [apobec1_like, known_c2u]
-    mu: null                  # set a number to skip the fit and use it everywhere
-    rho: null
 
 # ---------------------------------------------------------------------------
 # RNA editing
