@@ -180,6 +180,10 @@ genotypes:
     pos_column: ""             # e.g. Mb_mm39; default = first column starting with Mb
     lift: false                # true if positions are mm10: lift with the chain below
     chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
+    # Lines given one genotype at every marker, used only when the .geno file
+    # has no column of that name (GeneNetwork's BXD.geno has no parent columns).
+    # Codes are the file's @mat/@pat/@het symbols.
+    fixed_lines: {B6: B, DBA2J: D, B6D2F1: H, D2B6F1: H}
 
 # ---------------------------------------------------------------------------
 # Download

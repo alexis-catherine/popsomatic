@@ -13,3 +13,7 @@ __pycache__/
 resources/private/
 config/*_mice.tsv
 config/local*.yaml
+
+# Downloaded inputs (GeneNetwork genotypes, UCSC chains)
+resources/*.geno
+resources/*.over.chain.gz

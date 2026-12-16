@@ -23,6 +23,13 @@ jobs:
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml -n --quiet rules
       - name: Dry run with the CHPC smoke overlay
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/chpc_smoke.yaml -n --quiet rules
+      - name: Dry run of the BXD overlay (placeholder .geno and chain; full DAG and up to alignment)
+        run: |
+          touch resources/BXD.geno resources/mm10ToMm39.over.chain.gz
+          snakemake -s workflow/Snakefile --configfile config/config.yaml config/bxd_all.yaml -n --quiet rules
+          snakemake -s workflow/Snakefile --configfile config/config.yaml config/bxd_all.yaml -n --quiet rules --until mask_block_ends
+      - name: Driver script parses (bash -n)
+        run: bash -n scripts/chpc/run_driver.sh
       - name: Dry run on the toy dataset
         working-directory: .test
         run: snakemake -s ../workflow/Snakefile -n --quiet rules

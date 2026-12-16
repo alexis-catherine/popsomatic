@@ -1,0 +1,28 @@
+# Overlay for the BXD study: aging liver (GSE310411), heart (GSE348752 +
+# GSE347831) and cecum (PRJNA953833), one population each. Sheets made by
+# scripts/bxd_sheets.py (public GEO/SRA metadata only). Run from the
+# repository root of a dedicated clone:
+#   snakemake --profile profiles/chpc \
+#     --configfile config/config.yaml config/bxd_all.yaml config/local_bxd.yaml \
+#     --resources sra_downloads=4
+# config/local_bxd.yaml (gitignored) holds cluster paths; at least
+#   genotypes: {founder_vcf: ..., founder_indel_vcf: ..., bxd: {geno: ...}}
+# pointing at local copies (see docs/chpc_holiday_queue.md).
+#
+# Alignment (to per-line SNV pseudo-references built from BXD.geno x MGP
+# DBA/2J SNPs) does not depend on the open clustered-call issue #20: its fix
+# lives in the calling-only reference (genotypes.rna_homalt -> calling.fa)
+# and the callable masks. Until #20 is settled, stop after alignment with
+#   --until mask_block_ends
+samples: config/samples_bxd.tsv
+units: config/units_bxd.tsv
+fetch:
+  keep_fastq: false            # ~1.3 TB of FASTQ; each goes once its sample is aligned
+star:
+  sjdb_overhang: 149           # liver and heart are 2x150 (cecum 75 bp SE works with it too)
+genotypes:
+  bxd:
+    geno: resources/BXD.geno   # GeneNetwork BXD.geno (GN600, Dec 2021 / Apr 2024 header)
+    pos_column: Mb             # that file's positions are mm10 (GRCm38) ...
+    lift: true                 # ... so lift them to GRCm39 with the UCSC chain (local copy):
+    chain: resources/mm10ToMm39.over.chain.gz
