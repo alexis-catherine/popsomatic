@@ -276,6 +276,7 @@ mosaic:
 # denominator), then run through Mutect2 (with the threshold learned on the
 # sample's real calls), the beta-binomial caller and the read filters.
 # recall.tsv gives recall per sample, line and target VAF;
+# recall_by_haplotype.tsv splits it by founder haplotype (BXD/CC/DO);
 # burden_corrected.tsv divides n_primary (and n_both) by each sample's recall
 # for that set (recall_primary, recall_both). A>G and T>C
 # are never planted (editing filters would confound recall). BAM-level

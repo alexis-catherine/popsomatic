@@ -197,6 +197,7 @@ Each call also gets `n_tissues_alt`, `n_tissues_covered`, `tissues_alt`, `tissue
 | `results/qtl2/{cohort}/` | `peaks.tsv` (scope, model, peak, support interval, top SNP, tissue LODs and heterogeneity), `thresholds.tsv`, `lod.tsv.gz`, `inputs.rds`, `notes.txt` (skipped phenotypes and covariates, with reasons), `plots/` (a genome-wide `*_genome_lod.png` for every scope × phenotype × model, significant or not, plus LOD, effects and SNP plots per peak) |
 | `results/calls/{ref}/{cohort}.het_fit.tsv` | Germline-het model per tissue: source, sites, `mu`, `rho`, `leak_rate` at `alpha` |
 | `results/spikein/{ref}/{cohort}.recall.tsv` | Spike-in recall per sample, line and target VAF, for Mutect2, the beta-binomial caller, the read filters, the primary set (`recall_primary`) and both callers |
+| `results/spikein/{ref}/{cohort}.recall_by_haplotype.tsv` | BXD, CC and DO: the same recall split by the founder haplotype at each planted site (`B/B`, `D/D`, ..., `gap`), per line and pooled, so B and D blocks can be checked for equal sensitivity before a haplotype contrast (#20). Other cohorts get haplotype `none` |
 | `results/spikein/{ref}/{cohort}.burden_corrected.tsv`, `.sites.tsv.gz` | `n_primary` / `rate_primary` divided by each sample's `recall_primary` (and `n_both` by `recall_both`); every planted site with its observed counts and detection flags |
 | `results/manifest.tsv` | Sample × reference → mode, cohort, units and output paths |
 | `results/samples.resolved.tsv` | Sample sheet with cohort and references resolved |

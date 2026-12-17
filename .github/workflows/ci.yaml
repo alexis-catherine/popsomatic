@@ -123,6 +123,11 @@ jobs:
             END {exit !(n==1 && ok==1)}' results/spikein/B6toy/inbred-B6.recall.tsv
           head -1 results/spikein/B6toy/inbred-B6.burden_corrected.tsv | grep -q rate_both_corrected
           head -1 results/spikein/B6toy/inbred-B6.burden_corrected.tsv | grep -q rate_primary_corrected
+          # BXD recall split by founder haplotype (#20): both B/B and D/D blocks present, pooled rows
+          awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
+            $h["line"]=="all" && $h["vaf_target"]=="all" {print; n[$h["haplotype"]]++}
+            END {exit !(("B/B" in n) && ("D/D" in n))}' results/spikein/B6toy/bxd-BXD_test.recall_by_haplotype.tsv
+          awk -F'\t' 'NR>1 {print $2}' results/spikein/B6toy/inbred-B6.recall_by_haplotype.tsv | sort -u | grep -qx none
       - name: Check the primary call set (toy primary_set.caller is either, as the GATK shim makes no Mutect2 calls)
         working-directory: .test
         run: |
