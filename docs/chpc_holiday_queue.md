@@ -74,7 +74,7 @@ The MGP SNP + indel VCFs add about 25 GB.
 All paths below assume the group scratch space used so far.
 
 ```bash
-cd /scratch/ucgd/lustre-labs/quinlan/u6070793
+cd /scratch/ucgd/lustre-labs/quinlan/$USER
 ```
 
 ### BXD clone
@@ -146,8 +146,8 @@ A run that needs more than 14 days: queue the same command again with
 ```bash
 squeue -u $USER -o '%.10i %.14j %.8T %.12M %R' | head -30      # drivers are psm-*
 for d in popsomatic-alltissue popsomatic-bxd; do
-  echo "== $d"; tail -3 /scratch/ucgd/lustre-labs/quinlan/u6070793/$d/logs/driver/*.out
-  tail -2 $(ls /scratch/ucgd/lustre-labs/quinlan/u6070793/$d/.snakemake/log/*.log | tail -1)
+  echo "== $d"; tail -3 /scratch/ucgd/lustre-labs/quinlan/$USER/$d/logs/driver/*.out
+  tail -2 $(ls /scratch/ucgd/lustre-labs/quinlan/$USER/$d/.snakemake/log/*.log | tail -1)
 done
 ```
 
