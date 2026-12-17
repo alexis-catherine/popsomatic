@@ -28,8 +28,25 @@ jobs:
           touch resources/BXD.geno resources/mm10ToMm39.over.chain.gz
           snakemake -s workflow/Snakefile --configfile config/config.yaml config/bxd_all.yaml -n --quiet rules
           snakemake -s workflow/Snakefile --configfile config/config.yaml config/bxd_all.yaml -n --quiet rules --until mask_block_ends
-      - name: Driver script parses (bash -n)
-        run: bash -n scripts/chpc/run_driver.sh
+      - name: Driver scripts parse (bash -n)
+        run: bash -n scripts/chpc/run_driver.sh scripts/slurm/run_driver.sh scripts/init_project.sh
+      - name: New project from init_project.sh dry-runs on the toy data
+        run: |
+          bash scripts/init_project.sh /tmp/psm_project
+          cp .test/config/samples.tsv .test/config/units.tsv /tmp/psm_project/config/
+          cp -r .test/data /tmp/psm_project/
+          cp .test/config/config.yaml /tmp/psm_project/config/config.yaml
+          cd /tmp/psm_project && ./run.sh -n --quiet rules
+      - name: Vignette sheets and overlays dry-run (placeholder data files)
+        run: |
+          for v in inbred-liver bxd-heart; do
+            d=/tmp/vig_$v; bash scripts/init_project.sh $d
+            cp docs/vignettes/$v/*.tsv docs/vignettes/$v/overlay.yaml $d/config/
+            mkdir -p $d/data $d/mgp
+            awk -F'\t' 'NR>1 && $5!="" {print $5; print $6}' $d/config/units.tsv | (cd $d && xargs -r touch)
+            touch $d/data/BXD.geno $d/data/mm10ToMm39.over.chain.gz $d/mgp/snps.chr19.vcf.gz $d/mgp/indels.chr19.vcf.gz
+            (cd $d && ./run.sh --configfile config/config.yaml config/overlay.yaml -n --quiet rules)
+          done
       - name: Dry run on the toy dataset
         working-directory: .test
         run: snakemake -s ../workflow/Snakefile -n --quiet rules

@@ -1,0 +1,80 @@
+site_name: popsomatic
+site_description: Somatic SNVs from bulk RNA-seq in genetically diverse mice (inbred, BXD, Collaborative Cross, Diversity Outbred)
+site_url: https://alexis-catherine.github.io/popsomatic/
+repo_url: https://github.com/alexis-catherine/popsomatic
+repo_name: alexis-catherine/popsomatic
+edit_uri: edit/main/docs/
+copyright: popsomatic contributors
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - content.tabs.link
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+# Internal run notes for one lab's cluster; kept in the repo, not published.
+exclude_docs: |
+  chpc_holiday_queue.md
+  requirements.txt
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: install.md
+      - Quick start (toy data): quickstart.md
+      - Your own data: own-data.md
+  - Vignettes:
+      - Overview: vignettes/index.md
+      - 1. A tour of the toy run: vignettes/toy-tour.md
+      - 2. Inbred strains on their own assemblies: vignettes/inbred-strains.md
+      - 3. BXD recombinant inbred lines: vignettes/bxd.md
+      - 4. Collaborative Cross and Diversity Outbred: vignettes/cc-do.md
+      - 5. Analysing the results in R: vignettes/results-in-r.md
+  - User guide:
+      - Sample and unit sheets: sample-sheets.md
+      - Population modes: modes.md
+      - Methods: methods.md
+      - Outputs: outputs.md
+      - Configuration reference: configuration.md
+      - Running on a laptop, server or cluster: running.md
+      - Troubleshooting: troubleshooting.md
+      - "Example: Utah CHPC": chpc_quickstart.md
+  - About:
+      - Citing: citing.md
+      - Development and tests: development.md
+      - Changelog: changelog.md

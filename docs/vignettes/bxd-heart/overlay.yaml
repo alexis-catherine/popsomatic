@@ -1,0 +1,22 @@
+# BXD heart vignette: 6 BXD lines x 2 mice + 3 B6 + 3 DBA/2J (GSE348752),
+# the first 4 M read pairs of each library, calling on chromosome 19 only.
+#   snakemake -s ~/software/popsomatic/workflow/Snakefile \
+#     --configfile config/config.yaml config/overlay.yaml --profile profiles/local
+samples: config/samples.tsv
+units: config/units.tsv
+contigs_regex: '^19$'        # align genome-wide, call on chr19 only
+scatter_count: 4
+star:
+  sjdb_overhang: 149         # 2 x 150 bp reads
+genotypes:
+  founder_vcf: mgp/snps.chr19.vcf.gz          # local subsets made by get_data.sh
+  founder_indel_vcf: mgp/indels.chr19.vcf.gz
+  bxd:
+    geno: data/BXD.geno      # GeneNetwork BXD.geno (positions on mm10) ...
+    pos_column: Mb
+    lift: true               # ... lifted to GRCm39 with the UCSC chain (local copy)
+    chain: data/mm10ToMm39.over.chain.gz
+signatures:
+  enabled: false             # too few calls on one chromosome for NMF
+qtl2:
+  enabled: false             # 6 lines are far too few to map; see the BXD vignette text
