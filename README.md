@@ -58,4 +58,4 @@ Step-by-step first run on one dataset (GxDiet liver, chr19 smoke test then full 
 
 ## Citing
 
-See [docs/citing.md](docs/citing.md).
+See [docs/citing.md](docs/citing.md) or GitHub's "Cite this repository" button (`CITATION.cff`). MIT licence ([LICENSE](LICENSE)).

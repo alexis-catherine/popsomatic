@@ -2,7 +2,9 @@
 
 A paper describing popsomatic is in preparation. Until then, please cite the software by its repository and the version (release tag or commit) you used:
 
-> popsomatic: somatic SNVs from bulk RNA-seq in genetically diverse mice. https://github.com/alexis-catherine/popsomatic (version ...).
+> Garretson A. popsomatic: somatic SNVs from bulk RNA-seq in genetically diverse mice. https://github.com/alexis-catherine/popsomatic (version ...).
+
+The repository has a `CITATION.cff` file, so GitHub's "Cite this repository" button gives the same citation in APA and BibTeX.
 
 Please also cite the tools and resources your run used. The main ones:
 
@@ -18,3 +20,7 @@ Please also cite the tools and resources your run used. The main ones:
 - **SnpEff**: Cingolani P. et al. (2012) *Fly* 6:80-92.
 - **REDIportal** (editing sites): Picardi E. et al. (2017) *Nucleic Acids Research* 45:D750-D757.
 - **Ensembl**: the release you used (116 by default).
+
+## Licence
+
+popsomatic is released under the [MIT licence](https://github.com/alexis-catherine/popsomatic/blob/main/LICENSE).

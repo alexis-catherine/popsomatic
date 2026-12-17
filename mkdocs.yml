@@ -4,7 +4,7 @@ site_url: https://alexis-catherine.github.io/popsomatic/
 repo_url: https://github.com/alexis-catherine/popsomatic
 repo_name: alexis-catherine/popsomatic
 edit_uri: edit/main/docs/
-copyright: popsomatic contributors
+copyright: Copyright &copy; 2026 Alexis Garretson. MIT licence.
 
 theme:
   name: material

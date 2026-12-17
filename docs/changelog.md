@@ -10,6 +10,7 @@ Packaging and documentation; no change to rules, defaults or outputs.
 - `profiles/local` (one machine) and `profiles/slurm` (any SLURM cluster); `profiles/chpc` kept as an example.
 - `scripts/init_project.sh`: set up a project folder outside the code, with a `run.sh` that calls a fixed copy of the workflow.
 - `scripts/slurm/run_driver.sh`: the Snakemake driver as a long SLURM job, with a watchdog, for any cluster.
+- MIT licence and `CITATION.cff`.
 - CI builds the documentation; merges to `main` publish it to GitHub Pages.
 
 ## v0.1 development (12-17 December 2026)
