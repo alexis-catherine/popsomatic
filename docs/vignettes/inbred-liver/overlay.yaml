@@ -1,0 +1,11 @@
+# Inbred-strain vignette: 3 female control-diet livers each of B6, CAST and
+# NZO (GEO GSE235054), full SRA downloads, calling on chromosome 19 only.
+#   ./run.sh --configfile config/config.yaml config/overlay.yaml --profile profiles/slurm
+samples: config/samples.tsv
+units: config/units.tsv
+contigs_regex: '^19$'        # align genome-wide, call on chr19 only
+scatter_count: 4
+pon:
+  min_covered_animals: 2     # 3 animals per strain: each base needs the other 2 covered
+signatures:
+  enabled: false             # too few calls on one chromosome for NMF

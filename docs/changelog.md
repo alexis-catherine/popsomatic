@@ -1,0 +1,36 @@
+# Changelog
+
+Changes that alter results are marked **(results)**. Dates are when the change reached `main`.
+
+## v0.2 (December 2026, unreleased)
+
+Packaging and documentation; no change to rules, defaults or outputs.
+
+- Documentation site with installation guide, quick start, five vignettes, methods, outputs and configuration reference.
+- `profiles/local` (one machine) and `profiles/slurm` (any SLURM cluster); `profiles/chpc` kept as an example.
+- `scripts/init_project.sh`: set up a project folder outside the code, with a `run.sh` that calls a fixed copy of the workflow.
+- `scripts/slurm/run_driver.sh`: the Snakemake driver as a long SLURM job, with a watchdog, for any cluster.
+- MIT licence and `CITATION.cff`.
+- CI builds the documentation; merges to `main` publish it to GitHub Pages.
+
+## v0.1 development (12-17 December 2026)
+
+- Spike-in recall split by founder haplotype for BXD, CC and DO (`recall_by_haplotype.tsv`).
+- Snakemake driver job and BXD public-data sheets (`scripts/bxd_sheets.py`, `config/bxd_all.yaml`).
+- `read_support` counts from `bam.fetch`: 5-8x faster, identical counts.
+- **(results)** The C-to-U class (sense C>T) is left out of the primary set by default; new `alt4`, sense G>A and with-C-to-U burden columns.
+- APOBEC1 C-to-U editing index and *Apobec1* expression per library.
+- **(results)** Mutect2 is the primary caller; the beta-binomial caller is an optional subset.
+- **(results)** Depth-aware germline-het test (`filters.germline_vaf_test`), spike-ins up to VAF 0.25. The VAF cap stays the default.
+- **(results)** BXD/CC/DO: calling against a calling-only reference with RNA hom-alt sites; homozygous-only CC haplotypes; breakpoint gaps and founder indels masked out of pseudo-references.
+- GBRS 1.x compatibility; SRA download fallback to the AWS mirror; memory floors for MarkDuplicates and downloads.
+- Spike-in recall and recall-corrected burden.
+- Early embryonic mosaic variants across tissues of one animal.
+- r/qtl2 scans with sex and age covariates, interaction scans, per-tissue and combined scopes.
+- SnpEff annotation with GRCm39 parent genes; optional dN/dS.
+- **(results)** BXD/CC/DO called against each genome's own pseudo-reference.
+- **(results)** Mutect2 orientation model off for stranded RNA-seq.
+- CC/DO through GBRS, BXD pseudo-references, library strand inference, SBS96 and SigProfiler.
+- First version: inbred mode on own-strain assemblies, recurrence panel of normals, Mutect2 and beta-binomial callers, RNA filters, burden, spectra.
+
+The full history is in the [commit log](https://github.com/alexis-catherine/popsomatic/commits/main).

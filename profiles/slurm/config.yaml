@@ -1,0 +1,43 @@
+# Snakemake >= 8 profile for any SLURM cluster. Copy this directory, fill in
+# the three values marked EDIT, and run from your project directory:
+#
+#   pip install snakemake-executor-plugin-slurm
+#   snakemake --profile profiles/slurm
+#
+# Snakemake then submits every rule as its own sbatch job and waits for it.
+# Run it inside tmux/screen, or as a long, small SLURM job of its own (see
+# docs/clusters.md), so that it survives your logout.
+executor: slurm
+jobs: 200
+latency-wait: 60
+retries: 1
+rerun-incomplete: true
+keep-going: true
+printshellcmds: true
+software-deployment-method: conda
+conda-prefix: .snakemake/conda   # EDIT if home quota is small: group or project space
+
+# SLURM array jobs stay off: in snakemake-executor-plugin-slurm 2.8.0 array
+# tasks could fail and delete a finished task's outputs (see profiles/chpc).
+slurm-logdir: logs/slurm
+slurm-keep-successful-logs: true
+slurm-delete-logfiles-older-than: 0
+
+default-resources:
+  slurm_account: "EDIT_ACCOUNT"      # sacctmgr show assoc user=$USER
+  slurm_partition: "EDIT_PARTITION"  # sinfo -s
+  runtime: 120                       # minutes; rules ask for more when needed
+  mem_mb: 8000
+  tmpdir: "EDIT_TMPDIR"              # node-local or scratch, e.g. /scratch/$USER/popsomatic_tmp
+
+set-resources:
+  star_index:
+    mem_mb: 48000
+  ibd_b6_windows:
+    mem_mb: 64000
+
+# Limit simultaneous SRA downloads (be kind to NCBI and your quota) and
+# per-genome pseudo-reference indexes (BXD/CC/DO, ~30 GB each on disk).
+resources:
+  sra_downloads: 4
+  pseudo_index: 6

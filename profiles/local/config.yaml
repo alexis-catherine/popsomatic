@@ -1,0 +1,22 @@
+# Snakemake >= 8 profile for one machine (workstation, laptop, cloud VM or
+# an interactive cluster node). Every rule runs as a local process.
+#
+#   snakemake --profile profiles/local --cores 16
+#
+# --cores on the command line overrides `cores` below. Snakemake never runs
+# more jobs at once than fit in the cores and memory given here, so set
+# resources.mem_mb to what the machine can spare (MB). A full mouse genome run
+# needs about 48 GB for the STAR index; the toy data in .test/ fit in 4 GB.
+cores: 4
+resources:
+  mem_mb: 32000
+  # Parallel SRA downloads and per-genome pseudo-reference indexes
+  # (BXD/CC/DO) held on disk at once.
+  sra_downloads: 2
+  pseudo_index: 2
+software-deployment-method: conda
+conda-prefix: .snakemake/conda   # share one prefix between projects to save disk
+rerun-incomplete: true
+keep-going: true
+printshellcmds: true
+show-failed-logs: true
