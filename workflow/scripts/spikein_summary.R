@@ -13,7 +13,6 @@ pcaller <- if (is.null(snakemake@params$primary_caller)) "mutect2" else snakemak
 if (nrow(ev)) ev[, primary := read_filters & switch(pcaller,
   mutect2 = mutect2, both = mutect2 & shearwater, either = mutect2 | shearwater, shearwater = shearwater)]
 burden <- fread(snakemake@input$burden, sep = "\t", colClasses = list(character = "sample"))
-fwrite(ev, snakemake@output$sites, sep = "\t")
 
 rec <- function(dt, by) {
   if (!nrow(dt)) return(data.table())
@@ -41,6 +40,38 @@ if (nrow(out)) {
   setorder(out, line, sample, vaf_target)
 }
 fwrite(out, snakemake@output$recall, sep = "\t")
+
+# Recall by founder haplotype (BXD, CC, DO): each planted site gets its
+# genome's haplotype at that position ("B/B", "D/D", "B/D", ... or "gap" in a
+# breakpoint gap). Equal recall across haplotypes is what a contrast between
+# haplotypes (e.g. BXD B vs D lines at a locus) needs (issue #20). Cohorts
+# without founder haplotypes get one row per line with haplotype "none".
+hap_of_sites <- function(ev, hfile, genomes) {
+  if (!length(hfile) || !nrow(ev)) return(rep("none", nrow(ev)))
+  h <- fread(hfile, sep = "\t", colClasses = list(character = c("unit", "chrom")))
+  g <- unlist(genomes)
+  x <- data.table(i = seq_len(nrow(ev)), unit = unname(g[ev$sample]), chrom = ev$chrom,
+                  s = as.integer(ev$pos), e = as.integer(ev$pos))
+  h <- h[, .(unit, chrom, s = as.integer(start) + 1L, e = as.integer(end),
+             haplotype = paste(pmin(hap1, hap2), pmax(hap1, hap2), sep = "/"))]
+  setkey(h, unit, chrom, s, e)
+  o <- foverlaps(x, h, by.x = c("unit", "chrom", "s", "e"), type = "within", mult = "first", nomatch = NA)
+  setorder(o, i)
+  fifelse(is.na(o$haplotype), "gap", o$haplotype)
+}
+if (nrow(ev)) ev[, haplotype := hap_of_sites(ev, unlist(snakemake@input$haplotypes), snakemake@params$genomes)]
+fwrite(ev, snakemake@output$sites, sep = "\t")
+est <- if (nrow(ev)) ev[check_vaf == FALSE] else ev
+bh <- rbindlist(list(
+  rec(est, c("line", "haplotype"))[, vaf_target := "all"],
+  rec(est, c("haplotype"))[, `:=`(line = "all", vaf_target = "all")],
+  rec(ev, c("haplotype", "vaf_target"))[, `:=`(line = "all", vaf_target = as.character(vaf_target))]
+), fill = TRUE, use.names = TRUE)
+if (nrow(bh)) {
+  setcolorder(bh, c("line", "haplotype", "vaf_target"))
+  setorder(bh, line, haplotype, vaf_target)
+} else bh <- data.table(line = character(), haplotype = character(), vaf_target = character(), n_sites = integer())
+fwrite(bh, snakemake@output$by_haplotype, sep = "\t")
 
 ps <- if (nrow(out)) out[sample != "all" & vaf_target == "all", .(sample, n_sites, recall_primary, recall_both)] else
   data.table(sample = character(), n_sites = integer(), recall_primary = numeric(), recall_both = numeric())

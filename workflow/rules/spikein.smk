@@ -32,6 +32,15 @@ SPIKE_CHECK_VAFS = [float(v) for v in (SPIKE["check_vafs"] or []) if float(v) no
 SPIKE_ALL_VAFS = SPIKE_VAFS + SPIKE_CHECK_VAFS
 
 
+def spikein_haplotypes(wc):
+    """Founder haplotype blocks for cohorts that have them (BXD, CC, DO), on
+    the common reference where they are defined, so that recall can be split
+    by haplotype (issue #20: is sensitivity equal in B and D blocks?)."""
+    if wc.ref != COMMON or geno_source(wc.cohort) == "none":
+        return []
+    return [f"results/genotypes/{wc.cohort}/haplotypes.tsv"]
+
+
 def spikein_targets():
     if not SPIKE["enabled"]:
         return []
@@ -216,13 +225,18 @@ rule spikein_summary:
             "results/spikein/{{ref}}/{s}/eval.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
         burden="results/calls/{ref}/{cohort}.burden.tsv",
+        haplotypes=spikein_haplotypes,
     output:
         sites="results/spikein/{ref}/{cohort}.sites.tsv.gz",
         recall="results/spikein/{ref}/{cohort}.recall.tsv",
+        by_haplotype="results/spikein/{ref}/{cohort}.recall_by_haplotype.tsv",
         burden="results/spikein/{ref}/{cohort}.burden_corrected.tsv",
     params:
         check_vafs=SPIKE_CHECK_VAFS,
         primary_caller=PRIMARY["caller"],
+        genomes=lambda wc: {
+            s: samples.loc[s, "genome"] for s in cohort_samples(wc.ref, wc.cohort)
+        },
     log:
         "logs/spikein/{ref}/{cohort}.summary.log",
     conda:
