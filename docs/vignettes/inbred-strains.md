@@ -21,7 +21,7 @@ Three consequences to keep in mind:
 ```bash
 bash ~/software/popsomatic/scripts/init_project.sh ~/projects/inbred_liver
 cd ~/projects/inbred_liver
-V=https://alexis-catherine.github.io/popsomatic/vignettes/inbred-liver
+V=https://alexisgarretson.com/popsomatic/vignettes/inbred-liver
 for f in samples.tsv units.tsv overlay.yaml; do curl -fsSL -o config/$f $V/$f; done
 ```
 
