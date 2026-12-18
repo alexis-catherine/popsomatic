@@ -1,6 +1,6 @@
 site_name: popsomatic
 site_description: Somatic SNVs from bulk RNA-seq in genetically diverse mice (inbred, BXD, Collaborative Cross, Diversity Outbred)
-site_url: https://alexis-catherine.github.io/popsomatic/
+site_url: https://alexisgarretson.com/popsomatic/
 repo_url: https://github.com/alexis-catherine/popsomatic
 repo_name: alexis-catherine/popsomatic
 edit_uri: edit/main/docs/

@@ -28,7 +28,7 @@ The parents are part of the cohort: `genotypes.bxd.fixed_lines` gives B6 all-B a
 ```bash
 bash ~/software/popsomatic/scripts/init_project.sh ~/projects/bxd_heart
 cd ~/projects/bxd_heart
-V=https://alexis-catherine.github.io/popsomatic/vignettes/bxd-heart
+V=https://alexisgarretson.com/popsomatic/vignettes/bxd-heart
 for f in samples.tsv units.tsv overlay.yaml get_data.sh; do curl -fsSL -o config/$f $V/$f; done
 bash config/get_data.sh      # reads, BXD.geno + mm10->mm39 chain, MGP chr19 subsets
 ```

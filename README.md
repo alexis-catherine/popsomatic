@@ -1,7 +1,7 @@
 # popsomatic
 
 [![CI](https://github.com/alexis-catherine/popsomatic/actions/workflows/ci.yaml/badge.svg)](https://github.com/alexis-catherine/popsomatic/actions/workflows/ci.yaml)
-[![Docs](https://img.shields.io/badge/docs-alexis--catherine.github.io%2Fpopsomatic-blue)](https://alexis-catherine.github.io/popsomatic/)
+[![Docs](https://img.shields.io/badge/docs-alexisgarretson.com%2Fpopsomatic-blue)](https://alexisgarretson.com/popsomatic/)
 
 Somatic SNVs from bulk RNA-seq in genetically diverse mice. You give it FASTQs (or SRA run accessions) and a sample sheet that says which animal, line and population each library comes from. It runs alignment, a population-aware panel of normals, two callers and the RNA artifact filters, and returns per-sample calls, burden on that sample's own callable bases, spectra, and optional signatures and QTL scans.
 
@@ -14,7 +14,9 @@ The population design does the work a matched normal would do in a tumour study.
 | `cc` | Collaborative Cross | per-line pseudo-reference (GBRS) | animals of all lines |
 | `do` | Diversity Outbred | per-animal pseudo-reference (GBRS) | other tissues of the animal + the population |
 
-**Documentation: <https://alexis-catherine.github.io/popsomatic/>**, with installation, a quick start, vignettes for each mode, methods, outputs and the configuration reference. The same pages are in [`docs/`](docs/).
+**Documentation: <https://alexisgarretson.com/popsomatic/>**, with installation, a quick start, vignettes for each mode, methods, outputs and the configuration reference. The same pages are in [`docs/`](docs/).
+
+popsomatic is one of several packages listed on [alexisgarretson.com/software](https://alexisgarretson.com/software.html).
 
 ## Quick start
 
@@ -54,7 +56,7 @@ tests/, .test/     unit tests, toy data, CI shims
 
 ## Running on Utah CHPC
 
-Step-by-step first run on one dataset (GxDiet liver, chr19 smoke test then full run): [docs/chpc_quickstart.md](docs/chpc_quickstart.md). Unattended multi-day runs: [docs/chpc_holiday_queue.md](docs/chpc_holiday_queue.md).
+Step-by-step first run on one dataset (GxDiet liver, chr19 smoke test then full run): [docs/chpc_quickstart.md](docs/chpc_quickstart.md).
 
 ## Citing
 
