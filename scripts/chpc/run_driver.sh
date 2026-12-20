@@ -7,6 +7,8 @@
 #SBATCH --mem=16G
 #SBATCH --output=logs/driver/%x-%j.out
 #SBATCH --signal=B:TERM@900
+#SBATCH --requeue
+#SBATCH --open-mode=append
 #
 # Run the Snakemake driver itself as a SLURM job, so that a login-node reboot
 # or a dropped tmux session cannot stop a long run. Snakemake still submits
@@ -35,6 +37,16 @@
 # it again (Snakemake resumes from the files already made). A run that ends
 # with failed jobs is also started again, up to PSM_MAX_ATTEMPTS in all.
 #
+# Node failure. If the node under the driver dies (NODE_FAIL, Dec 2026),
+# nothing can stop Snakemake cleanly: its lock stays, and rule jobs it had
+# submitted keep running or pending with no one to record them. With
+# --requeue SLURM starts this script again under the same job ID; it then
+# sees SLURM_RESTART_COUNT > 0, cancels those orphaned rule jobs (Snakemake
+# would redo them anyway, as their outputs were never marked complete),
+# waits for them to leave the queue, unlocks and carries on. The log is
+# appended to (--open-mode=append), so both attempts are in one file.
+# PSM_UNLOCK=1 does the same cleanup for a driver resubmitted by hand.
+#
 # Settings (environment variables; pass with sbatch --export=ALL,NAME=value):
 #   PSM_CONDA_ENV     conda environment with snakemake (default: popsomatic)
 #   PSM_CONDA_SH      conda.sh to source (default: $HOME/miniforge3/etc/profile.d/conda.sh)
@@ -42,8 +54,9 @@
 #   PSM_MAX_ATTEMPTS  Snakemake starts in all, counting the first (default: 3)
 #   PSM_IDLE_HOURS    log silence that counts as a hang (default: 2)
 #   PSM_CHECK_MIN     minutes between checks (default: 10)
-#   PSM_UNLOCK        1 = run `snakemake --unlock` before the first start
-#                     (only when no other Snakemake is using this directory)
+#   PSM_UNLOCK        1 = the previous driver of this directory is dead: cancel
+#                     its orphaned rule jobs and unlock before the first start
+#                     (automatic when SLURM requeues this job)
 set -uo pipefail
 
 CONDA_ENV=${PSM_CONDA_ENV:-popsomatic}
@@ -94,8 +107,34 @@ stop_snakemake() {
 on_term() { say "driver job is being stopped; stopping Snakemake"; stop_snakemake; exit 143; }
 trap on_term TERM INT
 
-if [ "${PSM_UNLOCK:-0}" = 1 ]; then
-    say "unlocking (PSM_UNLOCK=1)"; snakemake --profile "$PROFILE" "$@" --unlock
+# All queued/running jobs of this directory except this one, as "id|name|state".
+dir_jobs() {
+    squeue -u "${USER:-$(id -un)}" -h -o '%i|%j|%T|%Z' 2>/dev/null \
+        | awk -F'|' -v d="$RUN_DIR" -v me="$MY_JOB" '$4==d && $1!=me {print $1"|"$2"|"$3}'
+}
+
+recover() {
+    # Another driver (psm-*) in this directory is alive: it owns the lock.
+    local others orphans
+    others=$(dir_jobs | awk -F'|' '$2 ~ /^psm-/')
+    if [ -n "$others" ]; then
+        say "another driver job is running in this directory ($others); not unlocking"; exit 2
+    fi
+    orphans=$(dir_jobs | cut -d'|' -f1)
+    if [ -n "$orphans" ]; then
+        say "cancelling $(echo "$orphans" | wc -l) orphaned rule job(s) of the dead driver: $(echo $orphans)"
+        # shellcheck disable=SC2086
+        scancel $orphans
+        for _ in $(seq 1 90); do [ -z "$(dir_jobs)" ] && break; sleep 10; done
+        [ -z "$(dir_jobs)" ] || say "warning: some jobs of this directory are still in the queue"
+    fi
+    say "unlocking"; snakemake --profile "$PROFILE" "$@" --unlock
+}
+
+if [ "${SLURM_RESTART_COUNT:-0}" -gt 0 ]; then
+    say "requeued by SLURM (restart ${SLURM_RESTART_COUNT}), e.g. after a node failure"; recover "$@"
+elif [ "${PSM_UNLOCK:-0}" = 1 ]; then
+    say "PSM_UNLOCK=1: previous driver treated as dead"; recover "$@"
 elif [ -n "$(ls -A .snakemake/locks 2>/dev/null)" ]; then
     say "this directory is locked: another Snakemake is running here, or one was killed."
     say "Stop the other one first; if none is running, resubmit with --export=ALL,PSM_UNLOCK=1"
