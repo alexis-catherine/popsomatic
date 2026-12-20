@@ -157,9 +157,14 @@ done
 - `giving up after 3 starts`: jobs fail for a real reason. Find them with
   `grep -B2 -A8 "Error in rule" $(ls .snakemake/log/*.log | tail -1) | less`
   and the rule's log under `logs/`.
+- `requeued by SLURM ... after a node failure` in the driver log: the node
+  under the driver died; SLURM restarted the driver (same job ID), which
+  cancelled the dead run's orphaned rule jobs, unlocked and carried on.
+  Nothing to do.
 - A driver no longer in `squeue` but its run not done: `sacct -j <jobid>
   --format=JobID,JobName,State,Elapsed,ExitCode`, then resubmit the same
-  sbatch line (add `--export=ALL,PSM_UNLOCK=1` if the driver log says the
-  directory is locked and no other Snakemake runs there).
+  sbatch line with `--export=ALL,PSM_UNLOCK=1` added if the directory is
+  locked and no other Snakemake runs there: the driver then cancels the dead
+  run's leftover rule jobs (same working directory) and unlocks first.
 - Disk: `lfs quota -g $(id -gn) /scratch/ucgd/lustre-labs` (group quota is not
   enforced, so `df` is misleading) and `du -sh results/bam` in each clone.
