@@ -120,6 +120,34 @@ def test_candidates_without_shearwater(tmp_path):
     assert read_support.candidates(str(m), str(sw), "s1") == [("1", 10, "C", "T"), ("1", 20, "A", "G")]
 
 
+def test_split_read_blocks_are_counted(tmp_path):
+    """SplitNCigarReads writes each exon block of a spliced read after the
+    first as a supplementary record (flag 0x800) with the rest soft-clipped.
+    Those blocks are real coverage and must be counted, once per fragment."""
+    pos = 100  # pos0 = 99, REF[99] = 'T'
+    alt = "A"
+    full = REF[20:50] + with_alt(80, 40, 99, alt)  # exon 1: 20-49, exon 2: 80-119
+    reads = [
+        ("sp_f", 20, full, "30M40S", 0, 60),                 # first block: primary
+        ("sp_f", 80, full, "30S40M", 2048, 60),              # second block: supplementary, alt
+        ("sp_r", 20, full, "30M40S", 16, 60),
+        ("sp_r", 80, full, "30S40M", 2048 | 16, 60),         # reverse strand, alt
+        ("ref_sp", 20, REF[20:50] + REF[80:120], "30M40S", 0, 60),
+        ("ref_sp", 80, REF[20:50] + REF[80:120], "30S40M", 2048, 60),  # ref
+        ("sec", 80, with_alt(80, 40, 99, alt), "40M", 256, 60),        # secondary: skipped
+        # mate pair whose two reads both cover the site in second blocks: one fragment
+        ("pair", 80, full, "30S40M", 2048 | 1 | 64, 60),
+        ("pair", 85, with_alt(85, 30, 99, alt), "30M", 1 | 128 | 16, 60),
+    ]
+    bam = make_bam(tmp_path, reads)
+    c = read_support.count_site(bam, "1", pos, "T", alt, 20, 20, 6)
+    assert c["depth"] == 4
+    assert (c["alt_f"], c["alt_r"], c["ref_f"]) == (2, 1, 1)
+    # a position in the first block is unaffected
+    c1 = read_support.count_site(bam, "1", 36, REF[35], "N", 20, 20, 6)
+    assert c1["depth"] == 3
+
+
 def pileup_count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask, strandedness="unstranded"):
     """The pileup-based count_site that read_support used before the fetch
     rewrite, kept as the reference the new code must match exactly."""
@@ -135,7 +163,7 @@ def pileup_count_site(bam, chrom, pos, ref, alt, mapq, bq, end_mask, strandednes
             aln = pr.alignment
             if pr.is_del or pr.is_refskip or pr.query_position is None:
                 continue
-            if (aln.is_unmapped or aln.is_secondary or aln.is_supplementary
+            if (aln.is_unmapped or aln.is_secondary
                     or aln.is_duplicate or aln.is_qcfail or aln.mapping_quality < mapq):
                 continue
             if aln.query_name in seen:

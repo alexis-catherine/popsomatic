@@ -61,7 +61,9 @@ def near(sorted_pos, p, d):
 
 
 def usable(r, min_mapq):
-    return not (r.is_unmapped or r.is_secondary or r.is_supplementary or r.is_duplicate
+    # Supplementary records are kept: SplitNCigarReads writes every exon block
+    # of a spliced read after the first as one, and the callers count them.
+    return not (r.is_unmapped or r.is_secondary or r.is_duplicate
                 or r.mapping_quality < min_mapq)
 
 
@@ -139,7 +141,7 @@ def main(sm):
         frag_alt = {}
         n_alt_reads = 0
         for r in bam.fetch(c, pos, pos + 1):
-            if r.is_unmapped or r.is_secondary or r.is_supplementary:
+            if r.is_unmapped or r.is_secondary:
                 continue
             q = base_at(r, pos)
             if q is None:

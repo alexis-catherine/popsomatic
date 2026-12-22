@@ -142,6 +142,11 @@ genotypes:
   # empty to skip; a local per-chromosome copy is best on a cluster.
   founder_indel_vcf: https://ftp.ebi.ac.uk/pub/databases/mousegenomes/REL-2112-v8-SNPs_Indels/mgp_REL2021_indels.vcf.gz
   indel_pad: 10
+  # Keep each genome's pseudo-reference FASTAs (about 2.7 GB each, two per
+  # genome) between runs. With false they are temporary: deleted when a run
+  # ends, so a later launch rebuilds them and then redoes the alignments.
+  # Use false only for cohorts with hundreds of genomes run in one go.
+  keep_pseudo: true
   # Where neighbouring markers disagree, the breakpoint is somewhere between
   # them. gap: leave that interval without a haplotype (not patched into the
   # pseudo-reference, not callable). midpoint: split it (old behaviour;

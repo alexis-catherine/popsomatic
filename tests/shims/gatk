@@ -12,5 +12,5 @@ case $tool in
   MergeVcfs) ins=(); a=("$@"); for i in "${!a[@]}"; do [ "${a[$i]}" = "-I" ] && ins+=("${a[$((i+1))]}"); done; bcftools concat -Ou "${ins[@]}" | bcftools sort -Oz -o $(get -O "$@");;
   MergeMutectStats) : > $(get -O "$@");;
   LearnReadOrientationModel) tar czf $(get -O "$@") -T /dev/null;;
-  FilterMutectCalls) cp $(get -V "$@") $(get -O "$@"); fs=$(get --filtering-stats "$@"); [ -z "$fs" ] || printf "#threshold\t0.5\n" > "$fs";;
+  FilterMutectCalls) cp $(get -V "$@") $(get -O "$@"); fs=$(get --filtering-stats "$@"); [ -z "$fs" ] || printf "#<METADATA>threshold=0.5\nfilter\tFP\tFDR\tFN\tFNR\n" > "$fs";;
 esac

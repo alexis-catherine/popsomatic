@@ -121,13 +121,13 @@ rule spikein_mutect2:
         # FilterMutectCalls picks its threshold from the calls it is given, and
         # these are mostly planted variants, so reuse the threshold learned on
         # the sample's real genome-wide calls instead (CONSTANT strategy).
-        thr=$(awk -F'\t' 'tolower($1) ~ /threshold/ && $2 ~ /^[0-9.eE+-]+$/ {{print $2; exit}}' {input.fstats})
-        if [ -n "$thr" ]; then
-            strat="--threshold-strategy CONSTANT --initial-threshold $thr"
-        else
-            echo "WARNING: no threshold in {input.fstats}; FilterMutectCalls learns it from the spiked sites" >> {log}
-            strat=""
+        # GATK writes the line as "#<METADATA>threshold=0.512".
+        thr=$(sed -n 's/^#<METADATA>threshold=//p' {input.fstats} | head -n 1)
+        if ! printf '%s' "$thr" | grep -Eq '^[0-9.eE+-]+$'; then
+            echo "ERROR: no FilterMutectCalls threshold found in {input.fstats}" >> {log}
+            exit 1
         fi
+        strat="--threshold-strategy CONSTANT --initial-threshold $thr"
         gatk FilterMutectCalls -R {input.fa} -V $tmp/raw.vcf.gz $strat -O $tmp/filtered.vcf.gz >> {log} 2>&1
         printf 'sample\\tchrom\\tpos\\tref\\talt\\n' > {output}
         bcftools norm -m- $tmp/filtered.vcf.gz 2>> {log} \

@@ -330,7 +330,7 @@ HET_TEST = {
 # spectrum, signature, spike-in, qtl2 and dndscv outputs use by default.
 # See R/popsomatic.R primary_cfg.
 PRIMARY = {
-    "caller": "mutect2", "exclude": ["apobec1_like", "known_c2u"],
+    "caller": "mutect2", "exclude": ["c2u_class", "apobec1_like", "known_c2u"],
     **(config.get("primary_set") or {}),
 }
 # shearwater.enabled: false drops the beta-binomial caller (Mutect2 only)

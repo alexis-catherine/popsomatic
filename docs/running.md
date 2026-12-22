@@ -84,7 +84,7 @@ Snakemake supports other back ends through [executor plugins](https://snakemake.
 | MarkDuplicates | 32 GB, +16 GB on retry | Java heap is set from the job memory |
 | everything else | 2-16 GB | |
 
-Disk, per library of ~50 M read pairs: FASTQs ~5-8 GB while aligning (set `fetch.keep_fastq: false` to delete them after alignment), final BAM ~3-5 GB, kept because every cohort pileup reads every BAM of the cohort. Plan on ~4 GB per library kept plus ~100 GB of references and indexes. BXD/CC/DO pseudo-references add ~30 GB per genome while it is being called.
+Disk, per library of ~50 M read pairs: FASTQs ~5-8 GB while aligning (set `fetch.keep_fastq: false` to delete them after alignment), final BAM ~3-5 GB, kept because every cohort pileup reads every BAM of the cohort. Plan on ~4 GB per library kept plus ~100 GB of references and indexes. BXD/CC/DO pseudo-references add ~30 GB per genome while it is being aligned (the STAR index, removed afterwards) and ~6 GB per genome that is kept (`genotypes.keep_pseudo`), so that a later launch does not rebuild them and redo the alignments.
 
 ## Software environments without conda
 
