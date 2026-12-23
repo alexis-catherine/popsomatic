@@ -86,7 +86,9 @@ COUNTS_BIN_BP <- 5e6
     if (!length(lines)) break
     lines <- lines[nzchar(lines)]
     if (length(lines)) {
-      fun(fread(text = lines, header = FALSE, col.names = COUNT_COLS, sep = "\t",
+      # one string ending in a newline: older data.table reads a single
+      # line without one as a file name
+      fun(fread(text = paste0(paste(lines, collapse = "\n"), "\n"), header = FALSE, col.names = COUNT_COLS, sep = "\t",
                 colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL))
     }
   }
