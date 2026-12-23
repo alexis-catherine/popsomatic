@@ -14,6 +14,10 @@
 # By tissue (<cohort>.apobec1_by_tissue.tsv): medians and ranges across
 # libraries, for a first look at tissue differences.
 suppressPackageStartupMessages(library(data.table))
+# Read totals summed over deep libraries can pass 2^31 and come back from
+# fread as integer64, which fifelse() below rejects without bit64: read them
+# as doubles.
+options(datatable.integer64 = "double")
 log <- file(snakemake@log[[1]], open = "wt")
 sink(log, type = "message")
 
@@ -46,7 +50,10 @@ if (nrow(sites)) {
   per <- merge(per, s, by = "sample", all.x = TRUE)
   per <- merge(per, apob, by = "sample", all.x = TRUE)
 }
-ratio <- function(a, b) fifelse(b > 0, a / b, NA_real_)
+ratio <- function(a, b) {
+  a <- as.numeric(a); b <- as.numeric(b)
+  fifelse(b > 0, a / b, NA_real_)
+}
 per[, `:=`(
   utr3_c2u_index = ratio(utr3_c2u, utr3_c_cov),
   utr3_g2a_index = ratio(utr3_g2a, utr3_g_cov)

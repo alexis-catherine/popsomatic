@@ -67,6 +67,32 @@ check(sw[sample == "a1_liv" & pos == 100, call], "shearwater calls the private s
 check(!any(sw[pos == 200, call]), "shearwater rejects the shared site")
 check(!any(sw[sample != "a1_liv" & pos == 100, call]), "no call in samples without alt")
 
+# count matrix read in genomic bins / at kept positions: same rows as whole.
+# Two pileup groups per chunk (pseudo-reference modes) are written one after
+# the other, so a position's rows are not adjacent in the file.
+cq <- data.table(
+  chrom = c("1", "1", "2", "1", "1", "2"), pos = c(10L, 3000010L, 5L, 10L, 3000010L, 5L),
+  ref = c("A", "C", "G", "A", "T", "G"), alts = c("C,<*>", "T,<*>", "<*>", "<*>", "<*>", "A,<*>"),
+  sample = c("b1", "b1", "b1", "d1", "d1", "d1"),
+  ad = c("40,5,0", "30,3,0", "20,0", "50,0", "33,0", "18,4,0"),
+  adf = c("20,3,0", "15,2,0", "10,0", "25,0", "16,0", "9,2,0"),
+  adr = c("20,2,0", "15,1,0", "10,0", "25,0", "17,0", "9,2,0"))
+cf <- tempfile(fileext = ".tsv.gz")
+fwrite(cq, cf, sep = "\t", col.names = FALSE, quote = FALSE)
+whole <- read_counts(cf)
+srt <- function(x) { x <- copy(x); setkey(x, NULL); setorderv(x, names(x)) }
+check(nrow(whole) == 5 && whole[sample == "d1" & pos == 10L, alt_n] == 0, "read_counts whole")
+binned <- counts_by_bin(cf, function(x) x, tmpdir = tempdir(), bin_bp = 1e6, block_lines = 2)
+check(isTRUE(all.equal(srt(whole), srt(binned))), "counts_by_bin = whole matrix")
+kept <- read_counts(cf, keep = data.table(chrom = "1", pos = 10L), block_lines = 1)
+check(isTRUE(all.equal(srt(whole[chrom == "1" & pos == 10L]), srt(kept))), "read_counts keep")
+sw_bin <- shearwater_q(counts_by_bin(cf, function(x) {
+  z <- shearwater_p(x, data.table(sample = c("b1", "d1"), animal = c("b", "d")), min_alt = 3)
+  z[alt_n >= 3]
+}, tmpdir = tempdir(), bin_bp = 1e6), min_alt = 3)
+sw_all <- shearwater(whole, data.table(sample = c("b1", "d1"), animal = c("b", "d")), min_alt = 3)
+check(isTRUE(all.equal(srt(sw_bin), srt(sw_all[alt_n >= 3]))), "shearwater by bin = whole")
+
 # strand and class helpers
 check(tx_class("T", "C", "-") == "A>G", "minus-strand T>C is sense A>G")
 check(collapsed_class("A", "G") == "T>C", "collapse A>G to T>C")
