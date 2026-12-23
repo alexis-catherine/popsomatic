@@ -15,9 +15,10 @@ rule shearwater:
         pseudocount=config["shearwater"]["pseudocount"],
         fdr=config["shearwater"]["fdr"],
         min_alt=config["shearwater"]["min_alt_reads"],
+    # shearwater.R reads the count matrix one genomic bin at a time.
     resources:
-        mem_mb=16000,
-        runtime=240,
+        mem_mb=lambda wc, attempt: 16000 * attempt,
+        runtime=lambda wc, attempt: 1440 * attempt,
     log:
         "logs/cohort/{ref}/{cohort}/shearwater.log",
     conda:

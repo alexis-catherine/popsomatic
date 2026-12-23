@@ -20,8 +20,12 @@ rule recurrence_pon:
         min_alt=config["pon"]["min_alt_reads"],
         min_vaf=config["pon"]["min_vaf"],
         min_animals=lambda wc: config["modes"][cohort_mode(wc.cohort)]["pon_min_animals"],
+    # recurrence_pon.R reads the count matrix one genomic bin at a time, so
+    # memory no longer grows with the cohort; time does (about 10 us per
+    # sample x site row).
     resources:
-        mem_mb=16000,
+        mem_mb=lambda wc, attempt: 16000 * attempt,
+        runtime=lambda wc, attempt: 1440 * attempt,
     log:
         "logs/cohort/{ref}/{cohort}/recurrence.log",
     conda:

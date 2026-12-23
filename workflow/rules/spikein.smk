@@ -156,6 +156,10 @@ rule spikein_counts:
             "results/bam/{{ref}}/{s}.bam",
             s=[s for s in cohort_samples(wc.ref, samples.loc[wc.sample, "cohort"]) if s != wc.sample],
         ),
+        bais=lambda wc: expand(
+            "results/bam/{{ref}}/{s}.bam.bai",
+            s=[s for s in cohort_samples(wc.ref, samples.loc[wc.sample, "cohort"]) if s != wc.sample],
+        ),
         sites="results/spikein/{ref}/{sample}/sites.tsv",
         fa=lambda wc: sorted(
             {call_fa(s, wc.ref) for s in cohort_samples(wc.ref, samples.loc[wc.sample, "cohort"])}
@@ -166,8 +170,8 @@ rule spikein_counts:
         mpileup=MPILEUP,
         groups=spikein_pileup_groups,
     resources:
-        mem_mb=4000,
-        runtime=120,
+        mem_mb=8000,
+        runtime=lambda wc, attempt: 240 * attempt,
     log:
         "logs/spikein/{ref}/{sample}/counts.log",
     conda:
@@ -181,7 +185,11 @@ rule spikein_counts:
         if [ ! -s {input.sites} ]; then : | gzip > {output}; rm -rf $tmp; exit 0; fi
         for g in {params.groups}; do
             echo "${{g#*=}}" | tr ',' '\\n' > $tmp/bams.txt
-            bcftools mpileup -f "${{g%%=*}}" -T {input.sites} -b $tmp/bams.txt \
+            # -R (regions, read through the BAM indexes) and not -T (targets,
+            # which streams every BAM from start to end): the same counts
+            # (tested; only the order of zero-count ALT alleles at a tie can
+            # differ) in seconds instead of hours with 100+ cohort BAMs.
+            bcftools mpileup -f "${{g%%=*}}" -R {input.sites} -b $tmp/bams.txt \
                 {params.mpileup} -Ou 2>> {log} \
               | bcftools query -f '[%CHROM\\t%POS\\t%REF\\t%ALT\\t%SAMPLE\\t%AD\\t%ADF\\t%ADR\\n]' 2>> {log}
         done | gzip > {output}

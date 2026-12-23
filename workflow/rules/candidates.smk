@@ -85,7 +85,7 @@ rule cohort_counts_chunk:
         ),
     resources:
         mem_mb=8000,
-        runtime=720,
+        runtime=lambda wc, attempt: 720 * attempt,
     log:
         "logs/cohort/{ref}/{cohort}/counts_{chunk}.log",
     conda:

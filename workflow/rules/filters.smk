@@ -125,9 +125,11 @@ rule filter_calls:
         primary=PRIMARY,
         germline_vaf_test=lambda wc: vaf_test(cohort_mode(wc.cohort)),
         het_test=HET_TEST,
+    # reads cohort counts only at call / known het positions, but loads every
+    # sample's callable BED, support table and calls
     resources:
-        mem_mb=16000,
-        runtime=120,
+        mem_mb=lambda wc, attempt: 32000 * attempt,
+        runtime=lambda wc, attempt: 480 * attempt,
     log:
         "logs/calls/{ref}/{cohort}.log",
     conda:

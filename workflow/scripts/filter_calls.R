@@ -1,8 +1,6 @@
 source(file.path(snakemake@scriptdir, "_common.R"))
 p <- snakemake@params
 samples <- read_samples(snakemake@input$samples)
-counts <- read_counts(snakemake@input$counts)
-cohort_s <- unique(counts$sample)
 rec <- fread(snakemake@input$recurrence, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt")))
 # shearwater.enabled: false -> no Shearwater table, Mutect2 calls only
 sw_path <- unlist(snakemake@input$shearwater)
@@ -40,6 +38,18 @@ c2u_path <- unlist(snakemake@input$c2u)
 germ_path <- unlist(snakemake@input$germline)
 germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ_path[1]) > 0)
   fread(germ_path[1], sep = "\t", colClasses = list(character = c("genome", "chrom"))) else NULL
+# Cohort counts only at the positions used below (Mutect2 calls, Shearwater
+# calls, known germline het sites): every use of the matrix in this script
+# is a merge on those positions, and the whole matrix of a large cohort
+# does not fit in memory.
+keep_pos <- unique(rbindlist(list(
+  mutect[, .(chrom, pos = as.integer(pos))],
+  sw[call == TRUE, .(chrom, pos = as.integer(pos))],
+  if (!is.null(germline) && all(c("gt", "chrom", "pos") %in% names(germline)))
+    germline[gt == "het", .(chrom = as.character(chrom), pos = as.integer(pos))]
+)))
+counts <- read_counts(snakemake@input$counts, keep = keep_pos)
+message(sprintf("cohort counts: %d sample x site-allele rows at %d positions", nrow(counts), nrow(keep_pos)))
 mode_cfg <- p$mode_cfg
 if (is.null(mode_cfg$max_vaf) || identical(mode_cfg$max_vaf, "None")) mode_cfg$max_vaf <- NULL
 cohort_samples <- samples[sample %chin% callable$sample]

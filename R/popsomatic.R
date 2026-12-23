@@ -14,14 +14,92 @@ revcomp <- function(x) {
 # ---------------------------------------------------------------------------
 COUNT_COLS <- c("chrom", "pos", "ref", "alts", "sample", "ad", "adf", "adr")
 
-read_counts <- function(path) {
+#' Read a cohort count matrix (bcftools query output, gzipped or plain).
+#' keep: optional data.table with chrom and pos. Only the rows of those
+#' positions are parsed (every sample's row at a kept position is kept, so
+#' the result at those positions is the same as with the whole file). The
+#' file is read in blocks, so memory follows the kept rows, not the file.
+read_counts <- function(path, keep = NULL, block_lines = COUNTS_BLOCK_LINES) {
   if (!file.exists(path) || !length(readLines(path, n = 1L, warn = FALSE))) {
     return(empty_counts())
   }
-  raw <- fread(path, header = FALSE, col.names = COUNT_COLS, sep = "\t",
-               colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL)
+  if (is.null(keep)) {
+    raw <- fread(path, header = FALSE, col.names = COUNT_COLS, sep = "\t",
+                 colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL)
+    return(parse_counts(raw))
+  }
+  want <- unique(paste(keep$chrom, keep$pos, sep = "\t"))
+  if (!length(want)) return(empty_counts())
+  parts <- list()
+  .for_each_raw_block(path, block_lines, function(raw) {
+    raw <- raw[paste(chrom, pos, sep = "\t") %chin% want]
+    if (nrow(raw)) parts[[length(parts) + 1L]] <<- raw
+  })
+  parse_counts(rbindlist(parts))
+}
+
+#' Apply fun() to the parsed counts of one genomic bin at a time (bin_bp of
+#' one contig) and rbind the results. Every row of a position lands in the
+#' same bin, whatever its place in the file (pseudo-reference cohorts write
+#' one pileup per genome, one after another, inside each chunk), so a
+#' function that works per site (recurrence, Shearwater p-values) gives the
+#' same rows as on the whole matrix. Memory follows the largest bin. The bins
+#' are written as plain text under tmpdir and removed afterwards.
+counts_by_bin <- function(path, fun, tmpdir = tempdir(), bin_bp = COUNTS_BIN_BP,
+                          block_lines = COUNTS_BLOCK_LINES) {
+  if (!file.exists(path) || !length(readLines(path, n = 1L, warn = FALSE))) {
+    return(fun(empty_counts()))
+  }
+  dir.create(tmpdir, recursive = TRUE, showWarnings = FALSE)
+  dir <- tempfile("counts_bins_", tmpdir = tmpdir)
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  bins <- character()
+  n_rows <- 0
+  .for_each_raw_block(path, block_lines, function(raw) {
+    b <- paste0(raw$chrom, ":", raw$pos %/% bin_bp)
+    for (u in unique(b)) {
+      id <- match(u, bins)
+      if (is.na(id)) { bins <<- c(bins, u); id <- length(bins) }
+      fwrite(raw[b == u], file.path(dir, sprintf("%07d.tsv", id)), append = TRUE,
+             sep = "\t", col.names = FALSE, quote = FALSE)
+    }
+    n_rows <<- n_rows + nrow(raw)
+  })
+  message(sprintf("counts_by_bin: %.0f rows in %d bins of %g bp", n_rows, length(bins), bin_bp))
+  out <- lapply(seq_along(bins), function(id) {
+    raw <- fread(file.path(dir, sprintf("%07d.tsv", id)), header = FALSE, col.names = COUNT_COLS,
+                 sep = "\t", colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL)
+    fun(parse_counts(raw))
+  })
+  rbindlist(out, fill = TRUE)
+}
+
+COUNTS_BLOCK_LINES <- 2e6
+COUNTS_BIN_BP <- 5e6
+
+.for_each_raw_block <- function(path, block_lines, fun) {
+  con <- if (grepl("\\.gz$", path)) gzfile(path, "r") else file(path, "r")
+  on.exit(close(con))
+  repeat {
+    lines <- readLines(con, n = block_lines, warn = FALSE)
+    if (!length(lines)) break
+    lines <- lines[nzchar(lines)]
+    if (length(lines)) {
+      # one string ending in a newline: older data.table reads a single
+      # line without one as a file name
+      fun(fread(text = paste0(paste(lines, collapse = "\n"), "\n"), header = FALSE, col.names = COUNT_COLS, sep = "\t",
+                colClasses = list(character = c(1, 3:8), integer = 2), na.strings = NULL))
+    }
+  }
+  invisible(NULL)
+}
+
+#' Raw query rows -> long table (one row per sample x site x allele).
+parse_counts <- function(raw) {
   if (!nrow(raw)) return(empty_counts())
-  complete_alleles(raw, expand_alleles(raw))
+  ad <- .int_cols(raw$ad); adf <- .int_cols(raw$adf); adr <- .int_cols(raw$adr)
+  complete_alleles(raw, expand_alleles(raw, ad, adf, adr), ad, adf, adr)
 }
 
 #' Give every sample piled up at a site a row (alt_n = 0) for every allele
@@ -29,12 +107,11 @@ read_counts <- function(path) {
 #' by itself; pileups split by calling reference (one per genome in the
 #' pseudo-reference modes) list only each group's own alleles, and the
 #' recurrence panel and beta-binomial background need the zero counts.
-complete_alleles <- function(raw, out) {
+complete_alleles <- function(raw, out, ad = .int_cols(raw$ad), adf = .int_cols(raw$adf),
+                             adr = .int_cols(raw$adr)) {
   if (!nrow(out)) return(out)
-  ad <- .split_int(raw$ad); adf <- .split_int(raw$adf); adr <- .split_int(raw$adr)
   site <- data.table(chrom = raw$chrom, pos = raw$pos, ref = toupper(raw$ref), sample = raw$sample,
-                     depth = vapply(ad, sum, 0L), depth_f = vapply(adf, sum, 0L),
-                     depth_r = vapply(adr, sum, 0L))
+                     depth = .row_sum(ad), depth_f = .row_sum(adf), depth_r = .row_sum(adr))
   site <- unique(site, by = c("chrom", "pos", "ref", "sample"))
   alleles <- unique(out[, .(chrom, pos, ref, alt)])
   full <- merge(site, alleles, by = c("chrom", "pos", "ref"), allow.cartesian = TRUE)
@@ -50,30 +127,44 @@ empty_counts <- function() {
              alt_f = integer(), alt_r = integer(), depth_f = integer(), depth_r = integer())
 }
 
-.split_int <- function(x) {
-  lapply(strsplit(x, ",", fixed = TRUE), function(v) {
+#' Comma-separated integer fields -> list of integer columns (field k of
+#' every row; missing or non-numeric fields are 0). Vectorised: a list of
+#' one vector per row cost about 1 KB per row on cohort-sized matrices.
+.int_cols <- function(x) {
+  cols <- if (length(x)) tstrsplit(x, ",", fixed = TRUE, fill = NA_character_) else list()
+  if (!length(cols)) cols <- list(rep(NA_character_, length(x)))
+  lapply(cols, function(v) {
     v <- suppressWarnings(as.integer(v)); v[is.na(v)] <- 0L; v
   })
 }
 
+.row_sum <- function(cols) Reduce(`+`, cols)
+
+.col_or_zero <- function(cols, k, n) if (k <= length(cols)) cols[[k]] else integer(n)
+
 #' One row per sample x site x non-reference allele (the mpileup '<*>' is dropped).
-expand_alleles <- function(raw) {
-  alts <- strsplit(raw$alts, ",", fixed = TRUE)
-  ad <- .split_int(raw$ad); adf <- .split_int(raw$adf); adr <- .split_int(raw$adr)
-  n_alt <- lengths(alts)
-  idx <- rep(seq_len(nrow(raw)), n_alt)
-  j <- sequence(n_alt)                           # allele index among ALTs
-  get_j <- function(lst, k) mapply(function(v, kk) if (length(v) >= kk) v[kk] else 0L,
-                                   lst[idx], k, USE.NAMES = FALSE)
-  out <- data.table(
-    chrom = raw$chrom[idx], pos = raw$pos[idx], ref = toupper(raw$ref[idx]),
-    alt = unlist(alts, use.names = FALSE), sample = raw$sample[idx],
-    depth = vapply(ad, sum, 0L)[idx],
-    alt_n = get_j(ad, j + 1L),
-    alt_f = get_j(adf, j + 1L), alt_r = get_j(adr, j + 1L),
-    depth_f = vapply(adf, sum, 0L)[idx], depth_r = vapply(adr, sum, 0L)[idx]
-  )
-  out[alt %chin% c("A", "C", "G", "T") & ref %chin% c("A", "C", "G", "T")]
+expand_alleles <- function(raw, ad = .int_cols(raw$ad), adf = .int_cols(raw$adf),
+                           adr = .int_cols(raw$adr)) {
+  n <- nrow(raw)
+  alts <- if (n) tstrsplit(raw$alts, ",", fixed = TRUE, fill = NA_character_) else list()
+  ref <- toupper(raw$ref)
+  ok_ref <- ref %chin% c("A", "C", "G", "T")
+  depth <- .row_sum(ad); depth_f <- .row_sum(adf); depth_r <- .row_sum(adr)
+  pieces <- lapply(seq_along(alts), function(j) {
+    i <- which(alts[[j]] %chin% c("A", "C", "G", "T") & ok_ref)
+    if (!length(i)) return(NULL)
+    data.table(.i = i, .j = j, chrom = raw$chrom[i], pos = raw$pos[i], ref = ref[i],
+               alt = alts[[j]][i], sample = raw$sample[i], depth = depth[i],
+               alt_n = .col_or_zero(ad, j + 1L, n)[i],
+               alt_f = .col_or_zero(adf, j + 1L, n)[i], alt_r = .col_or_zero(adr, j + 1L, n)[i],
+               depth_f = depth_f[i], depth_r = depth_r[i])
+  })
+  out <- rbindlist(pieces)
+  if (!nrow(out)) return(empty_counts()[, .(chrom, pos, ref, alt, sample, depth, alt_n, alt_f, alt_r,
+                                            depth_f, depth_r)])
+  setorder(out, .i, .j)
+  out[, c(".i", ".j") := NULL]
+  out[]
 }
 
 # ---------------------------------------------------------------------------
@@ -275,11 +366,19 @@ germline_vaf_fail <- function(vaf, p_het, test = "cap", max_vaf = NULL, alpha = 
 #' handled by the cross-tissue filter). Both strands must be significant.
 shearwater <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, fdr = 0.05,
                        min_alt = 3) {
+  x <- shearwater_p(counts, samples, rho = rho, pseudocount = pseudocount, min_alt = min_alt)
+  shearwater_q(x, fdr = fdr, min_alt = min_alt)
+}
+
+#' Shearwater per-site step: background and p-values (no multiple testing).
+#' Works on any set of whole sites, so it can run one genomic bin at a time
+#' (counts_by_bin) with shearwater_q() applied once to all bins' rows.
+shearwater_p <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, min_alt = 3) {
   x <- merge(counts, samples[, .(sample, animal)], by = "sample")
   if (!nrow(x)) {
     return(data.table(sample = character(), chrom = character(), pos = integer(),
                       ref = character(), alt = character(), alt_n = integer(),
-                      depth = integer(), p = numeric(), q = numeric(), call = logical()))
+                      depth = integer(), p = numeric()))
   }
   key <- c("chrom", "pos", "ref", "alt")
   tot <- x[, .(Xf = sum(alt_f), Nf = sum(depth_f), Xr = sum(alt_r), Nr = sum(depth_r)), by = key]
@@ -296,10 +395,22 @@ shearwater <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, fdr = 0.0
     x[test, p_r := pbb_upper(alt_r, depth_r, mu_r, rho)]
   }
   x[, p := pmax(p_f, p_r)]
+  x[, .(sample, chrom, pos, ref, alt, alt_n, depth, alt_f, alt_r, mu_f, mu_r, p_f, p_r, p)]
+}
+
+#' Shearwater multiple testing: BH over every tested row (alt_n >= min_alt)
+#' of the cohort; a call needs q < fdr.
+shearwater_q <- function(x, fdr = 0.05, min_alt = 3) {
+  if (!nrow(x) || !"mu_f" %in% names(x)) {
+    return(data.table(sample = character(), chrom = character(), pos = integer(),
+                      ref = character(), alt = character(), alt_n = integer(),
+                      depth = integer(), p = numeric(), q = numeric(), call = logical()))
+  }
   x[, q := 1]
+  test <- x$alt_n >= min_alt
   if (any(test)) x[test, q := p.adjust(p, "BH")]
   x[, call := test & q < fdr]
-  x[, .(sample, chrom, pos, ref, alt, alt_n, depth, alt_f, alt_r, mu_f, mu_r, p_f, p_r, p, q, call)]
+  x[]
 }
 
 # ---------------------------------------------------------------------------
