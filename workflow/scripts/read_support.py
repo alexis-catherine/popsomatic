@@ -2,8 +2,10 @@
 
 Candidates are the sample's Mutect2 PASS SNVs plus its beta-binomial calls.
 For each site, reads are counted once per fragment (mates de-duplicated),
-skipping duplicates, secondary/supplementary/QC-fail reads, MAPQ < min_mapq
-and base quality < min_baseq. A base is masked when it lies within
+skipping duplicates, secondary and QC-fail reads, MAPQ < min_mapq and base
+quality < min_baseq. Supplementary records are counted: SplitNCigarReads
+writes every exon block of a spliced read after the first as a supplementary
+record, and samtools depth, bcftools mpileup and Mutect2 all count those. A base is masked when it lies within
 end_mask bp of the end of its aligned block. Blocks end at read ends, soft
 clips, deletions and (after SplitNCigarReads) splice junctions, so this
 masks read ends and junction-adjacent bases in one rule.
@@ -19,7 +21,7 @@ Speed: reads are taken from bam.fetch and placed on the site by one pass over
 each CIGAR, not through the htslib pileup engine, which builds every column
 from the first overlapping read's start and cost about 4 us per read at deep
 sites (about 0.7 us now; counts are identical). Duplicate, secondary,
-supplementary, QC-fail and low-MAPQ reads are dropped on their flags first.
+QC-fail and low-MAPQ reads are dropped on their flags first.
 The log reports progress every 5 minutes (sites done / total) and lists the
 sites that took 10 s or more, with their counted depth.
 """
@@ -116,7 +118,9 @@ def locate(aln, pos0):
     return None, -1
 
 
-SKIP_FLAGS = 0x4 | 0x100 | 0x800 | 0x400 | 0x200  # unmapped secondary supplementary duplicate qcfail
+# unmapped, secondary, duplicate, QC-fail. Not supplementary (0x800): after
+# SplitNCigarReads that flag marks the later exon blocks of spliced reads.
+SKIP_FLAGS = 0x4 | 0x100 | 0x400 | 0x200
 
 
 def site_reads(bam, chrom, pos0, mapq):

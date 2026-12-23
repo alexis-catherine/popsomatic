@@ -16,6 +16,13 @@
 # The same founder probabilities are exported to r/qtl2 (mapping.smk).
 
 GENO = config.get("genotypes", {})
+# genotypes.keep_pseudo (default true): keep each genome's pseudo-reference
+# FASTAs and their .fai/.dict. As temp() files they were deleted when a run
+# ended, and the next launch (calling after an `--until mask_block_ends` run,
+# or any later rerun) rebuilt them and then redid every job downstream of
+# them, starting with the alignments. false restores temp(), for cohorts
+# with hundreds of genomes (DO) that are run start to finish in one go.
+pseudo_keep = (lambda path: path) if GENO.get("keep_pseudo", True) else temp
 # Between two neighbouring markers with different haplotype calls: "gap"
 # leaves the interval without a haplotype (not patched, not callable);
 # "midpoint" splits it (patches the wrong alleles into up to half of it).
@@ -266,13 +273,13 @@ rule pseudo_fasta:
     SNVs written into the common reference (coordinates unchanged, so the
     common annotation, territory and callable bases apply as they are).
     Reads are aligned, piled up and called against it (common.smk call_fa);
-    temp, so it is removed once the genome's last calling job is done."""
+    kept between runs unless genotypes.keep_pseudo is false."""
     input:
         fa=f"results/refs/{COMMON}/genome.fa",
         vcf=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz",
         tbi=lambda wc: f"results/genotypes/{genome_cohort(wc.gid)}/germline.vcf.gz.tbi",
     output:
-        temp("results/pseudo/{gid}/genome.fa"),
+        "results/pseudo/{gid}/genome.fa",
     log:
         "logs/pseudo/{gid}/consensus.log",
     conda:
@@ -323,7 +330,7 @@ rule calling_fasta:
         fa="results/pseudo/{gid}/genome.fa",
         vcf="results/genotypes/genomes/{gid}.rna_homalt.vcf",
     output:
-        temp("results/pseudo/{gid}/calling.fa"),
+        pseudo_keep("results/pseudo/{gid}/calling.fa"),
     log:
         "logs/pseudo/{gid}/calling.log",
     conda:
@@ -343,8 +350,8 @@ rule pseudo_faidx_dict:
     input:
         "results/pseudo/{gid}/{fa}.fa",
     output:
-        fai=temp("results/pseudo/{gid}/{fa}.fa.fai"),
-        dict=temp("results/pseudo/{gid}/{fa}.dict"),
+        fai=pseudo_keep("results/pseudo/{gid}/{fa}.fa.fai"),
+        dict=pseudo_keep("results/pseudo/{gid}/{fa}.dict"),
     wildcard_constraints:
         fa="genome|calling",
     log:
