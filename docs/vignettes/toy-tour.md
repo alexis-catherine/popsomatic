@@ -72,9 +72,9 @@ cut -f1,3,9,19-21,27-29 results/calls/B6toy/inbred-B6.burden.tsv
 
 ```tsv
 sample  line  callable_bp  primary_set                                     n_primary  rate_primary  n_both  n_mutect2  n_shearwater
-B6_1    B6    3196         either;-editing_class;-apobec1_like;-known_c2u  1          0.000313      1       1          1
-B6_2    B6    3196         either;-editing_class;-apobec1_like;-known_c2u  1          0.000313      1       1          1
-B6_3    B6    3196         either;-editing_class;-apobec1_like;-known_c2u  1          0.000313      1       1          1
+B6_1    B6    3196         either;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07  1          0.000313      1       1          1
+B6_2    B6    3196         either;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07  1          0.000313      1       1          1
+B6_3    B6    3196         either;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07  1          0.000313      1       1          1
 ```
 
 `primary_set` spells out which calls the headline `n_primary` counts: here PASS calls of either caller, minus the A-to-I editing class and APOBEC1-like C-to-U calls. (The toy config uses `either` so that CI, which replaces GATK with a stub, still has calls; the real default is `mutect2` and also drops the whole C-to-U class.) The other 70-odd columns are robustness versions of the same count; [Outputs](../outputs.md) lists them.
