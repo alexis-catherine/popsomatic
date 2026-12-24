@@ -34,7 +34,9 @@ that is expected. It clears the job's `SLURM_*` variables before submitting
 | 2a | BXD downloads | `popsomatic-bxd` | `--until fetch_sra`, 4 downloads | now, in parallel with 1 | DTN partition; 472 runs |
 | 2b | BXD alignment | `popsomatic-bxd` | `--until mask_block_ends` | `afterok` 2a | per-line pseudo-references; lower priority (`--nice`) than 1 |
 | 3 | BXD calling | `popsomatic-bxd` | to the end | after issue #20 is settled | not queued |
-| 4 | CC / DO | — | downloads only | optional, needs sample sheets | not queued |
+| 4a | DO aging kidney + heart | `popsomatic-ccdo` | `--until fetch_sra` | now (DTN partition) | `config/do_jac.yaml`; 188 mice x 2 tissues, 775 runs; first, since older mice should carry more mutations |
+| 4b | CC liver, kidney, heart | `popsomatic-ccdo` | `--until fetch_sra` | after 4a | `config/cc_unc.yaml`; 58 lines x 2 mice x 3 tissues, 1,170 runs |
+| 4c | CC / DO alignment and calling | `popsomatic-ccdo` | to the end | after BXD calling has worked at full size | needs the GBRS bundle and apptainer (below) |
 
 BXD alignment does not wait for issue #20. Reads are aligned to each line's
 SNV pseudo-reference (GRCm39 + the line's homozygous DBA/2J SNVs from
@@ -62,12 +64,36 @@ Gbp of reads); FASTQ.gz is taken as about the size of the .sra files.
 | BXD heart GSE348752 + GSE347831 (BXD, B6, D2 only) | 225 | ~1.55 Tbp PE150 | ~0.45 TB | ~0.8 TB |
 | BXD cecum PRJNA953833 (host RNA only) | 80 | 0.15 Tbp SE75 | 0.05 TB | ~0.08 TB |
 | **BXD total** | 455 | ~2.8 Tbp | **~0.9-1.2 TB** | **~1.4 TB** (+ ~0.15 TB pseudo indexes while aligning) |
-| CC GSE199702 (3 tissues) | 348 | 1.11 Tbp SE100 | 0.34 TB | ~0.55 TB |
-| DO kidney GSE121330 + heart PRJNA510989 | 380 | 1.64 Tbp SE100 | 0.91 TB | ~0.8 TB |
+| CC GSE199702 (3 tissues) | 348 | 1.11 Tbp SE100 | 0.54 TB | ~0.55 TB (+ ~0.3 TB pseudo-reference FASTAs, 58 lines) |
+| DO kidney GSE121330 + heart PRJNA510989 | 376 | 1.64 Tbp SE100 | 1.31 TB | ~0.8 TB (+ ~1.0 TB pseudo-reference FASTAs, 188 animals) |
 | Attie DO HF/HS, 5 tissues | ~2,280 | ~22 Tbp | ~6.9 TB | ~11 TB |
 
 FASTQs are deleted as each library is aligned (`fetch.keep_fastq: false`).
 The MGP SNP + indel VCFs add about 25 GB.
+
+CC and DO FASTQ sizes were refreshed on Dec 24 2026 from ENA's
+`fastq_bytes` (gzipped FASTQ, which for these older HiSeq runs is larger
+than the .sra files). Each CC line and DO animal also gets its own
+pseudo-reference (`genome.fa` + `calling.fa`, about 5.4 GB per genome,
+kept with `genotypes.keep_pseudo: true`), which the first estimate left
+out. Peak for DO is about 3.3 TB and for CC about 1.5 TB.
+
+## CC and DO (`popsomatic-ccdo`)
+
+Sheets: `python scripts/ccdo_sheets.py do config/samples_do.tsv config/units_do.tsv`
+(and `cc ...`), from public GEO and ENA metadata. DO mode needs two tissues
+per animal, so the 4 heart-only DO mice are left out.
+
+Downloads need nothing beyond the usual setup except the GBRS reference
+bundle (Zenodo 8186981): the workflow plan reads its grid file even for
+`--until fetch_sra`. Only the small files are needed (about 2 GB; the
+founder FASTAs and GTFs are not used).
+
+Before alignment: `gbrs_sample` runs in a container
+(`genotypes.gbrs.container`), which Snakemake uses only with
+`--software-deployment-method conda apptainer` (and `module load apptainer`
+in the driver's environment). Check that the image can be pulled on
+redwood before launching alignment.
 
 ## Setup (once per run)
 
