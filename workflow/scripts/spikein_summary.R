@@ -1,8 +1,9 @@
 # Recall per sample, line and target VAF, and burden corrected by each
 # sample's recall: n_primary / recall_primary (headline) and n_both /
 # recall_both. recall_primary uses the primary set's caller
-# (primary_set.caller) plus the read filters. The primary set's flag
-# exclusions (APOBEC1-like, known C>U) are not applied to planted sites.
+# (primary_set.caller) plus the read filters and primary_set.min_vaf. The
+# primary set's flag and class exclusions (APOBEC1-like, known C>U, sense
+# A>T) are not applied to planted sites.
 # Recall is measured on planted
 # SNVs at the sample's own callable sites, so it covers caller and filter
 # sensitivity, not alignment bias.
@@ -10,8 +11,13 @@ source(file.path(snakemake@scriptdir, "_common.R"))
 ev <- rbindlist(lapply(snakemake@input$evals, fread, sep = "\t",
                        colClasses = list(character = c("sample", "chrom"))), fill = TRUE)
 pcaller <- if (is.null(snakemake@params$primary_caller)) "mutect2" else snakemake@params$primary_caller
+# primary_set.min_vaf applies to planted sites too (on their observed VAF),
+# so that recall_primary is the recall of the set n_primary counts
+pvaf <- snakemake@params$primary_min_vaf
+pvaf <- if (is.null(pvaf)) 0 else as.numeric(pvaf)
 if (nrow(ev)) ev[, primary := read_filters & switch(pcaller,
-  mutect2 = mutect2, both = mutect2 & shearwater, either = mutect2 | shearwater, shearwater = shearwater)]
+  mutect2 = mutect2, both = mutect2 & shearwater, either = mutect2 | shearwater, shearwater = shearwater) &
+  (pvaf <= 0 | (!is.na(obs_vaf) & obs_vaf >= pvaf))]
 burden <- fread(snakemake@input$burden, sep = "\t", colClasses = list(character = "sample"))
 
 rec <- function(dt, by) {

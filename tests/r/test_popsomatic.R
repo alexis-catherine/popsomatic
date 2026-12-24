@@ -143,7 +143,7 @@ check(calls3$c2u_class && calls3$pass && !calls3$primary && !calls3$primary_elig
       "sense C>T is the C-to-U class and out of the default primary set")
 check(b[sample == "a1_liv", n_primary] == 0 && b[sample == "a1_liv", n_primary_with_c2u_class] == 1 &&
       b[sample == "a1_liv", n_c2u_class] == 1 && b[sample == "a1_liv", n_primary_ga_tx] == 0 &&
-      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-c2u_class;-apobec1_like;-known_c2u",
+      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-c2u_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07",
       "default primary set drops the C-to-U class and reports it")
 calls3o <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                        mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
@@ -153,7 +153,7 @@ calls3o <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), su
 check(calls3o$primary && calls3o$primary_eligible, "PASS Mutect2 call is in the primary set (C-to-U class kept)")
 bo <- burden_table(calls3, callable, samples, list(exclude = list("apobec1_like", "known_c2u")))
 check(bo[sample == "a1_liv", n_primary] == 1 && abs(bo[sample == "a1_liv", rate_primary] - 1e-3) < 1e-15 &&
-      bo[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u" &&
+      bo[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07" &&
       bo[sample == "a2_liv", n_primary] == 0, "primary burden and its label")
 a4 <- calls3$alt_f + calls3$alt_r
 check(bo[sample == "a1_liv", n_primary_alt4] == as.integer(a4 >= 4), "n_primary_alt4 counts >= 4 alt fragments")
@@ -179,6 +179,51 @@ check(identical(primary_mask(pm), c(TRUE, FALSE, FALSE, FALSE)) &&
       identical(call_set_mask(pm, "either"), c(TRUE, TRUE, FALSE, TRUE)), "primary and named call-set masks")
 check(inherits(try(primary_cfg(list(exclude = "tcw")), silent = TRUE), "try-error") &&
       inherits(try(primary_cfg(list(caller = "any")), silent = TRUE), "try-error"), "primary_set validated")
+# primary_set.exclude_tx and min_vaf: sense A>T out (and T:A>A:T of unknown
+# strand), sense T>A kept; calls under the VAF floor out; both switchable
+px <- data.table(caller = "mutect2", editing_class = FALSE, c2u_class = FALSE,
+                 class_tx = c("A>T", "T>A", "T>A", "A>T", "C>A", "C>A"),
+                 class6 = c("T>A", "T>A", "T>A", "T>A", "C>A", "C>A"),
+                 strand = c("+", "-", ".", ".", "+", "+"), vaf = c(0.2, 0.2, 0.2, 0.2, 0.2, 0.05))
+check(identical(primary_mask(px), c(FALSE, TRUE, FALSE, FALSE, TRUE, FALSE)), "sense A>T and VAF < 0.07 leave the primary set")
+check(identical(primary_mask(px, primary_cfg(list(exclude_tx = list(), min_vaf = 0))), rep(TRUE, 6)),
+      "exclude_tx and min_vaf can be switched off")
+check(inherits(try(primary_cfg(list(exclude_tx = "A>U")), silent = TRUE), "try-error") &&
+      inherits(try(primary_cfg(list(min_vaf = 1.5)), silent = TRUE), "try-error"), "exclude_tx and min_vaf validated")
+sc <- strand_classes()
+check(identical(sc[, .(strands = strands[1]), by = class6][order(class6), strands], c(2L, 2L, 1L, 1L, 1L, 2L)) &&
+      identical(sort(sc[strands == 1L & kept == TRUE, tx]), c("G>A", "T>A", "T>C")),
+      "default one-strand classes: C>T (sense G>A), T>A (sense T>A), T>C (sense T>C)")
+check(strand_classes(primary_cfg(list(exclude = list(), exclude_tx = list())), "all")[class6 == "T>C", strands[1]] == 0L &&
+      all(strand_classes(primary_cfg(list(exclude = list(), exclude_tx = list())))[class6 != "T>C", strands] == 2L),
+      "strand classes follow the config")
+# one-strand rates: 5 sense G>A over 500 sense G and 10 C>A over 1000 C+G
+# sites are the same per-site rate, so the two classes get equal shares
+sr_calls <- data.table(sample = "s", pass = TRUE, caller = "mutect2", editing_class = FALSE, c2u_class = FALSE,
+                       class_tx = rep(c("G>A", "C>A", "C>T"), c(5, 10, 7)), class6 = rep(c("C>T", "C>A", "C>T"), c(5, 10, 7)),
+                       strand = "+", vaf = 0.2)
+sr_calls[class_tx == "C>T", c2u_class := TRUE]
+sr_callable <- data.table(sample = "s", callable_A = 1000L, callable_C = 500L, callable_G = 500L, callable_T = 1000L)
+sr_st <- data.table(sample = "s", context = c("AGA", "ACA", "ATA", "AAA", "unknown"), callable = c(500L, 400L, 800L, 900L, 300L))
+sr <- strand_rate_table(sr_calls, sr_callable, sr_st)
+check(sr[class6 == "C>T", n] == 5 && sr[class6 == "C>T", opportunity] == 500 && sr[class6 == "C>T", strands_counted] == 1 &&
+      sr[class6 == "C>A", opportunity] == 1000 && abs(sr[class6 == "C>T", share] - 0.5) < 1e-12 &&
+      abs(sr[class6 == "C>A", share] - 0.5) < 1e-12 && sr[class6 == "T>C", opportunity] == 800,
+      "one-strand class rate uses the kept strand's own sense bases")
+source("R/signatures.R")
+sb_calls <- data.table(sample = "s", sbs96 = rep(c("A[C>T]A", "A[C>A]A", "A[T>C]A"), c(4, 3, 2)))
+sb_tri <- data.table(sample = "s", context = c("ACA", "ATA"), callable = c(1000L, 600L))
+sb_st <- data.table(sample = "s", context = c("TGT", "ACA", "ATA", "TAT"), callable = c(400L, 450L, 250L, 300L))
+sb <- sbs96_table(sb_calls, sb_tri, sb_st, sc)
+check(sb[channel == "A[C>T]A", opportunity_counted] == 400 && sb[channel == "A[C>T]A", n_strand_corrected] == 10 &&
+      sb[channel == "A[C>A]A", n_strand_corrected] == 3 && sb[channel == "A[C>A]A", strands_counted] == 2 &&
+      sb[channel == "A[T>C]A", opportunity_counted] == 250 && abs(sb[channel == "A[T>C]A", n_strand_corrected] - 4.8) < 1e-9 &&
+      sb[channel == "A[C>T]A", n] == 4,
+      "SBS96 one-strand channels scaled by the kept orientation's context (revcomp for sense G>A)")
+check(all(sbs96_table(sb_calls, sb_tri)[, n_strand_corrected == n]), "without strand opportunity the corrected count is the raw count")
+source("R/mapping.R")
+ph <- build_phenotypes(data.table(sample = "s", n_primary = 9L, callable_bp = 1e6), sb, primary = "log_burden")
+check(abs(ph$pheno$frac_CA - 3 / 17.8) < 1e-9, "frac_CA uses strand-corrected counts")
 sp3 <- spectrum_table(calls3)
 check(sp3[set == "primary" & scheme == "collapsed_6_no_AG", sum(n)] == 1 &&
       nrow(spectrum_table(calls3, list(exclude = "apobec1_wcw"))[set == "primary"]) == 0, "primary spectrum set")

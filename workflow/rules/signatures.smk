@@ -60,6 +60,7 @@ rule signature_matrices:
         per_sample="results/signatures/{pool}/samples_sbs96.tsv",
     params:
         pool_by=lambda wc: pool_columns(wc.pool),
+        strand_corrected=bool(SIG.get("strand_corrected", False)),
     wildcard_constraints:
         pool="|".join(POOLS) or "NO_POOL",
     log:

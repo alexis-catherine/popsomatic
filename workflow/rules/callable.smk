@@ -149,3 +149,26 @@ rule opportunity:
         "../envs/python.yaml"
     script:
         "../scripts/opportunity.py"
+
+
+rule strand_opportunity:
+    """Sense-strand trinucleotide opportunity: the callable bases inside
+    genes of one strand, read as the transcript reads them. The denominator
+    of substitution classes that are counted on one transcript strand only
+    (sense G>A, sense T>C, ...; see primary_set and editing.ag_policy)."""
+    input:
+        bed="results/callable/{ref}/{sample}.bed",
+        genes="results/refs/{ref}/genes.bed",
+        fa=lambda wc: call_fa(wc.sample, wc.ref),
+        fai=lambda wc: call_fai(wc.sample, wc.ref),
+    output:
+        "results/callable/{ref}/{sample}.strand_trinuc.tsv",
+    resources:
+        mem_mb=4000,
+        runtime=120,
+    log:
+        "logs/callable/{ref}/{sample}.strand_opportunity.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/strand_opportunity.py"
