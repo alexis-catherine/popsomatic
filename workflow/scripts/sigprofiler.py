@@ -36,9 +36,28 @@ def extract(sm):
 
 
 def assign(sm):
+    import pandas as pd
     from SigProfilerAssignment import Analyzer as Analyze
+    # Samples with no primary calls (or a missing value from the genome
+    # rescaling) give an all-zero or NaN column; SigProfilerAssignment then
+    # divides by zero and stops with "cannot convert float NaN to integer".
+    # Fit only samples with mutations and give the others zero activities.
+    m = pd.read_csv(sm.input.matrix, sep="\t", index_col=0)
+    m = m.apply(pd.to_numeric, errors="coerce").fillna(0)
+    keep = [c for c in m.columns if m[c].sum() > 0]
+    empty = [c for c in m.columns if c not in keep]
+    print(f"{len(keep)} samples with mutations, {len(empty)} without (zero activities): "
+          f"{', '.join(empty) if empty else '-'}")
+    os.makedirs(sm.params.outdir, exist_ok=True)
+    if not keep:
+        sig = pd.read_csv(sm.input.signatures, sep="\t", index_col=0)
+        out = pd.DataFrame(0, index=pd.Index(empty, name="Samples"), columns=sig.columns)
+        out.to_csv(sm.output.activities, sep="\t")
+        return
+    fitted = os.path.join(sm.params.outdir, "input_samples_sbs96.tsv")
+    m[keep].round().astype(int).to_csv(fitted, sep="\t")
     Analyze.decompose_fit(
-        samples=sm.input.matrix, output=sm.params.outdir, signatures=sm.input.signatures,
+        samples=fitted, output=sm.params.outdir, signatures=sm.input.signatures,
         signature_database=sm.input.database,
         input_type="matrix", context_type="96", genome_build=sm.params.genome,
         cosmic_version=float(sm.params.cosmic_version), make_plots=False,
@@ -48,7 +67,11 @@ def assign(sm):
            or [a for a in act if "Decompose_Solution" in a or "Assignment_Solution" in a] or act)
     if not act:
         sys.exit("SigProfilerAssignment produced no activities table")
-    shutil.copy(sorted(act)[0], sm.output.activities)
+    a = pd.read_csv(sorted(act)[0], sep="\t", index_col=0)
+    if empty:
+        z = pd.DataFrame(0, index=pd.Index(empty, name=a.index.name), columns=a.columns)
+        a = pd.concat([a, z])
+    a.to_csv(sm.output.activities, sep="\t")
 
 
 if __name__ == "__main__":
