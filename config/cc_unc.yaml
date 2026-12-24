@@ -1,0 +1,19 @@
+# Overlay for the Collaborative Cross study (GSE199702 / PRJNA821207: 58
+# lines x 1 male + 1 female, liver, kidney and heart of the same mice,
+# NovaSeq SE ~100 bp, no age or diet given). Sheets made by
+# scripts/ccdo_sheets.py (public GEO/ENA metadata only). Run from the
+# root of a dedicated clone:
+#   snakemake --profile profiles/chpc \
+#     --configfile config/config.yaml config/cc_unc.yaml config/local_ccdo.yaml \
+#     --resources sra_downloads=4
+# config/local_ccdo.yaml (gitignored) holds cluster paths, at least
+#   genotypes: {founder_vcf: ..., founder_indel_vcf: ..., gbrs: {data_dir: ...}}
+# The GBRS rule runs in a container (genotypes.gbrs.container), so the
+# alignment stage needs Snakemake's apptainer deployment as well as conda.
+# Downloads do not: they can run first with --until fetch_sra.
+samples: config/samples_cc.tsv
+units: config/units_cc.tsv
+fetch:
+  keep_fastq: false            # ~0.55 TB FASTQ; each goes once used
+star:
+  sjdb_overhang: 99            # ~100 bp single-end (NovaSeq 101)

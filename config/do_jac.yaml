@@ -1,0 +1,18 @@
+# Overlay for the DO aging kidney + heart study (JAC aging colony; kidney
+# GSE121330 / PRJNA497073, heart PRJNA510989; 188 mice with both tissues,
+# 6/12/18 months, SE100). Sheets made by scripts/ccdo_sheets.py (public
+# GEO/ENA metadata only). Run from the root of a dedicated clone:
+#   snakemake --profile profiles/chpc \
+#     --configfile config/config.yaml config/do_jac.yaml config/local_ccdo.yaml \
+#     --resources sra_downloads=4
+# config/local_ccdo.yaml (gitignored) holds cluster paths, at least
+#   genotypes: {founder_vcf: ..., founder_indel_vcf: ..., gbrs: {data_dir: ...}}
+# The GBRS rule runs in a container (genotypes.gbrs.container), so the
+# alignment stage needs Snakemake's apptainer deployment as well as conda.
+# Downloads do not: they can run first with --until fetch_sra.
+samples: config/samples_do.tsv
+units: config/units_do.tsv
+fetch:
+  keep_fastq: false            # ~0.6 TB kidney + ~0.75 TB heart FASTQ; each goes once used
+star:
+  sjdb_overhang: 99            # 100 bp single-end
