@@ -183,13 +183,14 @@ jobs:
         run: |
           printf 'sample\treason\nDO1_kidney\ttest\nB6_1\ttest\n' > config/exclude.tsv
           printf 'exclude_samples: config/exclude.tsv\n' > config/exclude_samples.yaml
-          run() { PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake -s ../workflow/Snakefile -c 2 --rerun-triggers mtime \
-            --configfile config/config.yaml config/signature_matrices.yaml config/exclude_samples.yaml "$@"; }
           targets="results/signatures/line/samples_sbs96.tsv results/mosaic/B6toy/do-DO_test.burden.tsv results/calls/B6toy/inbred-B6.burden.tsv"
-          run -n --quiet rules $targets | tee plan.txt
+          # targets first: --configfile and --quiet take every word that follows them
+          run() { PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake $targets -s ../workflow/Snakefile -c 2 --rerun-triggers mtime \
+            --configfile config/config.yaml config/signature_matrices.yaml config/exclude_samples.yaml "$@"; }
+          run -n --quiet rules | tee plan.txt
           grep -q filter_calls plan.txt
           if grep -E 'star_align|cohort_counts|recurrence_pon|mutect2|shearwater|read_support|callable' plan.txt; then exit 1; fi
-          run $targets
+          run
           if head -1 results/signatures/line/samples_sbs96.tsv | grep -qw B6_1; then exit 1; fi
           head -1 results/signatures/line/samples_sbs96.tsv | grep -qw B6_2
           test "$(awk 'NR>1' results/mosaic/B6toy/do-DO_test.burden.tsv | wc -l)" -eq 2
