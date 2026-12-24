@@ -367,12 +367,28 @@ filters:
 #            apobec1_like (WCW C>T in a 3' UTR or with a mooring-like flank),
 #            apobec1_wcw (any WCW C>T), apobec_tcw (TCW, APOBEC3), known_c2u
 #            (editing.c2u_bed)
+#   exclude_tx: substitution classes on the transcribed (RNA) strand that
+#            are left out as RNA artefacts, e.g. [A>T]. The other orientation
+#            (sense T>A) stays in as a one-strand class; calls of that pair
+#            with unknown strand are left out. [] switches it off. A>T was
+#            decided Dec 24 2026 on the GxDiet all-tissue QC.
+#   min_vaf: calls below this VAF leave the primary set (they stay in the
+#            calls table). 0 switches it off. 0.07 was chosen Dec 24 2026 on
+#            GxDiet data and has not been checked on BXD, CC or DO. The
+#            spike-in recall_primary applies the same floor.
+# Classes counted on one transcript strand (sense G>A, T>C and T>A by
+# default) are scaled by that strand's own callable bases in
+# {cohort}.spectrum_rates.tsv and in the *_strand_corrected columns of
+# {cohort}.sbs96.tsv.
 # The burden table keeps the unfiltered and both-caller versions as columns,
 # plus n_primary_with_c2u_class (C-to-U class put back), n_c2u_class,
-# n_primary_ga_tx (edit-free C:G>T:A) and n_primary_alt4 (>= 4 alt fragments).
+# n_primary_ga_tx (edit-free C:G>T:A), n_primary_alt4 (>= 4 alt fragments),
+# n_primary_any_vaf (no VAF floor) and n_primary_with_excluded_tx.
 primary_set:
   caller: mutect2
   exclude: [c2u_class, apobec1_like, known_c2u]
+  exclude_tx: ["A>T"]
+  min_vaf: 0.07
 
 # ---------------------------------------------------------------------------
 # RNA editing
@@ -435,6 +451,12 @@ signatures:
   enabled: true
   call_set: primary              # primary (primary_set:) | mutect2 | both | either | shearwater
   pool_by: [line, tissue]
+  # true: build the catalogs from n_strand_corrected of {cohort}.sbs96.tsv,
+  # in which substitutions counted on one transcript strand only (sense G>A,
+  # T>C, T>A in the default primary set) are scaled up to both strands by
+  # that strand's opportunity. false keeps the raw counts, in which those
+  # classes are about half as frequent as they should be next to the others.
+  strand_corrected: false
   genome: mm39                   # COSMIC build: mm39 (matches GRCm39) or mm10
   cosmic_version: 3.4
   min_signatures: 1

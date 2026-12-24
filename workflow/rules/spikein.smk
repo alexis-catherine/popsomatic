@@ -242,6 +242,7 @@ rule spikein_summary:
     params:
         check_vafs=SPIKE_CHECK_VAFS,
         primary_caller=PRIMARY["caller"],
+        primary_min_vaf=PRIMARY.get("min_vaf") or 0,
         genomes=lambda wc: {
             s: samples.loc[s, "genome"] for s in cohort_samples(wc.ref, wc.cohort)
         },

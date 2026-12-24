@@ -7,6 +7,10 @@ sbs <- rbindlist(lapply(snakemake@input$sbs96, fread, sep = "\t",
                         colClasses = list(character = c("sample", "channel"))))
 sbs <- sbs[sample %chin% samples$sample]
 gf <- fread(snakemake@input$genome_trinuc)
+# signatures.strand_corrected: fit the catalogs in which channels counted on
+# one transcript strand are scaled to both strands (sbs96_table)
+if (isTRUE(snakemake@params$strand_corrected) && "n_strand_corrected" %in% names(sbs))
+  sbs[, n := fifelse(is.na(n_strand_corrected), 0, n_strand_corrected)]
 sbs[, context := sbs96_context(channel)]
 pool_by <- unlist(snakemake@params$pool_by)
 pooled <- pooled_matrix(sbs[, .(sample, channel, n, opportunity, context)], samples, pool_by, gf)

@@ -105,7 +105,17 @@ trinuc <- rbindlist(lapply(snakemake@input$trinuc, fread, sep = "\t", colClasses
 # signatures.call_set: primary (default) or a caller set, editing class out
 sig_calls <- if (nrow(calls)) calls[pass == TRUE & editing_class == FALSE] else calls
 if (nrow(sig_calls)) sig_calls <- sig_calls[call_set_mask(sig_calls, p$sig_set, pcfg)]
-fwrite(sbs96_table(sig_calls, trinuc), snakemake@output$sbs96, sep = "\t")
+# one-strand classes (sense G>A, sense T>C, ...) are scaled by the callable
+# sense bases of the orientation that is counted
+strand_trinuc <- rbindlist(lapply(snakemake@input$strand_trinuc, fread, sep = "\t",
+                                  colClasses = list(character = c("sample", "context"))))
+ag_policy <- if (is.null(p$ag_policy)) "strand_aware" else p$ag_policy
+sig_cfg <- if (identical(p$sig_set, "primary")) pcfg else
+  modifyList(pcfg, list(exclude = character(), exclude_tx = character(), min_vaf = 0))
+fwrite(sbs96_table(sig_calls, trinuc, strand_trinuc, strand_classes(sig_cfg, ag_policy)),
+       snakemake@output$sbs96, sep = "\t")
+fwrite(strand_rate_table(calls, callable, strand_trinuc, pcfg, ag_policy),
+       snakemake@output$spectrum_rates, sep = "\t")
 
 idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",
                         colClasses = list(character = "sample")))

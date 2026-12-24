@@ -562,8 +562,14 @@ read_genes <- function(path) {
 #' class (c2u_class, transcribed C>T) is excluded too, as A>G is, because
 #' APOBEC1 C>U editing outside WCW contexts inflated male CAST burden and
 #' made the strain and sex contrasts; transcribed G>A stays in as the
-#' edit-free estimate of C:G>T:A.
-PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("c2u_class", "apobec1_like", "known_c2u"))
+#' edit-free estimate of C:G>T:A. Dec 24 2026 (all-tissue QC): sense A>T
+#' is excluded as well (exclude_tx: an RNA-strand artefact, A>T 76 vs T>A 17
+#' in the clean libraries), and calls below min_vaf 0.07 leave the primary
+#' set (an excess of sense G>A at GC sat below that VAF). Both were chosen
+#' on GxDiet data. Calls outside the primary set stay in the calls table.
+PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("c2u_class", "apobec1_like", "known_c2u"),
+                        exclude_tx = "A>T", min_vaf = 0.07)
+TX_CLASSES <- c("A>C", "A>G", "A>T", "C>A", "C>G", "C>T", "G>A", "G>C", "G>T", "T>A", "T>C", "T>G")
 PRIMARY_CALLERS <- c("mutect2", "both", "either", "shearwater")
 PRIMARY_FLAGS <- c("c2u_class", "apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
 
@@ -571,6 +577,13 @@ primary_cfg <- function(x = NULL) {
   cfg <- PRIMARY_DEFAULT
   if (!is.null(x$caller)) cfg$caller <- x$caller
   if (!is.null(x$exclude)) cfg$exclude <- as.character(unlist(x$exclude))
+  # an empty list or 0 in the config switches these two off
+  if ("exclude_tx" %in% names(x)) cfg$exclude_tx <- as.character(unlist(x$exclude_tx))
+  if ("min_vaf" %in% names(x)) cfg$min_vaf <- if (is.null(x$min_vaf)) 0 else as.numeric(x$min_vaf)
+  bad <- setdiff(cfg$exclude_tx, TX_CLASSES)
+  if (length(bad)) stop(sprintf("primary_set.exclude_tx: not a substitution class: %s", paste(bad, collapse = ", ")))
+  if (length(cfg$min_vaf) != 1 || is.na(cfg$min_vaf) || cfg$min_vaf < 0 || cfg$min_vaf >= 1)
+    stop("primary_set.min_vaf must be one number in [0, 1)")
   if (!cfg$caller %in% PRIMARY_CALLERS)
     stop(sprintf("primary_set.caller must be one of %s, not %s", paste(PRIMARY_CALLERS, collapse = ", "), cfg$caller))
   bad <- setdiff(cfg$exclude, PRIMARY_FLAGS)
@@ -580,7 +593,21 @@ primary_cfg <- function(x = NULL) {
 
 #' A short label of the primary set, written into burden tables.
 primary_label <- function(cfg) {
-  paste(c(cfg$caller, "-editing_class", if (length(cfg$exclude)) paste0("-", cfg$exclude)), collapse = ";")
+  paste(c(cfg$caller, "-editing_class", if (length(cfg$exclude)) paste0("-", cfg$exclude),
+          if (length(cfg$exclude_tx)) paste0("-tx:", cfg$exclude_tx),
+          if (isTRUE(cfg$min_vaf > 0)) sprintf("vaf>=%s", format(cfg$min_vaf))), collapse = ";")
+}
+
+#' Six-class label of a transcribed-strand class ("G>A" -> "C>T").
+tx_to_class6 <- function(cls) collapsed_class(substr(cls, 1, 1), substr(cls, 3, 3))
+
+#' TRUE for calls of an excluded transcribed-strand class: that class on a
+#' known strand, or its six-class pair when the strand is unknown (as for
+#' the editing and C-to-U classes, a call that might be the excluded
+#' orientation is left out).
+tx_excluded <- function(dt, classes) {
+  if (!length(classes) || !all(c("class_tx", "class6", "strand") %in% names(dt))) return(rep(FALSE, nrow(dt)))
+  (dt$strand != "." & dt$class_tx %chin% classes) | (dt$strand == "." & dt$class6 %chin% tx_to_class6(classes))
 }
 
 #' TRUE for calls in a caller set. `caller` is the per-call label
@@ -601,7 +628,66 @@ primary_mask <- function(dt, cfg = PRIMARY_DEFAULT) {
   if (!nrow(dt)) return(logical())
   keep <- caller_set(dt$caller, cfg$caller) & !(dt$editing_class %in% TRUE)
   for (f in cfg$exclude) if (f %in% names(dt)) keep <- keep & !(dt[[f]] %in% TRUE)
+  keep <- keep & !tx_excluded(dt, cfg$exclude_tx)
+  if (isTRUE(cfg$min_vaf > 0) && "vaf" %in% names(dt)) keep <- keep & !is.na(dt$vaf) & dt$vaf >= cfg$min_vaf
   keep
+}
+
+#' Which transcript-strand orientations of each six-class substitution the
+#' primary set counts. A class is one-strand when one orientation is taken
+#' out: sense A>G (editing, strand_aware policy), sense C>T (c2u_class) or
+#' any class in primary_set.exclude_tx. Returns class6, tx (the two
+#' orientations), kept, and strands (orientations kept, 0-2).
+strand_classes <- function(cfg = PRIMARY_DEFAULT, ag_policy = "strand_aware") {
+  out <- data.table(tx = TX_CLASSES)[, class6 := tx_to_class6(tx)]
+  gone <- c(if (identical(ag_policy, "strand_aware")) "A>G" else c("A>G", "T>C"),
+            if ("c2u_class" %in% cfg$exclude) "C>T", cfg$exclude_tx)
+  out[, kept := !tx %chin% gone]
+  out[, strands := sum(kept), by = class6]
+  setorder(out, class6, tx)
+  out[]
+}
+
+#' Per-sample rate of each six-class substitution in the primary set, on
+#' the bases where it can be seen. A two-strand class is counted at every
+#' callable base of its reference pair (C and G for C>A). A one-strand class
+#' (see strand_classes) is counted only on calls with a known strand, over
+#' the callable sense bases of the kept orientation (sense G for sense G>A).
+#' `share` is the class's part of the summed rates: a spectrum in which
+#' one-strand classes are not halved. It assumes both strands mutate alike;
+#' transcription-coupled repair makes that approximate.
+#' callable: sample, callable_A..callable_T; strand_trinuc: sample, context
+#' (sense-strand trinucleotide), callable.
+strand_rate_table <- function(calls, callable, strand_trinuc, primary = NULL, ag_policy = "strand_aware") {
+  pcfg <- primary_cfg(primary)
+  sc <- strand_classes(pcfg, ag_policy)
+  st <- strand_trinuc[context != "unknown", .(opp = sum(as.numeric(callable))),
+                      by = .(sample, base = substr(context, 2, 2))]
+  both <- melt(callable[, .(sample, A = as.numeric(callable_A), C = as.numeric(callable_C),
+                            G = as.numeric(callable_G), T = as.numeric(callable_T))],
+               id.vars = "sample", variable.name = "base", value.name = "opp", variable.factor = FALSE)
+  pc <- if (nrow(calls)) calls[pass == TRUE] else calls
+  if (nrow(pc)) pc <- pc[primary_mask(pc, pcfg)]
+  rbindlist(lapply(unique(callable$sample), function(smp) {
+    z <- if (nrow(pc)) pc[sample == smp] else pc
+    rbindlist(lapply(unique(sc$class6), function(c6) {
+      k <- sc[class6 == c6]
+      nk <- k$strands[1]
+      if (nk == 2L) {
+        n <- if (nrow(z)) sum(z$class6 == c6) else 0L
+        opp <- both[sample == smp & base %chin% substr(k$tx, 1, 1), sum(opp)]
+      } else if (nk == 1L) {
+        tx <- k[kept == TRUE, tx]
+        n <- if (nrow(z)) sum(z$class_tx == tx & z$strand != ".") else 0L
+        opp <- st[sample == smp & base == substr(tx, 1, 1), sum(opp)]
+      } else {
+        n <- 0L; opp <- 0
+      }
+      data.table(sample = smp, class6 = c6, strands_counted = nk,
+                 counted = paste(k[kept == TRUE, tx], collapse = ","), n = as.integer(n), opportunity = opp)
+    }))
+  }))[, rate := fifelse(opportunity > 0, n / opportunity, NA_real_)
+     ][, share := if (isTRUE(sum(rate, na.rm = TRUE) > 0)) rate / sum(rate, na.rm = TRUE) else NA_real_, by = sample][]
 }
 
 #' Calls of a named set for downstream analyses: "primary", or a caller set
@@ -997,6 +1083,14 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   }
   b <- add(b, "n_primary_with_c2u_class", quote(in_primary_with_c2u))
   b <- add(b, "n_primary_ga_tx", quote(in_primary & class_tx == "G>A" & strand != "."))
+  # the primary set without its VAF floor, and with the excluded
+  # transcribed-strand classes put back
+  if (nrow(pc)) {
+    pc[, in_primary_any_vaf := primary_mask(pc, modifyList(pcfg, list(min_vaf = 0)))]
+    pc[, in_primary_with_tx := primary_mask(pc, modifyList(pcfg, list(exclude_tx = character())))]
+  }
+  b <- add(b, "n_primary_any_vaf", quote(in_primary_any_vaf))
+  b <- add(b, "n_primary_with_excluded_tx", quote(in_primary_with_tx))
   b <- add(b, "n_both", quote(!editing_class & caller == "both"))
   b <- add(b, "n_mutect2", quote(!editing_class & mutect))
   b <- add(b, "n_shearwater", quote(!editing_class & shearwater))
@@ -1031,6 +1125,8 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
     rate_primary_alt4 = r(n_primary_alt4, callable_bp),
     rate_primary_with_c2u_class = r(n_primary_with_c2u_class, callable_bp),
     rate_primary_ga_tx = r(n_primary_ga_tx, callable_bp),
+    rate_primary_any_vaf = r(n_primary_any_vaf, callable_bp),
+    rate_primary_with_excluded_tx = r(n_primary_with_excluded_tx, callable_bp),
     rate_both = r(n_both, callable_bp),
     rate_mutect2 = r(n_mutect2, callable_bp),
     rate_shearwater = r(n_shearwater, callable_bp)
@@ -1061,7 +1157,9 @@ spectrum_table <- function(calls, primary = NULL) {
   # editing class is kept here and split out by the schemes below
   pcfg <- primary_cfg(primary)
   # (and so is the C-to-U class, so the APOBEC splits stay visible)
-  pc[, in_primary_any_class := primary_mask(copy(pc)[, `:=`(editing_class = FALSE, c2u_class = FALSE)], pcfg)]
+  # (and the excluded transcribed-strand classes; the VAF floor applies)
+  pc[, in_primary_any_class := primary_mask(copy(pc)[, `:=`(editing_class = FALSE, c2u_class = FALSE)],
+                                            modifyList(pcfg, list(exclude_tx = character())))]
   sets <- list(primary = quote(in_primary_any_class), both = quote(caller == "both"),
                mutect2 = quote(mutect), shearwater = quote(shearwater))
   rbindlist(lapply(names(sets), function(nm) {

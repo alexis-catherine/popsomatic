@@ -331,6 +331,7 @@ HET_TEST = {
 # See R/popsomatic.R primary_cfg.
 PRIMARY = {
     "caller": "mutect2", "exclude": ["c2u_class", "apobec1_like", "known_c2u"],
+    "exclude_tx": ["A>T"], "min_vaf": 0.07,
     **(config.get("primary_set") or {}),
 }
 # shearwater.enabled: false drops the beta-binomial caller (Mutect2 only)
@@ -388,6 +389,7 @@ def final_targets():
             f"results/calls/{ref}/{cohort}.calls.tsv.gz",
             f"results/calls/{ref}/{cohort}.burden.tsv",
             f"results/calls/{ref}/{cohort}.spectrum.tsv",
+            f"results/calls/{ref}/{cohort}.spectrum_rates.tsv",
             f"results/calls/{ref}/{cohort}.editing.tsv",
             f"results/editing/{ref}/{cohort}.apobec1.tsv",
         ]

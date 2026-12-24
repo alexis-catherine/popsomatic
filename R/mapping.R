@@ -51,8 +51,15 @@ build_phenotypes <- function(burden, sbs96 = NULL, exposures = NULL, primary, mi
   b[, log10_callable := log10(pmax(callable_bp, 1))]
   ph <- b[, .(sample, log_burden)]
   if (!is.null(sbs96) && nrow(sbs96)) {
-    f <- sbs96[, .(n_ca = sum(n[substr(channel, 3, 5) == "C>A"]), n = sum(n)), by = sample]
-    f[, frac_CA := fifelse(n >= min_muts, n_ca / n, NA_real_)]
+    # the C>A share of the strand-corrected counts (one-strand classes such
+    # as sense G>A scaled to both strands; R/signatures.R sbs96_table), so
+    # that it is not inflated by classes counted on one strand. min_muts is
+    # on the raw count.
+    sb <- copy(sbs96)
+    if (!"n_strand_corrected" %in% names(sb)) sb[, n_strand_corrected := as.numeric(n)]
+    f <- sb[, .(n_ca = sum(n_strand_corrected[substr(channel, 3, 5) == "C>A"], na.rm = TRUE),
+                n_tot = sum(n_strand_corrected, na.rm = TRUE), n = sum(n)), by = sample]
+    f[, frac_CA := fifelse(n >= min_muts & n_tot > 0, n_ca / n_tot, NA_real_)]
     ph <- merge(ph, f[, .(sample, frac_CA)], by = "sample", all.x = TRUE)
   }
   w <- b[, .(sample, weight = pmax(n_used, 1), callable_bp, n_used)]
