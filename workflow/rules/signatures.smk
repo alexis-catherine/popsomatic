@@ -55,11 +55,13 @@ rule signature_matrices:
         samples="results/samples.resolved.tsv",
         sbs96=[f"results/calls/{r}/{c}.sbs96.tsv" for r, c in PRIMARY_ARMS],
         genome_trinuc="results/signatures/genome_trinuc.tsv",
+        exclude_samples=EXCLUDE_FILE,
     output:
         pooled="results/signatures/{pool}/pooled_sbs96.tsv",
         per_sample="results/signatures/{pool}/samples_sbs96.tsv",
     params:
         pool_by=lambda wc: pool_columns(wc.pool),
+        excluded=EXCLUDED,
         strand_corrected=bool(SIG.get("strand_corrected", False)),
     wildcard_constraints:
         pool="|".join(POOLS) or "NO_POOL",
@@ -158,9 +160,11 @@ rule rna_sbs_fit:
         calls=[f"results/calls/{r}/{c}.calls.tsv.gz" for r, c in PRIMARY_ARMS],
         rna=SIG.get("rna_sbs") or [],
         database="results/signatures/signature_database.tsv",
+        exclude_samples=EXCLUDE_FILE,
     output:
         "results/signatures/rna_sbs_exposures.tsv",
     params:
+        excluded=EXCLUDED,
         sig_caller=SIG_CALLER,
         background=SIG.get("rna_background", ["SBS1", "SBS5"]),
     log:

@@ -3,6 +3,12 @@
 
 samples: config/samples.tsv
 units: config/units.tsv
+# Optional TSV with a `sample` column (other columns are notes): libraries to
+# leave out of signatures, dN/dS, mosaics and qtl2, e.g. contaminated ones.
+# Keep them in the sheets above: removing them there rebuilds the panels of
+# normals and reruns Mutect2 for the whole cohort. Per-library tables (burden,
+# spectrum, recall) still list them; drop their rows before modelling.
+exclude_samples: ""
 
 # ---------------------------------------------------------------------------
 # References and annotation

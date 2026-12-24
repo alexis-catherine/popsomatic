@@ -1,0 +1,35 @@
+sample	line	tissue	reason	foreign_pct	oxo_excess
+GSM7485859	CAST	adipose	contamination	0.144	-2.568e-05
+GSM7486526	B6	dvc	contamination	0.929	2.196e-05
+GSM7486527	B6	dvc	contamination	0.692	9.843e-06
+GSM7486540	CAST	dvc	contamination	0.21	1.111e-05
+GSM7486543	CAST	dvc	contamination	0.567	1.586e-05
+GSM7486545	CAST	dvc	contamination	0.118	1.619e-05
+GSM7486637	B6	islets	RNA damage	0.065	5.644e-05
+GSM7486638	B6	islets	RNA damage	0.056	0.0001382
+GSM7486639	B6	islets	RNA damage	0.045	6.895e-05
+GSM7486640	B6	islets	RNA damage	0.043	7.101e-05
+GSM7486642	CAST	islets	contamination	8.137	1.206e-05
+GSM7486644	CAST	islets	RNA damage	0.088	0.0003556
+GSM7486646	NZO	islets	RNA damage	0.035	5.603e-05
+GSM7486649	NZO	islets	RNA damage	0.032	6.846e-05
+GSM7486650	NZO	islets	RNA damage	0.033	0.000339
+GSM7486651	B6	islets	contamination	1.06	-9.704e-07
+GSM7486652	B6	islets	RNA damage	0.04	9.226e-05
+GSM7486654	B6	islets	RNA damage	0.038	4.512e-05
+GSM7486655	B6	islets	contamination + RNA damage	0.348	8.945e-05
+GSM7486656	B6	islets	RNA damage	0.068	0.0002051
+GSM7486657	CAST	islets	contamination + RNA damage	2.576	5.801e-05
+GSM7486659	CAST	islets	RNA damage	0.032	5.697e-05
+GSM7486666	NZO	islets	contamination + RNA damage	1.365	5.485e-05
+GSM7486675	CAST	islets	contamination	3.238	-8.889e-06
+GSM7486680	NZO	islets	RNA damage	0.02	5.321e-05
+GSM7486774	NZO	ovary	contamination	0.116	1.291e-05
+GSM7503512	NZO	hypothalamus	contamination	2.15	1.69e-05
+GSM7503516	B6	hypothalamus	contamination	0.22	1.64e-05
+GSM7503525	CAST	hypothalamus	contamination + RNA damage	0.102	4.572e-05
+GSM7503526	B6	hypothalamus	contamination	2.573	9.157e-06
+GSM7503527	B6	hypothalamus	contamination	0.102	8.827e-06
+GSM7503532	NZO	hypothalamus	contamination	0.15	8.661e-06
+GSM7503535	CAST	hypothalamus	contamination	0.102	6.388e-06
+GSM7503541	CAST	hypothalamus	contamination	0.626	6.749e-06

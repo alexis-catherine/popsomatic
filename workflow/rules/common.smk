@@ -46,6 +46,20 @@ extra = set(units["sample"]) - set(samples.index)
 if extra:
     raise WorkflowError(f"Units for unknown samples: {sorted(extra)}")
 
+# Libraries left out of the pooled analyses (exclude_samples:). They stay in
+# the sheets, so alignment, panels of normals and calling do not change. The
+# file is an input of the rules that apply it, so editing it reruns only them.
+EXCLUDE_FILE = config.get("exclude_samples") or []
+EXCLUDED = []
+if EXCLUDE_FILE:
+    _ex = _read_sheet(EXCLUDE_FILE)
+    if "sample" not in _ex.columns:
+        raise WorkflowError(f"{EXCLUDE_FILE} needs a 'sample' column.")
+    EXCLUDED = sorted(set(_ex["sample"]))
+    unknown = set(EXCLUDED) - set(samples.index)
+    if unknown:
+        raise WorkflowError(f"exclude_samples: not in the sample sheet: {sorted(unknown)}")
+
 
 # ---------------------------------------------------------------------------
 # Population modes: reference and cohort for every sample

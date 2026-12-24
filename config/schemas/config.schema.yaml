@@ -4,6 +4,7 @@ type: object
 properties:
   samples: {type: string}
   units: {type: string}
+  exclude_samples: {type: string}
   references:
     type: object
     additionalProperties:

@@ -19,6 +19,7 @@ The configuration is checked against `config/schemas/config.schema.yaml` when th
 | section | what it controls | change it when |
 |---|---|---|
 | `samples`, `units` | paths to the sheets | you keep several sheets in one folder |
+| `exclude_samples` | libraries left out of signatures, dN/dS, mosaics and qtl2 but kept in calling and the panels of normals | QC finds contaminated or damaged libraries after calling |
 | `references` | FASTA + annotation per genome (URL or local path), annotation method (`ensembl`, `liftoff`, `none`) | you use other strains, another Ensembl release, or local copies |
 | `line_reference` | which reference each inbred `line` is aligned to | always, for inbred mode |
 | `common_reference` | the shared reference (GRCm39) used by bxd/cc/do, and the optional second alignment of inbred samples | you want the cross-reference concordance check |

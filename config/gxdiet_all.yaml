@@ -10,6 +10,7 @@
 # is conservative for tissue-private burden.
 samples: config/samples_all.tsv
 units: config/units_all.tsv
+exclude_samples: config/exclude_gxdiet_all.tsv   # contaminated or RNA-damaged libraries
 fetch:
   keep_fastq: false            # ~1.8 TB of SRA data; FASTQs go once aligned
 signatures:

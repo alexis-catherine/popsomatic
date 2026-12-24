@@ -114,10 +114,12 @@ rule dndscv:
     input:
         calls="results/calls/{ref}/{cohort}.calls.tsv.gz",
         refdb="results/dndscv/{ref}/refcds.rda",
+        exclude_samples=EXCLUDE_FILE,
     output:
         global_="results/dndscv/{ref}/{cohort}.global.tsv",
         genes="results/dndscv/{ref}/{cohort}.genes.tsv",
     params:
+        excluded=EXCLUDED,
         caller=DNDS.get("caller", "primary"),
         min_mutations=DNDS.get("min_mutations", 50),
         max_per_gene=DNDS.get("max_muts_per_gene_per_sample", 3),
