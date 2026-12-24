@@ -1,0 +1,20 @@
+# Overlay for the B6 aging pilot: liver, kidney, left ventricle and colon of
+# 36 C57BL/6J mice at 6 and 27 months (GSE314817 / PRJNA1250527, 142
+# libraries, stranded rRNA-depleted total RNA, PE 2x76, ~125M pairs each).
+# Sheets made by scripts/atlas_sheets.py (public GEO/BioSample/ENA metadata
+# only; mice renamed B6A001...). Run from the root of a dedicated clone:
+#   snakemake --profile profiles/chpc \
+#     --configfile config/config.yaml config/b6_aging_pilot.yaml \
+#     --resources sra_downloads=4
+# Not to be run before the GxDiet contamination scores and artefact filters
+# are settled. The cohort (panel of normals, beta-binomial background) is
+# these 36 mice only: do not add poly-A B6 libraries to these sheets, since
+# intronic reads and editing differ between the two library types.
+samples: config/samples_b6_aging_pilot.tsv
+units: config/units_b6_aging_pilot.tsv
+fetch:
+  keep_fastq: false            # ~1.9 TB of FASTQ; each goes once used
+star:
+  sjdb_overhang: 75            # 2x76
+mosaic:
+  germ_layers: {liver: endoderm, colon: endoderm, kidney: mesoderm, ventricle: mesoderm}
