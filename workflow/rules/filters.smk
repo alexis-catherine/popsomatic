@@ -78,6 +78,9 @@ rule filter_calls:
         trinuc=lambda wc: expand(
             "results/callable/{{ref}}/{s}.trinuc.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
+        strand_trinuc=lambda wc: expand(
+            "results/callable/{{ref}}/{s}.strand_trinuc.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
         strandedness=lambda wc: expand(
             "results/qc/{{ref}}/{s}.strandedness.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
@@ -97,6 +100,7 @@ rule filter_calls:
         passed="results/calls/{ref}/{cohort}.pass.tsv",
         burden="results/calls/{ref}/{cohort}.burden.tsv",
         spectrum="results/calls/{ref}/{cohort}.spectrum.tsv",
+        spectrum_rates="results/calls/{ref}/{cohort}.spectrum_rates.tsv",
         mosaic="results/mosaic/{ref}/{cohort}.mosaic.tsv",
         mosaic_burden="results/mosaic/{ref}/{cohort}.burden.tsv",
         mosaic_spectrum="results/mosaic/{ref}/{cohort}.spectrum.tsv",

@@ -15,7 +15,16 @@ sbs96_sub <- function(ch) substr(ch, 3, 5)
 
 #' Per-sample SBS96 counts with their trinucleotide opportunity.
 #' calls: PASS calls (editing class removed); trinuc: sample, context, callable.
-sbs96_table <- function(calls, trinuc) {
+#'
+#' With strand_trinuc (sample, sense-strand context, callable) and classes
+#' (strand_classes() of the call set), channels of a substitution counted on
+#' one transcript strand only also get the opportunity of that strand
+#' (opportunity_counted: callable bases whose sense trinucleotide is the
+#' kept orientation's) and n_strand_corrected = n * opportunity /
+#' opportunity_counted, the count expected had both orientations been
+#' countable (about 2 n). Two-strand channels keep n. rate_strand_corrected
+#' is n over the opportunity that was actually open. n stays the raw count.
+sbs96_table <- function(calls, trinuc, strand_trinuc = NULL, classes = NULL) {
   grid <- CJ(sample = unique(trinuc$sample), channel = SBS96)
   cnt <- if (nrow(calls)) calls[!is.na(sbs96), .(n = .N), by = .(sample, channel = sbs96)] else
     data.table(sample = character(), channel = character(), n = integer())
@@ -25,8 +34,26 @@ sbs96_table <- function(calls, trinuc) {
   out <- merge(out, trinuc[, .(sample, context, opportunity = callable)], by = c("sample", "context"),
                all.x = TRUE)
   out[, rate := fifelse(opportunity > 0, n / opportunity, NA_real_)]
+  out[, `:=`(strands_counted = 2L, opportunity_counted = as.numeric(opportunity))]
+  if (!is.null(strand_trinuc) && !is.null(classes)) {
+    k <- classes[, .(strands = strands[1], kept_tx = if (strands[1] == 1L) tx[kept][1] else NA_character_),
+                 by = class6]
+    out[, sub := sbs96_sub(channel)]
+    out[k, on = c(sub = "class6"), `:=`(strands_counted = i.strands, kept_tx = i.kept_tx)]
+    # the kept orientation's trinucleotide as the transcript reads it: the
+    # channel's own context when the pyrimidine orientation is kept (sense
+    # T>C), its reverse complement when the purine one is (sense G>A)
+    out[, sense_context := fifelse(is.na(kept_tx), NA_character_,
+                                   fifelse(substr(kept_tx, 1, 1) == substr(sub, 1, 1), context, revcomp(context)))]
+    out[strand_trinuc, on = c("sample", sense_context = "context"), opp1 := as.numeric(i.callable)]
+    out[strands_counted == 1L, opportunity_counted := fifelse(is.na(opp1), 0, opp1)]
+    out[strands_counted == 0L, opportunity_counted := 0]
+  }
+  out[, rate_strand_corrected := fifelse(opportunity_counted > 0, n / opportunity_counted, NA_real_)]
+  out[, n_strand_corrected := fifelse(strands_counted == 2L, as.numeric(n), rate_strand_corrected * opportunity)]
   setorder(out, sample, channel)
-  out[, .(sample, channel, n, opportunity, rate)]
+  out[, .(sample, channel, n, opportunity, rate, strands_counted, opportunity_counted,
+          rate_strand_corrected, n_strand_corrected)]
 }
 
 #' Rescale counts from callable-territory context to genome context:

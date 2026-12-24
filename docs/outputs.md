@@ -19,7 +19,9 @@ All paths are relative to the project folder. `{ref}` is the reference a sample 
 | `results/editing/{ref}/{cohort}.apobec1.tsv` | APOBEC1 C-to-U activity per library: known-site edited fraction, 3' UTR C-to-U index, *Apobec1* expression (also `.apobec1_sites.tsv`, `.apobec1_by_tissue.tsv`) |
 | `results/callable/{ref}/{sample}.summary.tsv` | Callable bases per sample |
 | `results/callable/{ref}/{sample}.trinuc.tsv` | Trinucleotide opportunity of the callable bases |
-| `results/calls/{ref}/{cohort}.sbs96.tsv` | SBS96 counts per sample with opportunity and rate |
+| `results/calls/{ref}/{cohort}.sbs96.tsv` | SBS96 counts per sample with opportunity and rate; `strands_counted`, `opportunity_counted`, `rate_strand_corrected` and `n_strand_corrected` scale channels counted on one transcript strand |
+| `results/calls/{ref}/{cohort}.spectrum_rates.tsv` | Per sample and six-class substitution in the primary set: orientations counted, count, the opportunity open to it, rate, and share of the summed rates (a spectrum that does not halve one-strand classes) |
+| `results/callable/{ref}/{sample}.strand_trinuc.tsv` | Callable bases inside genes of one strand, by sense-strand trinucleotide (64 contexts, plus `unknown`) |
 | `results/genotypes/{cohort}/` | Founder allele probabilities, haplotype blocks, germline VCF (bxd/cc/do) |
 | `results/signatures/{pool}/` | Pooled and per-sample matrices, de novo signatures, activities, exposures, signature QC |
 | `results/signatures/rna_sbs_exposures.tsv` | RNA-SBS exposures per sample (QC; RNA-SBS1 = ADAR) |

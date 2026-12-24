@@ -149,7 +149,7 @@ jobs:
         working-directory: .test
         run: |
           awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) h[$i]=i; next}
-            {n += $h["n_primary"]; if ($h["primary_set"] != "either;-editing_class;-apobec1_like;-known_c2u") bad++}
+            {n += $h["n_primary"]; if ($h["primary_set"] != "either;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07") bad++}
             END {print n" primary calls"; exit !(n==3 && !bad)}' results/calls/B6toy/inbred-B6.burden.tsv
           head -1 results/calls/B6toy/inbred-B6.burden.tsv | grep -q n_mutect2_no_apobec1_like
           grep -q "primary" results/calls/B6toy/inbred-B6.spectrum.tsv
