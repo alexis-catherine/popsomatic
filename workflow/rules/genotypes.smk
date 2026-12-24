@@ -287,7 +287,11 @@ rule pseudo_fasta:
     shell:
         """
         set -euo pipefail
-        bcftools view -s {wildcards.gid} -i 'GT="AA"' {input.vcf} -Oz -o {output}.vcf.gz 2> {log}
+        # subset, then filter (see genome_het_vcf): otherwise a site hom-alt
+        # in any unit is kept, and consensus writes this genome's own het
+        # genotype there as an IUPAC code
+        bcftools view -s {wildcards.gid} -Ou {input.vcf} 2> {log} \\
+          | bcftools view -i 'GT="AA"' -Oz -o {output}.vcf.gz 2>> {log}
         bcftools index -t {output}.vcf.gz 2>> {log}
         echo "hom-alt SNVs: $(bcftools view -H {output}.vcf.gz | wc -l)" >> {log}
         bcftools consensus -f {input.fa} -s {wildcards.gid} {output}.vcf.gz > {output} 2>> {log}
@@ -410,8 +414,17 @@ rule genome_het_vcf:
         "logs/genotypes/genomes/{gid}.het.log",
     conda:
         "../envs/tools.yaml"
+    # Subset to the genome first, then filter: in one `bcftools view -s ...
+    # -i` call the filter is applied before subsetting, so a site het in ANY
+    # unit of the cohort was kept, with this genome's own 0/0 or 1/1. STAR
+    # skips those, and a genome without het sites of its own (parents, fully
+    # inbred lines) then failed with "could not find any SNPs in VCF file".
     shell:
-        "bcftools view -s {wildcards.gid} -i 'GT=\"het\"' -H {input.vcf} 2> {log} | cut -f1-10 > {output}"
+        """
+        set -euo pipefail
+        bcftools view -s {wildcards.gid} -Ou {input.vcf} 2> {log} \\
+          | bcftools view -i 'GT="het"' -H 2>> {log} | cut -f1-10 > {output}
+        """
 
 
 INDEL_VCF = GENO.get("founder_indel_vcf", "")
