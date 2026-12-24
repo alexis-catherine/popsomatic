@@ -37,6 +37,7 @@ that is expected. It clears the job's `SLURM_*` variables before submitting
 | 4a | DO aging kidney + heart | `popsomatic-ccdo` | `--until fetch_sra` | now (DTN partition) | `config/do_jac.yaml`; 188 mice x 2 tissues, 775 runs; first, since older mice should carry more mutations |
 | 4b | CC liver, kidney, heart | `popsomatic-ccdo` | `--until fetch_sra` | after 4a | `config/cc_unc.yaml`; 58 lines x 2 mice x 3 tissues, 1,170 runs |
 | 4c | CC / DO alignment and calling | `popsomatic-ccdo` | to the end | after BXD calling has worked at full size | needs the GBRS bundle and apptainer (below) |
+| 5 | B6 aging pilot | own clone, not made yet | not queued | after the GxDiet contamination scores and artefact filters are settled | `config/b6_aging_pilot.yaml`; 36 mice, 6 and 27 months, 4 tissues, 142 runs |
 
 BXD alignment does not wait for issue #20. Reads are aligned to each line's
 SNV pseudo-reference (GRCm39 + the line's homozygous DBA/2J SNVs from
@@ -66,6 +67,7 @@ Gbp of reads); FASTQ.gz is taken as about the size of the .sra files.
 | **BXD total** | 455 | ~2.8 Tbp | **~0.9-1.2 TB** | **~1.4 TB** (+ ~0.15 TB pseudo indexes while aligning) |
 | CC GSE199702 (3 tissues) | 348 | 1.11 Tbp SE100 | 0.54 TB | ~0.55 TB (+ ~0.3 TB pseudo-reference FASTAs, 58 lines) |
 | DO kidney GSE121330 + heart PRJNA510989 | 376 | 1.64 Tbp SE100 | 1.31 TB | ~0.8 TB (+ ~1.0 TB pseudo-reference FASTAs, 188 animals) |
+| B6 aging pilot GSE314817 | 142 | ~2.95 Tbp PE76 | ~1.9 TB | ~1.5 TB |
 | Attie DO HF/HS, 5 tissues | ~2,280 | ~22 Tbp | ~6.9 TB | ~11 TB |
 
 FASTQs are deleted as each library is aligned (`fetch.keep_fastq: false`).
@@ -94,6 +96,21 @@ Before alignment: `gbrs_sample` runs in a container
 `--software-deployment-method conda apptainer` (and `module load apptainer`
 in the driver's environment). Check that the image can be pulled on
 redwood before launching alignment.
+
+## B6 aging pilot (prepared, not queued)
+
+Sheets: `python scripts/atlas_sheets.py config/samples_b6_aging_pilot.tsv
+config/units_b6_aging_pilot.tsv`, from public GEO, BioSample and ENA metadata.
+Four tissues at 6 and 27 months of the GSE314817 atlas (8 mice per sex at 6
+months, 10 at 27). GEO has no kidney for one old male and no liver for one
+old female, so there are 142 libraries, not 144. `--ages all --tissues all`
+gives the whole atlas (2,432 libraries) with the same mouse names.
+
+Libraries are about 2.4 times as deep as a typical GxDiet library (125-130M
+against 56M read pairs), so a download needs more temporary space (the
+uncompressed FASTQ is roughly 60 GB per library) and per-library jobs take
+longer. ENA's copy of 7 kidney runs has no read counts; the runs are on SRA's
+AWS mirror. The disk figures above are scaled up for those 7.
 
 ## Setup (once per run)
 
