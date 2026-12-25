@@ -155,6 +155,16 @@ jobs:
             END {print n" primary calls"; exit !(n==3 && !bad)}' results/calls/B6toy/inbred-B6.burden.tsv
           head -1 results/calls/B6toy/inbred-B6.burden.tsv | grep -q n_mutect2_no_apobec1_like
           grep -q "primary" results/calls/B6toy/inbred-B6.spectrum.tsv
+      - name: Check the foreign-allele tables (on the anchor and lifted to it)
+        working-directory: .test
+        run: |
+          cat logs/calls/*/*.foreign_alleles.log
+          for f in results/calls/B6toy/inbred-B6 results/calls/CASTtoy/inbred-CAST; do
+            # candidates and sampled bases were placed, and some alleles are blocked, not most
+            awk -F'\t' 'NR > 1 { n += $4; f += $5; o += $6 } END { print f / n, o / n; exit !(f > 0 && o > 0 && f < 0.1 * n && o < 0.1 * n) }' $f.foreign_opportunity.tsv
+            head -1 $f.foreign_alleles.tsv | grep -q other_strain_germline
+            head -1 $f.burden.tsv | grep -q foreign_blocked_share
+          done
       - name: Check mosaic tables are written (DO animals have two tissues)
         working-directory: .test
         run: |

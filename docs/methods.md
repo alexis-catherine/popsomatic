@@ -58,8 +58,20 @@ Both callers are filtered identically. Shearwater can be switched off (`shearwat
 | `pon_uncovered` | fewer than `pon.min_covered_animals` other animals covered at the site (`n_other_animals_covered`) |
 | `known_editing` | REDIportal site (lifted to each assembly by aligning flanking sequence) |
 | `excluded_region` | IG/TR genes, user BED |
+| `founder_snp` | the alt is an allele of any strain of the founder catalogue (`foreign_alleles.catalogue`, MGP; the eight CC/DO founders and DBA/2J) or the GRCm39 base. Off by default |
+| `other_strain_germline` | inbred mode: the alt is the base another line of the run has in its own assembly, or an allele near-homozygous (≥ 90% of ≥ 10 reads) in ≥ 2 of its animals (`foreign_alleles.other_strains`). Off by default |
 
 Default somatic call criteria: ≥ 3 alt reads, VAF ≤ 0.35, support on both strands.
+
+## Alleles that are germline in another strain
+
+RNA from another mouse looks like low-VAF mutations wherever the two genomes differ. The within-strain panel of normals cannot see these alleles, because no other animal of the strain carries them. `foreign_alleles` adds two filters, `founder_snp` and `other_strain_germline` (table above).
+
+- **Same list for every strain.** The founder list does not depend on the cohort, so no strain is filtered harder by choice. The B6 allele counts too: in a CAST or NZO library it is an alt allele.
+- **Exact allele.** A call with a different alt at a known SNP is kept. Calls on another assembly are placed by aligning ± `liftover.flank` bp. Calls that can't be placed are kept.
+- **Denominator.** A blocked allele can't be called, so it leaves the callable bases. `opportunity_sample` callable bases are drawn per cohort and put through the same steps. The share of their possible changes that is blocked is `foreign_blocked_share` in the burden table, and every `callable_*` column is reduced by it (`callable_bp_all_alleles` keeps the count before). `results/calls/{ref}/{cohort}.foreign_opportunity.tsv` has the share for each change, inside and outside CpG sites.
+- **Cost.** A real mutation that happens to recreate a known SNP is lost. This is most likely for C>T at CpG sites, where known SNPs are most frequent.
+- **BXD, CC, DO.** There the panel of normals spans the population, so an allele seen in one other animal is already blocked. `founder_snp` adds the alleles that no other covered animal carries.
 
 ## Germline-het test
 

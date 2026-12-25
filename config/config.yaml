@@ -432,6 +432,30 @@ editing:
   anchor: GRCm39
   strip_chr: true
 
+# Drop calls whose alt allele is germline in another strain: RNA from another
+# mouse looks like low-VAF mutations at exactly these sites. Alleles are
+# matched exactly, and the blocked alleles are taken out of the callable bases.
+# Calls on another assembly are placed by flanking sequence; calls that can't
+# be placed are kept.
+foreign_alleles:
+  anchor: GRCm39             # assembly of the catalogue; its own base also counts (B6 allele)
+  # Filter founder_snp: any allele of any of these strains, whatever the
+  # cohort (all modes). Use a local copy of the VCF: every site is a lookup.
+  catalogue:
+    enabled: false
+    vcf: ""                  # "" = genotypes.founder_vcf
+    strains: [A_J, C57BL_6NJ, 129S1_SvImJ, NOD_ShiLtJ, NZO_HlLtJ, CAST_EiJ, PWK_PhJ, WSB_EiJ, DBA_2J]
+  # Filter other_strain_germline (inbred mode): the base another line of the
+  # sample sheet has in its own assembly, or an allele near-homozygous in at
+  # least min_animals of its animals in this RNA-seq. In bxd / cc / do the
+  # panel of normals spans the population and does this job.
+  other_strains:
+    enabled: false
+    min_animals: 2
+    min_vaf: 0.9             # allele share of an animal's reads
+    min_depth: 10            # reads per animal
+  opportunity_sample: 100000 # callable bases drawn per cohort to measure the blocked share
+
 # Optional BED per reference of extra regions to exclude (paralogs, multicopy
 # genes, assembly gaps). IG_* and TR_* genes from the GTF are always excluded.
 exclude_bed: {}

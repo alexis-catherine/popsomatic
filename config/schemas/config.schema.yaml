@@ -62,6 +62,24 @@ properties:
           mu: {type: ["number", "null"]}
           rho: {type: ["number", "null"]}
   editing: {type: object, required: [source, format, anchor], properties: {artifact_cluster_window: {type: integer, minimum: 0}, c2u_sites: {type: string}, c2u_min_depth: {type: integer, minimum: 1}, apobec1_gene: {type: [string, array]}}}
+  foreign_alleles:
+    type: object
+    additionalProperties: false
+    properties:
+      anchor: {type: string}
+      opportunity_sample: {type: integer, minimum: 0}
+      catalogue:
+        type: object
+        additionalProperties: false
+        properties: {enabled: {type: boolean}, vcf: {type: string}, strains: {type: array, items: {type: string}}}
+      other_strains:
+        type: object
+        additionalProperties: false
+        properties:
+          enabled: {type: boolean}
+          min_animals: {type: integer, minimum: 1}
+          min_vaf: {type: number, exclusiveMinimum: 0.5, maximum: 1}
+          min_depth: {type: integer, minimum: 1}
   mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
   annotation:
     type: object

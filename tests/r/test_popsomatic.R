@@ -135,6 +135,21 @@ check(mos_calls("a1_kid")$mosaic_class == "single_tissue_animal", "excluded tiss
 xc <- mos_calls("a1_liv")
 check(xc$mosaic_class == "excluded_library" && !xc$mosaic_pass, "calls of an excluded library are not mosaic")
 check(identical(xc$pass, mos_calls(character())$pass), "exclusion leaves the per-library filters alone")
+frg <- build_calls(mut, sw, counts2, recurrence_table(counts2, samples), support, samples,
+                   mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35), genes = genes,
+                   p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE),
+                   foreign = data.table(chrom = "1", pos = c(100L, 200L), ref = "C", alt = c("T", "G"), founder_snp = c("CAST_EiJ", "NZO_HlLtJ"),
+                                        other_strain_germline = c(NA, "CAST")))
+check(frg[pos == 100, all(f_founder_snp & !f_other_strain_germline & grepl("founder_snp", filters))],
+      "a founder allele is filtered")
+check(!any(frg[pos == 200]$f_founder_snp) && !any(calls$f_founder_snp | calls$f_other_strain_germline),
+      "only the matching allele is filtered")
+opp <- data.table(n = c(100, 300), n_any = c(4, 0))
+sc <- shrink_callable(data.table(sample = "s", callable_bp = 1000, callable_A = 400, ibd_callable_bp = 100, ibd_A = 50),
+                      foreign_blocked_share(opp))
+check(isTRUE(all.equal(unlist(sc[, .(callable_bp, callable_A, ibd_callable_bp, ibd_A, callable_bp_all_alleles)],
+                              use.names = FALSE), c(990, 396, 99, 49.5, 1000))), "blocked alleles leave the callable bases")
+check(foreign_blocked_share(opp[0]) == 0, "no sampled bases, nothing removed")
 calls3 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                       mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
                       p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L,

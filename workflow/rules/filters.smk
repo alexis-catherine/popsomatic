@@ -55,6 +55,102 @@ rule read_support:
         "../scripts/read_support.py"
 
 
+# Calls whose alt allele is germline in another strain (foreign_alleles:)
+FOREIGN = config.get("foreign_alleles") or {}
+FOREIGN_CAT = FOREIGN.get("catalogue") or {}
+FOREIGN_OWN = FOREIGN.get("other_strains") or {}
+FOREIGN_ANCHOR = FOREIGN.get("anchor", COMMON)
+
+
+def foreign_others(ref, cohort):
+    """(line, reference, cohort) of every other inbred line of the run, on the
+    same reference where the line is analysed there, else on its own."""
+    if not FOREIGN_OWN.get("enabled", False) or cohort_mode(cohort) != "inbred":
+        return []
+    own = set(samples.loc[samples["cohort"] == cohort, "line"])
+    out = []
+    for c in sorted({c for _, c in REF_COHORTS if c != cohort and cohort_mode(c) == "inbred"}):
+        refs = [r for r, k in REF_COHORTS if k == c]
+        r = ref if ref in refs else own_reference(cohort_samples(refs[0], c)[0])
+        out += [(line, r, c) for line in sorted(set(samples.loc[samples["cohort"] == c, "line"]) - own)]
+    return out
+
+
+def foreign_other_inputs(wc):
+    """Genome, index (another assembly only) and count matrix of each other line."""
+    out = []
+    for _, r, c in foreign_others(wc.ref, wc.cohort):
+        out += [f"results/refs/{r}/genome.fa", f"results/refs/{r}/genome.fa.fai",
+                f"results/cohort/{r}/{c}/counts.tsv.gz"]
+        if r != wc.ref:
+            out.append(f"results/refs/{r}/genome.mmi")
+    return sorted(set(out))
+
+
+def foreign_other_params(wc):
+    return [
+        {
+            "line": line,
+            "fa": f"results/refs/{r}/genome.fa",
+            "mmi": None if r == wc.ref else f"results/refs/{r}/genome.mmi",
+            "counts": f"results/cohort/{r}/{c}/counts.tsv.gz",
+            "animals": {s: samples.loc[s, "animal"] for s in cohort_samples(r, c) if samples.loc[s, "line"] == line},
+        }
+        for line, r, c in foreign_others(wc.ref, wc.cohort)
+    ]
+
+
+def foreign_tables(kind):
+    """filter_calls input: the hits or opportunity table, [] when nothing is on."""
+    def get(wc):
+        if not FOREIGN_CAT.get("enabled", False) and not foreign_others(wc.ref, wc.cohort):
+            return []
+        return f"results/calls/{wc.ref}/{wc.cohort}.foreign_{kind}.tsv"
+    return get
+
+
+rule foreign_alleles:
+    """Candidate calls whose alt allele is germline in another strain, and the
+    share of callable base-alleles this blocks."""
+    input:
+        support=lambda wc: expand("results/support/{{ref}}/{s}.tsv", s=cohort_samples(wc.ref, wc.cohort)),
+        coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
+        src_fa="results/refs/{ref}/genome.fa",
+        src_fai="results/refs/{ref}/genome.fa.fai",
+        anchor_fa=f"results/refs/{FOREIGN_ANCHOR}/genome.fa",
+        anchor_fai=f"results/refs/{FOREIGN_ANCHOR}/genome.fa.fai",
+        anchor_mmi=lambda wc: [] if wc.ref == FOREIGN_ANCHOR else f"results/refs/{FOREIGN_ANCHOR}/genome.mmi",
+        others=foreign_other_inputs,
+    output:
+        hits="results/calls/{ref}/{cohort}.foreign_alleles.tsv",
+        opportunity="results/calls/{ref}/{cohort}.foreign_opportunity.tsv",
+    params:
+        catalogue=bool(FOREIGN_CAT.get("enabled", False)),
+        vcf=FOREIGN_CAT.get("vcf") or GENO.get("founder_vcf", ""),
+        strains=FOREIGN_CAT.get("strains", []),
+        anchor=FOREIGN_ANCHOR,
+        is_anchor=lambda wc: wc.ref == FOREIGN_ANCHOR,
+        others=foreign_other_params,
+        min_animals=FOREIGN_OWN.get("min_animals", 2),
+        min_vaf=FOREIGN_OWN.get("min_vaf", 0.9),
+        min_depth=FOREIGN_OWN.get("min_depth", 10),
+        n_sample=FOREIGN.get("opportunity_sample", 100000),
+        min_covered=config["pon"]["min_covered_animals"],
+        flank=config["liftover"]["flank"],
+        min_mapq=config["liftover"]["min_mapq"],
+    threads: 4
+    resources:
+        # whole-genome minimap2 index, as in editing_sites_lift
+        mem_mb=lambda wc, attempt: 32000 + 16000 * (attempt - 1),
+        runtime=lambda wc, attempt: 720 * attempt,
+    log:
+        "logs/calls/{ref}/{cohort}.foreign_alleles.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/foreign_alleles.py"
+
+
 rule filter_calls:
     input:
         samples="results/samples.resolved.tsv",
@@ -72,6 +168,8 @@ rule filter_calls:
             "results/callable/{{ref}}/{s}.bed", s=cohort_samples(wc.ref, wc.cohort)
         ),
         coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
+        foreign=foreign_tables("alleles"),
+        foreign_opportunity=foreign_tables("opportunity"),
         utr3="results/refs/{ref}/utr3.bed",
         # editing.c2u_bed[ref], else the known APOBEC1 sites (rules/apobec1.smk)
         c2u=known_c2u_bed,
