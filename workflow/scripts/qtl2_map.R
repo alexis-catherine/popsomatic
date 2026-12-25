@@ -23,7 +23,7 @@ notes <- character()
 note <- function(...) { s <- sprintf(...); message(s); notes <<- c(notes, s) }
 
 samples <- read_samples(snakemake@input$samples)
-samples <- samples[cohort == p$cohort]
+samples <- samples[cohort == p$cohort & !sample %chin% excluded_samples(p)]
 if (!"age" %in% names(samples)) samples[, age := NA_character_]
 burden <- fread(snakemake@input$burden, colClasses = list(character = "sample"))
 sbs96 <- if (length(snakemake@input$sbs96)) fread(snakemake@input$sbs96, colClasses = list(character = c("sample", "channel"))) else NULL

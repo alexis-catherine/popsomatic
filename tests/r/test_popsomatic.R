@@ -124,6 +124,17 @@ calls <- build_calls(mut, sw, counts2, recurrence_table(counts2, samples), suppo
 check(calls[sample == "a1_liv", f_cross_tissue], "cross-tissue read evidence filters")
 check(calls[sample == "a2_liv", f_recurrent], "recurrence filters shared site")
 check(!any(calls$pass), "nothing passes")
+# exclude_samples: the excluded library neither carries mosaics nor counts as a tissue
+mos_calls <- function(excluded) build_calls(mut[1], sw, counts2, recurrence_table(counts2[pos == 100], samples), support, samples,
+  mode_cfg = list(pon_min_animals = 9L, max_vaf = 0.35), genes = genes,
+  p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE, excluded = excluded,
+           mosaic = list(enabled = TRUE, min_alt_reads = 2, min_tissues = 2, max_vaf = 0.35,
+                         germline_vaf = c(0.35, 0.65), germline_frac = 0.8, germ_layers = NULL)))
+check(mos_calls(character())$n_tissues_alt == 2, "both tissues count without an exclusion")
+check(mos_calls("a1_kid")$mosaic_class == "single_tissue_animal", "excluded tissue is no mosaic evidence")
+xc <- mos_calls("a1_liv")
+check(xc$mosaic_class == "excluded_library" && !xc$mosaic_pass, "calls of an excluded library are not mosaic")
+check(identical(xc$pass, mos_calls(character())$pass), "exclusion leaves the per-library filters alone")
 calls3 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                       mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
                       p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L,

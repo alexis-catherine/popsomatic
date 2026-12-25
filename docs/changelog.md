@@ -2,6 +2,10 @@
 
 Changes that alter results are marked **(results)**. Dates are when the change reached `main`.
 
+## Unreleased
+
+- **(results)** `exclude_samples`: a list of libraries to leave out of signatures, dN/dS, mosaics and qtl2 without touching the sample sheet, so the panels of normals and Mutect2 do not rerun. Off by default; the GxDiet overlay lists 34 contaminated or RNA-damaged libraries. Changing the list reruns `filter_calls` and what depends on it.
+
 ## v0.2 (December 2026, unreleased)
 
 Packaging and documentation; no change to rules, defaults or outputs.

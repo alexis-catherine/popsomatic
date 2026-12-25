@@ -93,6 +93,7 @@ rule filter_calls:
         editing_index=lambda wc: expand(
             "results/editing/{{ref}}/{s}.index.tsv", s=cohort_samples(wc.ref, wc.cohort)
         ),
+        exclude_samples=EXCLUDE_FILE,
     output:
         calls="results/calls/{ref}/{cohort}.calls.tsv.gz",
         editing="results/calls/{ref}/{cohort}.editing.tsv",
@@ -125,6 +126,8 @@ rule filter_calls:
             "min_tissues": 2, "max_vaf": 0.35, "germline_vaf": [0.35, 0.65],
             "germline_frac": 0.8, "germ_layers": {}, **(config.get("mosaic") or {}),
         },
+        # left out of the mosaic tables only; per-library tables keep every library
+        excluded=EXCLUDED,
         sig_set=SIG_SET,
         primary=PRIMARY,
         germline_vaf_test=lambda wc: vaf_test(cohort_mode(wc.cohort)),

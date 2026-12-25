@@ -52,6 +52,7 @@ rule qtl2_map:
         alleleprobs="results/genotypes/{cohort}/alleleprobs.tsv.gz",
         founder_snps="results/qtl2/{cohort}/founder_snps.tsv.gz",
         genes=f"results/refs/{COMMON}/genes.bed",
+        exclude_samples=EXCLUDE_FILE,
     output:
         peaks="results/qtl2/{cohort}/peaks.tsv",
         thresholds="results/qtl2/{cohort}/thresholds.tsv",
@@ -61,6 +62,7 @@ rule qtl2_map:
         notes="results/qtl2/{cohort}/notes.txt",
     params:
         cohort=lambda wc: wc.cohort,
+        excluded=EXCLUDED,
         n_perm=QTL2.get("n_perm", 1000),
         alpha=QTL2.get("alpha", 0.05),
         drop=QTL2.get("drop", 1.5),

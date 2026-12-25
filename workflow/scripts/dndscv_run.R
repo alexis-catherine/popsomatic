@@ -5,7 +5,8 @@ log <- file(snakemake@log[[1]], open = "wt"); sink(log); sink(log, type = "messa
 suppressPackageStartupMessages({library(dndscv); library(data.table)})
 p <- snakemake@params
 calls <- fread(snakemake@input$calls, sep = "\t", colClasses = list(character = c("sample", "chrom")))
-keep <- calls$pass == TRUE & calls$editing_class == FALSE
+keep <- calls$pass == TRUE & calls$editing_class == FALSE &
+  !calls$sample %in% as.character(unlist(p$excluded))  # exclude_samples:
 # primary: the primary set (calls$primary, written by filter_calls)
 if (p$caller == "primary") keep <- keep & calls$primary %in% TRUE
 if (p$caller == "either") keep <- keep & calls$caller %in% c("both", "mutect2", "shearwater")

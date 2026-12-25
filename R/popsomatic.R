@@ -849,8 +849,12 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }), .SDcols = fcols]
   calls[, line_singleton := !is.na(line_animals) & line_animals < 2]
   if (!is.null(p$mosaic) && isTRUE(p$mosaic$enabled)) {
-    calls <- mosaic_annotate(calls, counts, samples, p$mosaic, p$min_depth,
+    # excluded libraries (exclude_samples:) neither carry mosaics nor count
+    # as evidence in the animal's other tissues
+    ex <- as.character(p$excluded)
+    calls <- mosaic_annotate(calls, counts[!sample %chin% ex], samples[!sample %chin% ex], p$mosaic, p$min_depth,
                              het_fit = het_fit, test = vtest, alpha = hcfg$alpha)
+    calls[sample %chin% ex, mosaic_class := "excluded_library"]
     other <- setdiff(fcols, c("f_cross_tissue", "f_high_vaf", "f_het_like"))
     calls[, mosaic_pass := mosaic_class == "early_embryonic_mosaic" & !Reduce(`|`, .SD), .SDcols = other]
   }

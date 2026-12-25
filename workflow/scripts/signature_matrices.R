@@ -5,7 +5,7 @@ source(file.path(snakemake@scriptdir, "..", "..", "R", "signatures.R"))
 samples <- read_samples(snakemake@input$samples)
 sbs <- rbindlist(lapply(snakemake@input$sbs96, fread, sep = "\t",
                         colClasses = list(character = c("sample", "channel"))))
-sbs <- sbs[sample %chin% samples$sample]
+sbs <- sbs[sample %chin% setdiff(samples$sample, excluded_samples(snakemake@params))]
 gf <- fread(snakemake@input$genome_trinuc)
 # signatures.strand_corrected: fit the catalogs in which channels counted on
 # one transcript strand are scaled to both strands (sbs96_table)

@@ -8,7 +8,8 @@ source(file.path(snakemake@scriptdir, "..", "..", "R", "signatures.R"))
 calls <- rbindlist(lapply(snakemake@input$calls, fread, sep = "\t",
                           colClasses = list(character = c("sample", "chrom", "ref", "alt", "context", "strand"))),
                    fill = TRUE)
-calls <- calls[pass == TRUE & caller_set(caller, snakemake@params$sig_caller)]
+calls <- calls[pass == TRUE & caller_set(caller, snakemake@params$sig_caller) &
+                 !sample %chin% excluded_samples(snakemake@params)]
 calls[, rna192 := rna192_class(context, ref, alt, strand)]
 rna <- fread(snakemake@input$rna, sep = "\t")
 db <- fread(snakemake@input$database, sep = "\t")
