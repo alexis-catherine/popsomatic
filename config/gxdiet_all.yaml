@@ -13,5 +13,9 @@ units: config/units_all.tsv
 exclude_samples: config/exclude_gxdiet_all.tsv   # contaminated or RNA-damaged libraries
 fetch:
   keep_fastq: false            # ~1.8 TB of SRA data; FASTQs go once aligned
+# needs genotypes.founder_vcf set to a local copy of the MGP SNP VCF
+foreign_alleles:
+  catalogue: {enabled: true}
+  other_strains: {enabled: true}
 signatures:
   rna_sbs: resources/COSMIC_v3.6_RNA-SBS_GRCh37.txt

@@ -5,6 +5,7 @@ Changes that alter results are marked **(results)**. Dates are when the change r
 ## Unreleased
 
 - **(results)** `exclude_samples`: a list of libraries to leave out of signatures, dN/dS, mosaics and qtl2 without touching the sample sheet, so the panels of normals and Mutect2 do not rerun. Off by default; the GxDiet overlay lists 34 contaminated or RNA-damaged libraries. Changing the list reruns `filter_calls` and what depends on it.
+- **(results)** `foreign_alleles`: two new filters for alleles that are germline in another strain, `founder_snp` (any strain of the founder SNP catalogue, or the GRCm39 base) and `other_strain_germline` (what the other inbred lines of the run carry). The blocked alleles leave the callable bases. Both are off by default and on in the GxDiet overlay. Turning them on adds one job per cohort and reruns `filter_calls` and what depends on it.
 
 ## v0.2 (December 2026, unreleased)
 

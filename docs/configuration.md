@@ -36,6 +36,7 @@ The configuration is checked against `config/schemas/config.schema.yaml` when th
 | `filters` | alt-read and strand thresholds, VAF cap or germline-het test | you want the beta-binomial germline test |
 | `primary_set` | which caller and which flagged classes make the headline call set | sensitivity analyses |
 | `editing` | A-to-I and C-to-U (APOBEC1) site lists and policies | other tissues or species |
+| `foreign_alleles` | drop calls whose alt is germline in another strain: `catalogue` (founder SNPs, all modes) and `other_strains` (the other inbred lines of the run) | several strains were prepared together |
 | `exclude_bed`, `liftover` | extra regions to drop; lifting site lists between assemblies | |
 | `signatures` | SBS96/SigProfiler settings, COSMIC build, RNA-SBS nuisance signatures | you have the COSMIC RNA-SBS file |
 | `annotation` | SnpEff and dN/dS | |

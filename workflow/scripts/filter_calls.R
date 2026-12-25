@@ -35,6 +35,12 @@ coverage <- if (file.exists(cov_path) && file.size(cov_path) > 0)
         colClasses = c("character", "integer", "integer", "integer", "character")) else
   data.table(chrom = character(), start = integer(), end = integer(), n = integer(), names = character())
 c2u_path <- unlist(snakemake@input$c2u)
+foreign_path <- unlist(snakemake@input$foreign)
+foreign <- if (length(foreign_path)) fread(foreign_path[1], sep = "\t", colClasses = list(
+  character = c("chrom", "ref", "alt", "founder_snp", "other_strain_germline"), integer = "pos")) else NULL
+# alleles these filters block can't be called: take them out of the callable bases
+foreign_opp <- unlist(snakemake@input$foreign_opportunity)
+callable <- shrink_callable(callable, if (length(foreign_opp)) foreign_blocked_share(fread(foreign_opp[1], sep = "\t")) else 0)
 germ_path <- unlist(snakemake@input$germline)
 germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ_path[1]) > 0)
   fread(germ_path[1], sep = "\t", colClasses = list(character = c("genome", "chrom"))) else NULL
@@ -78,7 +84,7 @@ calls <- build_calls(
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
   utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germline,
   c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL,
-  het_fit = het_fit
+  het_fit = het_fit, foreign = foreign
 )
 message(sprintf("%d candidate calls, %d PASS", nrow(calls), if (nrow(calls)) sum(calls$pass) else 0L))
 fwrite(calls, snakemake@output$calls, sep = "\t")

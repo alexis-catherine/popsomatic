@@ -108,6 +108,11 @@ editing:
   chain: https://hgdownload.soe.ucsc.edu/goldenPath/mm10/liftOver/mm10ToMm39.over.chain.gz
   anchor: B6toy
   strip_chr: true
+foreign_alleles:
+  anchor: B6toy
+  catalogue: {enabled: true, strains: [DBA_2J]}   # the toy DBA/2J is the CAST toy genome
+  other_strains: {enabled: true}
+  opportunity_sample: 2000
 exclude_bed: {}
 liftover:
   flank: 50

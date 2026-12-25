@@ -698,6 +698,23 @@ call_set_mask <- function(dt, set, cfg = PRIMARY_DEFAULT) {
     caller_set(dt$caller, set) & !(dt$editing_class %in% TRUE)
 }
 
+#' Share of callable base-alleles that the foreign_alleles filters block, from
+#' the sampled bases of foreign_alleles.py. The alleles are weighted equally:
+#' callable bases count the three possible changes of a base alike.
+foreign_blocked_share <- function(opp) {
+  if (!nrow(opp) || !sum(opp$n)) 0 else sum(opp$n_any) / sum(opp$n)
+}
+
+#' Callable bases without the blocked share. Every callable column shrinks by
+#' the same factor; callable_bp_all_alleles keeps the count before.
+shrink_callable <- function(callable, share) {
+  callable <- copy(callable)
+  callable[, `:=`(callable_bp_all_alleles = callable_bp, foreign_blocked_share = share)]
+  cols <- grep("^(ibd_)?callable_[ACGT]$|^callable_bp$|^ibd_(callable_bp|[ACGT])$", names(callable), value = TRUE)
+  callable[, (cols) := lapply(.SD, function(x) x * (1 - share)), .SDcols = cols]
+  callable[]
+}
+
 # ---------------------------------------------------------------------------
 # Final filter table
 # ---------------------------------------------------------------------------
@@ -706,7 +723,7 @@ call_set_mask <- function(dt, set, cfg = PRIMARY_DEFAULT) {
 build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
                         genes = NULL, editing = NULL, repeats = NULL, exclude = NULL,
                         ibd = NULL, callable_beds = NULL, utr3 = NULL, germline = NULL,
-                        c2u = NULL, coverage = NULL, het_fit = NULL) {
+                        c2u = NULL, coverage = NULL, het_fit = NULL, foreign = NULL) {
   key <- c("sample", "chrom", "pos", "ref", "alt")
   m <- unique(mutect[, ..key])[, mutect := TRUE]
   s <- sw[call == TRUE, c(key, "q"), with = FALSE][, shearwater := TRUE]
@@ -803,6 +820,14 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     calls[g, known_germline := TRUE, on = .(genome, chrom, pos)]
     calls[, genome := NULL]
   }
+  # alt allele is germline in another strain (foreign_alleles:), so the reads
+  # may be that strain's RNA: strains of the founder catalogue that carry it,
+  # and other inbred lines of this run that carry it ("" = none)
+  calls[, `:=`(founder_snp = "", other_strain_germline = "")]
+  if (!is.null(foreign) && nrow(foreign))
+    calls[foreign, `:=`(founder_snp = fcoalesce(i.founder_snp, ""),
+                        other_strain_germline = fcoalesce(i.other_strain_germline, "")),
+          on = .(chrom, pos, ref, alt)]
   # membership in the sample's own final callable BED (numerator = denominator)
   calls[, in_callable := FALSE]
   if (!is.null(callable_beds)) {
@@ -839,6 +864,8 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     f_low_support = is.na(alt_f) | (alt_f + alt_r) < p$min_alt,
     f_strand = is.na(alt_f) | alt_f < p$min_alt_strand | alt_r < p$min_alt_strand,
     f_known_editing = known_editing,
+    f_founder_snp = founder_snp != "",
+    f_other_strain_germline = other_strain_germline != "",
     f_excluded_region = excluded_region,
     f_apobec = if (isTRUE(p$apobec_flag_only)) FALSE else apobec_tcw
   )]
