@@ -335,6 +335,11 @@ filters:
   min_alt_reads: 3            # after read-end/junction masking
   min_alt_per_strand: 1       # read-orientation support on both strands
   apobec_flag_only: true      # flag C>T in TCW context; rates given with and without
+  # Drop calls whose alt base continues a run of at least this many identical
+  # bases next to the site (GAAAAAA -> AAAAAAA); these alleles leave the
+  # callable bases. 0 = off, at most 10. In the GxDiet run 39% of the primary
+  # calls sat there, against about 0.35% of the possible changes nearby.
+  homopolymer_run: 5
   # How a call is kept away from germline-het VAFs (README "Germline-het test"):
   #   cap       : VAF <= modes.<mode>.max_vaf (filter high_vaf). Default.
   #   betabinom : depth-aware test against a germline het (filter het_like):

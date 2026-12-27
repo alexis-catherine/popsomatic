@@ -98,6 +98,7 @@ filters:
   min_alt_reads: 3
   min_alt_per_strand: 1
   apobec_flag_only: true
+  homopolymer_run: 5
 editing:
   ag_policy: strand_aware
   c2u_sites: data/c2u_toy.bed   # toy APOBEC1 sites on B6toy

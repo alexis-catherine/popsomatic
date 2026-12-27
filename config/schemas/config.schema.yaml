@@ -50,6 +50,7 @@ properties:
     type: object
     required: [min_alt_reads, min_alt_per_strand]
     properties:
+      homopolymer_run: {type: integer, minimum: 0, maximum: 10}
       germline_vaf_test: {type: string, enum: [cap, betabinom, both]}
       het_test:
         type: object

@@ -39,8 +39,9 @@ foreign_path <- unlist(snakemake@input$foreign)
 foreign <- if (length(foreign_path)) fread(foreign_path[1], sep = "\t", colClasses = list(
   character = c("chrom", "ref", "alt", "founder_snp", "other_strain_germline"), integer = "pos")) else NULL
 # alleles these filters block can't be called: take them out of the callable bases
-foreign_opp <- unlist(snakemake@input$foreign_opportunity)
-callable <- shrink_callable(callable, if (length(foreign_opp)) foreign_blocked_share(fread(foreign_opp[1], sep = "\t")) else 0)
+blocked_share <- function(path) if (length(path)) foreign_blocked_share(fread(path[1], sep = "\t")) else 0
+callable <- shrink_callable(callable, blocked_share(unlist(snakemake@input$foreign_opportunity)),
+                            blocked_share(unlist(snakemake@input$homopolymer_opportunity)))
 germ_path <- unlist(snakemake@input$germline)
 germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ_path[1]) > 0)
   fread(germ_path[1], sep = "\t", colClasses = list(character = c("genome", "chrom"))) else NULL
@@ -78,7 +79,7 @@ calls <- build_calls(
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
            ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals,
            mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test,
-           primary = p$primary, excluded = excluded),
+           primary = p$primary, excluded = excluded, homopolymer_run = p$homopolymer_run),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,

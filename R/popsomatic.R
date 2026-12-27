@@ -705,13 +705,32 @@ foreign_blocked_share <- function(opp) {
   if (!nrow(opp) || !sum(opp$n)) 0 else sum(opp$n_any) / sum(opp$n)
 }
 
-#' Callable bases without the blocked share. Every callable column shrinks by
-#' the same factor; callable_bp_all_alleles keeps the count before.
-shrink_callable <- function(callable, share) {
+#' Length of the run of the alt base that touches a call: the longer of the two
+#' sides, up to 10 (flank = the call and 10 bases on each side, as written by
+#' read_support.py). 0 without a full flank.
+homopolymer_extension <- function(flank, alt) {
+  side <- function(x, a) {  # leading bases of x equal to a
+    n <- integer(length(x)); on <- rep(TRUE, length(x))
+    for (i in 1:10) { on <- on & substr(x, i, i) == a; n <- n + on }
+    n
+  }
+  ok <- !is.na(flank) & nchar(flank) == 21L
+  out <- integer(length(flank))
+  f <- toupper(flank[ok])
+  left <- vapply(strsplit(substr(f, 1, 10), ""), function(b) paste(rev(b), collapse = ""), "")
+  out[ok] <- as.integer(pmax(side(left, alt[ok]), side(substr(f, 12, 21), alt[ok])))
+  out
+}
+
+#' Callable bases without the blocked shares (foreign_alleles, and
+#' filters.homopolymer_run). Every callable column shrinks by the same factor;
+#' callable_bp_all_alleles keeps the count before.
+shrink_callable <- function(callable, share, homopolymer_share = 0) {
   callable <- copy(callable)
-  callable[, `:=`(callable_bp_all_alleles = callable_bp, foreign_blocked_share = share)]
+  callable[, `:=`(callable_bp_all_alleles = callable_bp, foreign_blocked_share = share,
+                  homopolymer_blocked_share = homopolymer_share)]
   cols <- grep("^(ibd_)?callable_[ACGT]$|^callable_bp$|^ibd_(callable_bp|[ACGT])$", names(callable), value = TRUE)
-  callable[, (cols) := lapply(.SD, function(x) x * (1 - share)), .SDcols = cols]
+  callable[, (cols) := lapply(.SD, function(x) x * (1 - share) * (1 - homopolymer_share)), .SDcols = cols]
   callable[]
 }
 
@@ -828,6 +847,8 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     calls[foreign, `:=`(founder_snp = fcoalesce(i.founder_snp, ""),
                         other_strain_germline = fcoalesce(i.other_strain_germline, "")),
           on = .(chrom, pos, ref, alt)]
+  # run of the alt base that the call would extend (filters.homopolymer_run)
+  calls[, alt_run := homopolymer_extension(flank, alt)]
   # membership in the sample's own final callable BED (numerator = denominator)
   calls[, in_callable := FALSE]
   if (!is.null(callable_beds)) {
@@ -866,6 +887,7 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     f_known_editing = known_editing,
     f_founder_snp = founder_snp != "",
     f_other_strain_germline = other_strain_germline != "",
+    f_homopolymer_run = if (isTRUE(p$homopolymer_run > 0)) alt_run >= p$homopolymer_run else FALSE,
     f_excluded_region = excluded_region,
     f_apobec = if (isTRUE(p$apobec_flag_only)) FALSE else apobec_tcw
   )]

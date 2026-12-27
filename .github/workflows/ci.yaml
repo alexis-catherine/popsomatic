@@ -164,6 +164,8 @@ jobs:
             awk -F'\t' 'NR > 1 { n += $4; f += $5; o += $6 } END { print f / n, o / n; exit !(f > 0 && o > 0 && f < 0.1 * n && o < 0.1 * n) }' $f.foreign_opportunity.tsv
             head -1 $f.foreign_alleles.tsv | grep -q other_strain_germline
             head -1 $f.burden.tsv | grep -q foreign_blocked_share
+            head -1 $f.burden.tsv | grep -q homopolymer_blocked_share
+            awk -F'\t' 'NR > 1 { n += $3; k += $4 } END { print k / n; exit !(n > 0 && k < 0.1 * n) }' $f.homopolymer_opportunity.tsv
           done
       - name: Check mosaic tables are written (DO animals have two tissues)
         working-directory: .test

@@ -60,8 +60,17 @@ Both callers are filtered identically. Shearwater can be switched off (`shearwat
 | `excluded_region` | IG/TR genes, user BED |
 | `founder_snp` | the alt is an allele of any strain of the founder catalogue (`foreign_alleles.catalogue`, MGP; the eight CC/DO founders and DBA/2J) or the GRCm39 base. Off by default |
 | `other_strain_germline` | inbred mode: the alt is the base another line of the run has in its own assembly, or an allele near-homozygous (≥ 90% of ≥ 10 reads) in ≥ 2 of its animals (`foreign_alleles.other_strains`). Off by default |
+| `homopolymer_run` | the alt base continues a run of ≥ 5 identical bases that touches the site, as in G**AAAAAA** to **AAAAAAA** (`filters.homopolymer_run`; 0 = off) |
 
 Default somatic call criteria: ≥ 3 alt reads, VAF ≤ 0.35, support on both strands.
+
+## Calls beside a run of identical bases
+
+In the GxDiet run (341 libraries), 48 of 122 primary calls changed a base into the base of an adjacent run of ≥ 5. About 0.35% of the possible changes near those calls would do that. Of the 48, 40 were G>A on the transcript strand beside a run of A. That points to an artefact of the RNA, the library or the alignment, not to mutations; which one is not known. The calls inflated C>T.
+
+- **Rule.** `alt_run` is the length of the run of the alt base that touches the site, on the longer side, counted up to 10. A call fails at `alt_run` ≥ `filters.homopolymer_run`.
+- **Denominator.** The share of blocked changes is measured on callable bases drawn per cohort (`homopolymer_blocked_share` in the burden table), and every `callable_*` column is reduced by it.
+- **Limits.** The rule and its threshold were chosen on GxDiet data. Real mutations beside such runs are lost. Spike-in recall is not split by run.
 
 ## Alleles that are germline in another strain
 

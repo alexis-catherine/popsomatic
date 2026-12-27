@@ -150,6 +150,19 @@ sc <- shrink_callable(data.table(sample = "s", callable_bp = 1000, callable_A = 
 check(isTRUE(all.equal(unlist(sc[, .(callable_bp, callable_A, ibd_callable_bp, ibd_A, callable_bp_all_alleles)],
                               use.names = FALSE), c(990, 396, 99, 49.5, 1000))), "blocked alleles leave the callable bases")
 check(foreign_blocked_share(opp[0]) == 0, "no sampled bases, nothing removed")
+sh <- shrink_callable(data.table(sample = "s", callable_bp = 1000), 0.1, 0.2)
+check(isTRUE(all.equal(c(sh$callable_bp, sh$callable_bp_all_alleles, sh$homopolymer_blocked_share), c(720, 1000, 0.2))),
+      "both blocked shares leave the callable bases")
+# calls that continue a run of the alt base
+fl <- c("CTCTCTCTCTGAAAAACTCTC", "CTCTCTTTTTGCACACACACA", "CTCTCTCTCTGCAAAAAAAAA", "GAAAAA", NA)
+check(identical(homopolymer_extension(fl, c("A", "T", "A", "A", "A")), c(5L, 5L, 0L, 0L, 0L)), "run of the alt base touching the site")
+check(homopolymer_extension(fl[1], "T") == 1L && !length(homopolymer_extension(character(), character())), "only the alt base counts")
+hp <- function(run) build_calls(mut[1], sw, counts, recurrence_table(counts, samples),
+  copy(support)[, flank := "CTCTCTCTCTCTTTTTACTCT"], samples, genes = genes,
+  mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
+  p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE, homopolymer_run = run))
+check(!hp(5L)$pass && hp(5L)$filters == "homopolymer_run" && hp(5L)$alt_run == 5L, "a call beside a run is filtered")
+check(hp(6L)$pass && hp(0L)$pass, "a shorter run passes, 0 switches the filter off")
 calls3 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                       mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
                       p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L,
