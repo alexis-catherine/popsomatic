@@ -154,8 +154,13 @@ rule gbrs_sample:
         """
 
 
+_COHORT_ALL = {}
+for _s, _c in zip(samples.index, samples["cohort"]):
+    _COHORT_ALL.setdefault(_c, []).append(_s)
+
+
 def cohort_samples_all(cohort):
-    return [s for s in samples.index if samples.loc[s, "cohort"] == cohort]
+    return list(_COHORT_ALL.get(cohort, []))
 
 
 GBRS_COHORTS = [c for c in sorted(set(samples["cohort"])) if geno_source(c) == "gbrs"]
