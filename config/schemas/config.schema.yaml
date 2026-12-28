@@ -44,6 +44,7 @@ properties:
   primary_set:
     type: object
     properties:
+      homopolymer_run: {type: integer, minimum: 0, maximum: 10}
       caller: {type: string, enum: [mutect2, both, either, shearwater]}
       exclude: {type: array, items: {type: string, enum: [c2u_class, apobec1_like, apobec1_wcw, apobec_tcw, known_c2u]}}
   filters:

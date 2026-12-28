@@ -31,7 +31,7 @@ from collections import Counter
 DROP = {"animal", "animals_alt", "tissues_alt", "tissue_vafs", "library", "age", "cage"}
 OUTSIDE = ("f_no_pileup", "f_not_callable", "f_pon_uncovered", "f_excluded_region", "f_known_germline")
 CALL_COLS = """sample chrom pos ref alt class_tx class6 sbs96 pass primary primary_eligible filters
-  editing_class c2u_class apobec1_like known_c2u in_utr3 in_repeat strand_source vaf depth alt_n sup_depth
+  editing_class c2u_class apobec1_like known_c2u homopolymer_run alt_run in_utr3 in_repeat strand_source vaf depth alt_n sup_depth
   alt_f alt_r alt_median_dist n_animals_alt n_other_animals_covered other_tissues_alt shearwater mosaic_class
   mosaic_pass ann_effect ann_gene_name parent_gene_name""".split()
 STAR = {"input_reads": "Number of input reads", "unique_pct": "Uniquely mapped reads %",

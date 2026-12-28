@@ -151,6 +151,34 @@ rule foreign_alleles:
         "../scripts/foreign_alleles.py"
 
 
+# Calls that continue a run of identical bases (primary_set.homopolymer_run; 0 = off)
+HOMOPOLYMER = int(PRIMARY.get("homopolymer_run") or 0)
+
+
+rule homopolymer_opportunity:
+    """Share of callable base-alleles that primary_set.homopolymer_run
+    leaves out of the primary set."""
+    input:
+        coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
+        fa="results/refs/{ref}/genome.fa",
+        fai="results/refs/{ref}/genome.fa.fai",
+    output:
+        "results/calls/{ref}/{cohort}.homopolymer_opportunity.tsv",
+    params:
+        min_run=HOMOPOLYMER,
+        n_sample=FOREIGN.get("opportunity_sample", 100000),
+        min_covered=config["pon"]["min_covered_animals"],
+    resources:
+        mem_mb=4000,
+        runtime=120,
+    log:
+        "logs/calls/{ref}/{cohort}.homopolymer_opportunity.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/homopolymer_opportunity.py"
+
+
 rule filter_calls:
     input:
         samples="results/samples.resolved.tsv",
@@ -170,6 +198,9 @@ rule filter_calls:
         coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
         foreign=foreign_tables("alleles"),
         foreign_opportunity=foreign_tables("opportunity"),
+        homopolymer_opportunity=(
+            "results/calls/{ref}/{cohort}.homopolymer_opportunity.tsv" if HOMOPOLYMER else []
+        ),
         utr3="results/refs/{ref}/utr3.bed",
         # editing.c2u_bed[ref], else the known APOBEC1 sites (rules/apobec1.smk)
         c2u=known_c2u_bed,

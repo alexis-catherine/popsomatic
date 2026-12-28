@@ -566,9 +566,11 @@ read_genes <- function(path) {
 #' is excluded as well (exclude_tx: an RNA-strand artefact, A>T 76 vs T>A 17
 #' in the clean libraries), and calls below min_vaf 0.07 leave the primary
 #' set (an excess of sense G>A at GC sat below that VAF). Both were chosen
-#' on GxDiet data. Calls outside the primary set stay in the calls table.
+#' on GxDiet data. Dec 28 2026: calls whose alt continues a run of at least
+#' homopolymer_run identical bases (alt_run) leave the primary set too, as
+#' likely artefacts. Calls outside the primary set stay in the calls table.
 PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("c2u_class", "apobec1_like", "known_c2u"),
-                        exclude_tx = "A>T", min_vaf = 0.07)
+                        exclude_tx = "A>T", min_vaf = 0.07, homopolymer_run = 5L)
 TX_CLASSES <- c("A>C", "A>G", "A>T", "C>A", "C>G", "C>T", "G>A", "G>C", "G>T", "T>A", "T>C", "T>G")
 PRIMARY_CALLERS <- c("mutect2", "both", "either", "shearwater")
 PRIMARY_FLAGS <- c("c2u_class", "apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
@@ -577,9 +579,12 @@ primary_cfg <- function(x = NULL) {
   cfg <- PRIMARY_DEFAULT
   if (!is.null(x$caller)) cfg$caller <- x$caller
   if (!is.null(x$exclude)) cfg$exclude <- as.character(unlist(x$exclude))
-  # an empty list or 0 in the config switches these two off
+  # an empty list or 0 in the config switches these three off
   if ("exclude_tx" %in% names(x)) cfg$exclude_tx <- as.character(unlist(x$exclude_tx))
   if ("min_vaf" %in% names(x)) cfg$min_vaf <- if (is.null(x$min_vaf)) 0 else as.numeric(x$min_vaf)
+  if ("homopolymer_run" %in% names(x)) cfg$homopolymer_run <- if (is.null(x$homopolymer_run)) 0L else as.integer(x$homopolymer_run)
+  if (length(cfg$homopolymer_run) != 1 || !cfg$homopolymer_run %in% 0:10)
+    stop("primary_set.homopolymer_run must be a whole number from 0 (off) to 10")
   bad <- setdiff(cfg$exclude_tx, TX_CLASSES)
   if (length(bad)) stop(sprintf("primary_set.exclude_tx: not a substitution class: %s", paste(bad, collapse = ", ")))
   if (length(cfg$min_vaf) != 1 || is.na(cfg$min_vaf) || cfg$min_vaf < 0 || cfg$min_vaf >= 1)
@@ -595,7 +600,8 @@ primary_cfg <- function(x = NULL) {
 primary_label <- function(cfg) {
   paste(c(cfg$caller, "-editing_class", if (length(cfg$exclude)) paste0("-", cfg$exclude),
           if (length(cfg$exclude_tx)) paste0("-tx:", cfg$exclude_tx),
-          if (isTRUE(cfg$min_vaf > 0)) sprintf("vaf>=%s", format(cfg$min_vaf))), collapse = ";")
+          if (isTRUE(cfg$min_vaf > 0)) sprintf("vaf>=%s", format(cfg$min_vaf)),
+          if (cfg$homopolymer_run > 0) sprintf("alt_run<%d", cfg$homopolymer_run)), collapse = ";")
 }
 
 #' Six-class label of a transcribed-strand class ("G>A" -> "C>T").
@@ -630,6 +636,7 @@ primary_mask <- function(dt, cfg = PRIMARY_DEFAULT) {
   for (f in cfg$exclude) if (f %in% names(dt)) keep <- keep & !(dt[[f]] %in% TRUE)
   keep <- keep & !tx_excluded(dt, cfg$exclude_tx)
   if (isTRUE(cfg$min_vaf > 0) && "vaf" %in% names(dt)) keep <- keep & !is.na(dt$vaf) & dt$vaf >= cfg$min_vaf
+  if (isTRUE(cfg$homopolymer_run > 0) && "alt_run" %in% names(dt)) keep <- keep & !(dt$alt_run >= cfg$homopolymer_run)
   keep
 }
 
@@ -705,13 +712,33 @@ foreign_blocked_share <- function(opp) {
   if (!nrow(opp) || !sum(opp$n)) 0 else sum(opp$n_any) / sum(opp$n)
 }
 
-#' Callable bases without the blocked share. Every callable column shrinks by
-#' the same factor; callable_bp_all_alleles keeps the count before.
-shrink_callable <- function(callable, share) {
+#' Length of the run of the alt base that touches a call: the longer of the two
+#' sides, up to 10 (flank = the call and 10 bases on each side, as written by
+#' read_support.py). 0 without a full flank.
+homopolymer_extension <- function(flank, alt) {
+  side <- function(x, a) {  # leading bases of x equal to a
+    n <- integer(length(x)); on <- rep(TRUE, length(x))
+    for (i in 1:10) { on <- on & substr(x, i, i) == a; n <- n + on }
+    n
+  }
+  ok <- !is.na(flank) & nchar(flank) == 21L
+  out <- integer(length(flank))
+  f <- toupper(flank[ok])
+  left <- vapply(strsplit(substr(f, 1, 10), ""), function(b) paste(rev(b), collapse = ""), "")
+  out[ok] <- as.integer(pmax(side(left, alt[ok]), side(substr(f, 12, 21), alt[ok])))
+  out
+}
+
+#' Callable bases without the share blocked by foreign_alleles. Every callable
+#' column shrinks by the same factor; callable_bp_all_alleles keeps the count
+#' before. Calls left out by primary_set.homopolymer_run still pass, so that
+#' share only leaves callable_bp_primary, the denominator of the primary rates.
+shrink_callable <- function(callable, share, homopolymer_share = 0) {
   callable <- copy(callable)
   callable[, `:=`(callable_bp_all_alleles = callable_bp, foreign_blocked_share = share)]
   cols <- grep("^(ibd_)?callable_[ACGT]$|^callable_bp$|^ibd_(callable_bp|[ACGT])$", names(callable), value = TRUE)
   callable[, (cols) := lapply(.SD, function(x) x * (1 - share)), .SDcols = cols]
+  callable[, `:=`(homopolymer_blocked_share = homopolymer_share, callable_bp_primary = callable_bp * (1 - homopolymer_share))]
   callable[]
 }
 
@@ -887,13 +914,18 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   }
   calls[, caller := fifelse(mutect & shearwater, "both", fifelse(mutect, "mutect2", "shearwater"))]
   calls[, in_ibd_set := in_ibd_set & in_callable]
+  # run of the alt base that the call continues: a likely artefact, flagged
+  # here and left out of the primary set, but not a filter
+  calls[, alt_run := homopolymer_extension(flank, alt)]
+  max_run <- primary_cfg(p$primary)$homopolymer_run
+  calls[, homopolymer_run := max_run > 0 & alt_run >= max_run]
   # primary set: primary_eligible ignores the filters (used for mosaics),
   # primary = PASS and eligible (the default call set of every analysis)
   calls[, primary_eligible := primary_mask(calls, primary_cfg(p$primary))]
   calls[, primary := pass & primary_eligible]
   setcolorder(calls, c(key, "animal", "line", "tissue", "caller", "pass", "primary", "filters", "class_tx",
                        "class6", "sbs96", "editing_class", "c2u_class", "apobec_tcw", "apobec1_wcw", "apobec1_like",
-                       "apobec1_mooring", "in_utr3", "known_c2u", "strand", "strand_source", "vaf",
+                       "apobec1_mooring", "in_utr3", "known_c2u", "homopolymer_run", "alt_run", "strand", "strand_source", "vaf",
                        "p_het", "depth", "alt_n", "n_animals_alt", "n_other_animals_covered"))
   setorder(calls, sample, chrom, pos)
   calls[]
@@ -1000,19 +1032,20 @@ MOSAIC_EMPTY <- data.table(animal = character(), chrom = character(), pos = inte
                            called_in = character(), callers = character(), n_tissues_alt = integer(),
                            n_tissues_covered = integer(), tissues_alt = character(),
                            tissue_vafs = character(), germ_layers = character(), n_germ_layers = integer(),
-                           primary_eligible = logical())
+                           primary_eligible = logical(), homopolymer_run = logical())
 mosaic_table <- function(calls) {
   if (!nrow(calls) || !"mosaic_pass" %in% names(calls)) return(copy(MOSAIC_EMPTY))
   m <- calls[mosaic_pass == TRUE]
   if (!nrow(m)) return(copy(MOSAIC_EMPTY))
   if (!"primary_eligible" %in% names(m)) m[, primary_eligible := NA]
+  if (!"homopolymer_run" %in% names(m)) m[, homopolymer_run := NA]
   m[, .(line = line[1], class_tx = class_tx[1], class6 = class6[1], sbs96 = sbs96[1],
         editing_class = editing_class[1], called_in = paste(sort(unique(tissue)), collapse = ","),
         callers = paste(sort(unique(caller)), collapse = ","), n_tissues_alt = n_tissues_alt[1],
         n_tissues_covered = n_tissues_covered[1], tissues_alt = tissues_alt[1],
         tissue_vafs = tissue_vafs[1], germ_layers = germ_layers[1], n_germ_layers = n_germ_layers[1],
         # in the primary set in at least one carrying tissue (caller and flags)
-        primary_eligible = any(primary_eligible %in% TRUE)),
+        primary_eligible = any(primary_eligible %in% TRUE), homopolymer_run = homopolymer_run[1]),
     by = .(animal, chrom, pos, ref, alt)]
 }
 
@@ -1086,6 +1119,7 @@ mosaic_summary <- function(mt, shared, samples) {
 burden_table <- function(calls, callable, samples, primary = NULL) {
   pcfg <- primary_cfg(primary)
   b <- copy(callable)
+  if (!"callable_bp_primary" %in% names(b)) b[, `:=`(homopolymer_blocked_share = 0, callable_bp_primary = callable_bp)]
   pc <- if (nrow(calls)) calls[pass == TRUE] else calls
   if (nrow(pc)) pc[, in_primary := primary_mask(pc, pcfg)]
   cnt <- function(cond) {
@@ -1119,9 +1153,12 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   if (nrow(pc)) {
     pc[, in_primary_any_vaf := primary_mask(pc, modifyList(pcfg, list(min_vaf = 0)))]
     pc[, in_primary_with_tx := primary_mask(pc, modifyList(pcfg, list(exclude_tx = character())))]
+    pc[, in_primary_with_run := primary_mask(pc, modifyList(pcfg, list(homopolymer_run = 0L)))]
   }
   b <- add(b, "n_primary_any_vaf", quote(in_primary_any_vaf))
   b <- add(b, "n_primary_with_excluded_tx", quote(in_primary_with_tx))
+  # the calls beside a run of identical bases put back
+  b <- add(b, "n_primary_with_homopolymer_run", quote(in_primary_with_run))
   b <- add(b, "n_both", quote(!editing_class & caller == "both"))
   b <- add(b, "n_mutect2", quote(!editing_class & mutect))
   b <- add(b, "n_shearwater", quote(!editing_class & shearwater))
@@ -1150,14 +1187,15 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   r <- function(n, d) fifelse(d > 0, n / d, NA_real_)
   b[, primary_set := primary_label(pcfg)]
   b[, `:=`(
-    rate_primary = r(n_primary, callable_bp),
-    rate_primary_no_AT_GC = r(n_primary_no_AT_GC, callable_bp),
-    rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp),
-    rate_primary_alt4 = r(n_primary_alt4, callable_bp),
-    rate_primary_with_c2u_class = r(n_primary_with_c2u_class, callable_bp),
-    rate_primary_ga_tx = r(n_primary_ga_tx, callable_bp),
-    rate_primary_any_vaf = r(n_primary_any_vaf, callable_bp),
-    rate_primary_with_excluded_tx = r(n_primary_with_excluded_tx, callable_bp),
+    rate_primary = r(n_primary, callable_bp_primary),
+    rate_primary_no_AT_GC = r(n_primary_no_AT_GC, callable_bp_primary),
+    rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp * (1 - homopolymer_blocked_share)),
+    rate_primary_alt4 = r(n_primary_alt4, callable_bp_primary),
+    rate_primary_with_c2u_class = r(n_primary_with_c2u_class, callable_bp_primary),
+    rate_primary_ga_tx = r(n_primary_ga_tx, callable_bp_primary),
+    rate_primary_any_vaf = r(n_primary_any_vaf, callable_bp_primary),
+    rate_primary_with_excluded_tx = r(n_primary_with_excluded_tx, callable_bp_primary),
+    rate_primary_with_homopolymer_run = r(n_primary_with_homopolymer_run, callable_bp),
     rate_both = r(n_both, callable_bp),
     rate_mutect2 = r(n_mutect2, callable_bp),
     rate_shearwater = r(n_shearwater, callable_bp)
@@ -1176,7 +1214,7 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
 }
 
 #' Per-sample spectra: 12 transcribed-strand classes and 6 collapsed classes,
-#' per call set (primary, both, mutect2, shearwater), on PASS calls. A>G is
+#' per call set (primary, primary_with_homopolymer_run, both, mutect2, shearwater), on PASS calls. A>G is
 #' reported, never merged into T>C.
 spectrum_table <- function(calls, primary = NULL) {
   if (!nrow(calls)) {
@@ -1191,7 +1229,10 @@ spectrum_table <- function(calls, primary = NULL) {
   # (and the excluded transcribed-strand classes; the VAF floor applies)
   pc[, in_primary_any_class := primary_mask(copy(pc)[, `:=`(editing_class = FALSE, c2u_class = FALSE)],
                                             modifyList(pcfg, list(exclude_tx = character())))]
-  sets <- list(primary = quote(in_primary_any_class), both = quote(caller == "both"),
+  pc[, in_primary_with_run := primary_mask(copy(pc)[, `:=`(editing_class = FALSE, c2u_class = FALSE)],
+                                           modifyList(pcfg, list(exclude_tx = character(), homopolymer_run = 0L)))]
+  sets <- list(primary = quote(in_primary_any_class), primary_with_homopolymer_run = quote(in_primary_with_run),
+               both = quote(caller == "both"),
                mutect2 = quote(mutect), shearwater = quote(shearwater))
   rbindlist(lapply(names(sets), function(nm) {
     keep <- eval(sets[[nm]], envir = pc)
