@@ -97,6 +97,30 @@ Before alignment: `gbrs_sample` runs in a container
 in the driver's environment). Check that the image can be pulled on
 redwood before launching alignment.
 
+On redwood, pull the image once to a `.sif` file on lab scratch and give
+that path as `genotypes.gbrs.container` in the run's `config/local*.yaml`,
+then set the profile's apptainer arguments:
+
+```
+software-deployment-method: [conda, apptainer]
+apptainer-args: "--bind /scratch,/uufs,<containers>/fips_off:/proc/sys/crypto/fips_enabled"
+```
+
+where `<containers>/fips_off` is a one-line file holding `0`
+(`echo 0 > <containers>/fips_off`). The redwood nodes run the kernel in
+FIPS mode (`cat /proc/sys/crypto/fips_enabled` prints 1). The pysam inside
+the GBRS image is a PyPI wheel that bundles its own FIPS-patched OpenSSL
+(1.0.1e-fips in pysam 0.19 and older, 1.1.1k FIPS in 0.22-0.24.0). That
+copy switches itself into FIPS mode when the kernel flag is 1, fails its
+own integrity self-test because the wheel renamed the library, and aborts
+with `OpenSSL internal error: FATAL FIPS SELFTEST FAILURE` as soon as
+`emase bam2emase` (or anything else that loads pysam) starts. Bowtie
+finishes first, so the job dies a few minutes in. Setting
+`OPENSSL_FORCE_FIPS_MODE=0` does not help; only hiding the kernel flag
+inside the container does. The bind affects only the container, not the
+host. Snakemake passes `apptainer-args` to every SLURM job base64-encoded,
+so the comma-separated string arrives intact.
+
 ## B6 aging pilot (prepared, not queued)
 
 Sheets: `python scripts/atlas_sheets.py config/samples_b6_aging_pilot.tsv
