@@ -43,7 +43,7 @@ Edit `profiles/chpc/config.yaml`:
 
 - `slurm_account` and `slurm_partition`: use the values `myallocation` lists
   for the Quinlan allocation. The values in the file are placeholders.
-- `tmpdir`: keep it on scratch (`/scratch/general/vast/$USER/popsomatic_tmp`).
+- `tmpdir`: keep it on scratch that the compute nodes mount (`/scratch/general/vast/$USER/popsomatic_tmp` in the general environment; on redwood, lab scratch such as `/scratch/ucgd/lustre-labs/<lab>/$USER/popsomatic_tmp`, since vast is not mounted there).
 - `conda-prefix`: the per-rule environments take about 10 GB. Point this at
   scratch or group space if your home quota is small.
 
