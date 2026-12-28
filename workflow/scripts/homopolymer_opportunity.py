@@ -1,8 +1,8 @@
-"""Share of callable base-alleles that filters.homopolymer_run blocks.
+"""Share of callable base-alleles that primary_set.homopolymer_run leaves out.
 
-The filter drops a call when the alt base continues a run of at least
+The primary set leaves out a call when the alt base continues a run of at least
 min_run identical bases that touches the site (GAAAAAA -> AAAAAAA). Such
-alleles can no longer be called, so they must leave the callable bases too.
+alleles can't be counted there, so they must leave its callable bases too.
 The share is measured on callable bases drawn at random (weight = animals
 covered), each with its three possible changes.
 

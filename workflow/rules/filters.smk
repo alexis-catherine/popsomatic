@@ -151,12 +151,13 @@ rule foreign_alleles:
         "../scripts/foreign_alleles.py"
 
 
-# Calls that continue a run of identical bases (filters.homopolymer_run; 0 = off)
-HOMOPOLYMER = int(config["filters"].get("homopolymer_run") or 0)
+# Calls that continue a run of identical bases (primary_set.homopolymer_run; 0 = off)
+HOMOPOLYMER = int(PRIMARY.get("homopolymer_run") or 0)
 
 
 rule homopolymer_opportunity:
-    """Share of callable base-alleles that filters.homopolymer_run blocks."""
+    """Share of callable base-alleles that primary_set.homopolymer_run
+    leaves out of the primary set."""
     input:
         coverage="results/cohort/{ref}/{cohort}/animal_coverage.bed",
         fa="results/refs/{ref}/genome.fa",
@@ -244,7 +245,6 @@ rule filter_calls:
         min_depth=config["callable"]["min_depth"],
         min_alt=config["filters"]["min_alt_reads"],
         min_alt_strand=config["filters"]["min_alt_per_strand"],
-        homopolymer_run=HOMOPOLYMER,
         sw_fdr=config["shearwater"]["fdr"],
         apobec_flag_only=config["filters"].get("apobec_flag_only", True),
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),

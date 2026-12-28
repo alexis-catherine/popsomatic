@@ -33,7 +33,7 @@ The configuration is checked against `config/schemas/config.schema.yaml` when th
 | `mosaic` | early embryonic mosaic classification across tissues | |
 | `spikein` | number of planted SNVs and their VAFs | |
 | `mutect2`, `shearwater` | caller options | |
-| `filters` | alt-read and strand thresholds, VAF cap or germline-het test, runs of identical bases (`homopolymer_run`) | you want the beta-binomial germline test |
+| `filters` | alt-read and strand thresholds, VAF cap or germline-het test | you want the beta-binomial germline test |
 | `primary_set` | which caller and which flagged classes make the headline call set | sensitivity analyses |
 | `editing` | A-to-I and C-to-U (APOBEC1) site lists and policies | other tissues or species |
 | `foreign_alleles` | drop calls whose alt is germline in another strain: `catalogue` (founder SNPs, all modes) and `other_strains` (the other inbred lines of the run) | several strains were prepared together |

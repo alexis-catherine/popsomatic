@@ -151,8 +151,8 @@ check(isTRUE(all.equal(unlist(sc[, .(callable_bp, callable_A, ibd_callable_bp, i
                               use.names = FALSE), c(990, 396, 99, 49.5, 1000))), "blocked alleles leave the callable bases")
 check(foreign_blocked_share(opp[0]) == 0, "no sampled bases, nothing removed")
 sh <- shrink_callable(data.table(sample = "s", callable_bp = 1000), 0.1, 0.2)
-check(isTRUE(all.equal(c(sh$callable_bp, sh$callable_bp_all_alleles, sh$homopolymer_blocked_share), c(720, 1000, 0.2))),
-      "both blocked shares leave the callable bases")
+check(isTRUE(all.equal(c(sh$callable_bp, sh$callable_bp_primary, sh$callable_bp_all_alleles), c(900, 720, 1000))),
+      "calls beside a run leave the primary set's callable bases only")
 # calls that continue a run of the alt base
 fl <- c("CTCTCTCTCTGAAAAACTCTC", "CTCTCTTTTTGCACACACACA", "CTCTCTCTCTGCAAAAAAAAA", "GAAAAA", NA)
 check(identical(homopolymer_extension(fl, c("A", "T", "A", "A", "A")), c(5L, 5L, 0L, 0L, 0L)), "run of the alt base touching the site")
@@ -160,9 +160,18 @@ check(homopolymer_extension(fl[1], "T") == 1L && !length(homopolymer_extension(c
 hp <- function(run) build_calls(mut[1], sw, counts, recurrence_table(counts, samples),
   copy(support)[, flank := "CTCTCTCTCTCTTTTTACTCT"], samples, genes = genes,
   mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
-  p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE, homopolymer_run = run))
-check(!hp(5L)$pass && hp(5L)$filters == "homopolymer_run" && hp(5L)$alt_run == 5L, "a call beside a run is filtered")
-check(hp(6L)$pass && hp(0L)$pass, "a shorter run passes, 0 switches the filter off")
+  p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE,
+           primary = list(exclude = list(), homopolymer_run = run)))
+h5 <- hp(5L)
+check(h5$pass && h5$homopolymer_run && h5$alt_run == 5L && !h5$primary, "a call beside a run passes, is flagged, and is not primary")
+check(hp(6L)$primary && hp(0L)$primary && !hp(0L)$homopolymer_run && hp(0L)$alt_run == 5L, "a shorter run stays primary, 0 switches it off")
+hb <- burden_table(h5, data.table(sample = samples$sample, callable_bp = 900, ibd_callable_bp = 0, homopolymer_blocked_share = 0.2,
+                                  callable_bp_primary = 720), samples, list(exclude = list(), homopolymer_run = 5L))[sample == "a1_liv"]
+check(hb$n_primary == 0 && hb$n_primary_with_homopolymer_run == 1 && isTRUE(all.equal(hb$rate_primary_with_homopolymer_run, 1 / 900)),
+      "burden counts with the flagged calls put back")
+hs <- spectrum_table(h5, list(exclude = list(), homopolymer_run = 5L))
+check(!"primary" %in% hs$set && "primary_with_homopolymer_run" %in% hs$set, "spectrum with and without the flagged calls")
+check(inherits(try(primary_cfg(list(homopolymer_run = 11)), silent = TRUE), "try-error"), "homopolymer_run validated")
 calls3 <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                       mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
                       p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L,
@@ -182,7 +191,7 @@ check(calls3$c2u_class && calls3$pass && !calls3$primary && !calls3$primary_elig
       "sense C>T is the C-to-U class and out of the default primary set")
 check(b[sample == "a1_liv", n_primary] == 0 && b[sample == "a1_liv", n_primary_with_c2u_class] == 1 &&
       b[sample == "a1_liv", n_c2u_class] == 1 && b[sample == "a1_liv", n_primary_ga_tx] == 0 &&
-      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-c2u_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07",
+      b[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-c2u_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07;alt_run<5",
       "default primary set drops the C-to-U class and reports it")
 calls3o <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples,
                        mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
@@ -192,7 +201,7 @@ calls3o <- build_calls(mut[1], sw, counts, recurrence_table(counts, samples), su
 check(calls3o$primary && calls3o$primary_eligible, "PASS Mutect2 call is in the primary set (C-to-U class kept)")
 bo <- burden_table(calls3, callable, samples, list(exclude = list("apobec1_like", "known_c2u")))
 check(bo[sample == "a1_liv", n_primary] == 1 && abs(bo[sample == "a1_liv", rate_primary] - 1e-3) < 1e-15 &&
-      bo[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07" &&
+      bo[sample == "a1_liv", primary_set] == "mutect2;-editing_class;-apobec1_like;-known_c2u;-tx:A>T;vaf>=0.07;alt_run<5" &&
       bo[sample == "a2_liv", n_primary] == 0, "primary burden and its label")
 a4 <- calls3$alt_f + calls3$alt_r
 check(bo[sample == "a1_liv", n_primary_alt4] == as.integer(a4 >= 4), "n_primary_alt4 counts >= 4 alt fragments")

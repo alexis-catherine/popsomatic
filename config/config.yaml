@@ -335,11 +335,6 @@ filters:
   min_alt_reads: 3            # after read-end/junction masking
   min_alt_per_strand: 1       # read-orientation support on both strands
   apobec_flag_only: true      # flag C>T in TCW context; rates given with and without
-  # Drop calls whose alt base continues a run of at least this many identical
-  # bases next to the site (GAAAAAA -> AAAAAAA); these alleles leave the
-  # callable bases. 0 = off, at most 10. In the GxDiet run 39% of the primary
-  # calls sat there, against about 0.35% of the possible changes nearby.
-  homopolymer_run: 5
   # How a call is kept away from germline-het VAFs (README "Germline-het test"):
   #   cap       : VAF <= modes.<mode>.max_vaf (filter high_vaf). Default.
   #   betabinom : depth-aware test against a germline het (filter het_like):
@@ -387,6 +382,14 @@ filters:
 #            calls table). 0 switches it off. 0.07 was chosen Dec 24 2026 on
 #            GxDiet data and has not been checked on BXD, CC or DO. The
 #            spike-in recall_primary applies the same floor.
+#   homopolymer_run: calls whose alt base continues a run of at least this
+#            many identical bases next to the site (GAAAAAA -> AAAAAAA) leave
+#            the primary set as likely artefacts. They still pass, and stay in
+#            the calls and pass tables with homopolymer_run TRUE and the run
+#            length in alt_run. 0 switches it off, at most 10. Decided Dec 28
+#            2026 on GxDiet data (39% of the primary calls sat there, against
+#            about 0.35% of the possible changes nearby); not checked on BXD,
+#            CC or DO.
 # Classes counted on one transcript strand (sense G>A, T>C and T>A by
 # default) are scaled by that strand's own callable bases in
 # {cohort}.spectrum_rates.tsv and in the *_strand_corrected columns of
@@ -394,12 +397,14 @@ filters:
 # The burden table keeps the unfiltered and both-caller versions as columns,
 # plus n_primary_with_c2u_class (C-to-U class put back), n_c2u_class,
 # n_primary_ga_tx (edit-free C:G>T:A), n_primary_alt4 (>= 4 alt fragments),
-# n_primary_any_vaf (no VAF floor) and n_primary_with_excluded_tx.
+# n_primary_any_vaf (no VAF floor), n_primary_with_excluded_tx and
+# n_primary_with_homopolymer_run.
 primary_set:
   caller: mutect2
   exclude: [c2u_class, apobec1_like, known_c2u]
   exclude_tx: ["A>T"]
   min_vaf: 0.07
+  homopolymer_run: 5
 
 # ---------------------------------------------------------------------------
 # RNA editing

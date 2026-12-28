@@ -38,7 +38,8 @@ c2u_path <- unlist(snakemake@input$c2u)
 foreign_path <- unlist(snakemake@input$foreign)
 foreign <- if (length(foreign_path)) fread(foreign_path[1], sep = "\t", colClasses = list(
   character = c("chrom", "ref", "alt", "founder_snp", "other_strain_germline"), integer = "pos")) else NULL
-# alleles these filters block can't be called: take them out of the callable bases
+# alleles that foreign_alleles blocks can't be called: take them out of the
+# callable bases; those beside a run leave the primary set's bases only
 blocked_share <- function(path) if (length(path)) foreign_blocked_share(fread(path[1], sep = "\t")) else 0
 callable <- shrink_callable(callable, blocked_share(unlist(snakemake@input$foreign_opportunity)),
                             blocked_share(unlist(snakemake@input$homopolymer_opportunity)))
@@ -79,7 +80,7 @@ calls <- build_calls(
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
            ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals,
            mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test,
-           primary = p$primary, excluded = excluded, homopolymer_run = p$homopolymer_run),
+           primary = p$primary, excluded = excluded),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
@@ -103,8 +104,8 @@ fwrite(ms$spectrum, snakemake@output$mosaic_spectrum, sep = "\t")
 fwrite(ms$sharing, snakemake@output$mosaic_sharing, sep = "\t")
 message(sprintf("%d early embryonic mosaic variants in %d animals (%d libraries excluded)", nrow(mt),
                 if (nrow(mt)) uniqueN(mt$animal) else 0L, length(excluded)))
-pass_cols <- c("sample", "chrom", "pos", "ref", "alt", "caller", "primary", "class_tx", "vaf")
-fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample = character(), chrom = character(), pos = integer(), ref = character(), alt = character(), caller = character(), primary = logical(), class_tx = character(), vaf = numeric()),
+pass_cols <- c("sample", "chrom", "pos", "ref", "alt", "caller", "primary", "class_tx", "vaf", "homopolymer_run", "alt_run")
+fwrite(if (nrow(calls)) calls[pass == TRUE, ..pass_cols] else data.table(sample = character(), chrom = character(), pos = integer(), ref = character(), alt = character(), caller = character(), primary = logical(), class_tx = character(), vaf = numeric(), homopolymer_run = logical(), alt_run = integer()),
        snakemake@output$passed, sep = "\t")
 pcfg <- primary_cfg(p$primary)
 message(sprintf("primary call set: %s", primary_label(pcfg)))
@@ -121,7 +122,7 @@ strand_trinuc <- rbindlist(lapply(snakemake@input$strand_trinuc, fread, sep = "\
                                   colClasses = list(character = c("sample", "context"))))
 ag_policy <- if (is.null(p$ag_policy)) "strand_aware" else p$ag_policy
 sig_cfg <- if (identical(p$sig_set, "primary")) pcfg else
-  modifyList(pcfg, list(exclude = character(), exclude_tx = character(), min_vaf = 0))
+  modifyList(pcfg, list(exclude = character(), exclude_tx = character(), min_vaf = 0, homopolymer_run = 0L))
 fwrite(sbs96_table(sig_calls, trinuc, strand_trinuc, strand_classes(sig_cfg, ag_policy)),
        snakemake@output$sbs96, sep = "\t")
 fwrite(strand_rate_table(calls, callable, strand_trinuc, pcfg, ag_policy),
