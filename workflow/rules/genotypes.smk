@@ -115,18 +115,30 @@ rule gbrs_sample:
         """
         set -euo pipefail
         exec > {log} 2>&1
-        D={params.data}; T={resources.tmpdir}/gbrs_{wildcards.sample}; rm -rf $T; mkdir -p $T
+        D={params.data}
+        echo "== $(date) gbrs_sample {wildcards.sample} on $(hostname); data $D; tmpdir {resources.tmpdir}"
+        # A per-job scratch folder. Fail with a clear message if the profile's
+        # tmpdir can't be created (e.g. a path that doesn't exist on this cluster).
+        mkdir -p "{resources.tmpdir}" || {{ echo "cannot create tmpdir {resources.tmpdir}"; exit 1; }}
+        T=$(mktemp -d "{resources.tmpdir}/gbrs_{wildcards.sample}.XXXXXX")
+        trap 'rm -rf "$T"' EXIT
         # GBRS >= 1.0 reads chromosome lengths from $GBRS_DATA/ref.fa.fai (and
         # founder colours from $GBRS_DATA/founder.hexcolor.info). The Zenodo
-        # bundle ships the index as Mus_musculus.GRCm39.*.fa.fai, so link it
-        # under the expected name in a per-job view of the bundle.
-        mkdir -p $T/data
-        for f in $D/*; do ln -s "$f" $T/data/; done
-        if [ ! -e $T/data/ref.fa.fai ]; then
-            fai=$(ls $D/*.fa.fai 2>/dev/null | head -1 || true)
-            ln -s "${{fai:-$PWD/{input.fai}}}" $T/data/ref.fa.fai
+        # bundle ships the index as Mus_musculus.GRCm39.*.fa.fai. If the bundle
+        # folder already has ref.fa.fai (link it there once), use it as is;
+        # otherwise build a per-job view of the bundle with that name added.
+        if [ -e "$D/ref.fa.fai" ]; then
+            export GBRS_DATA="$D"
+        else
+            mkdir -p "$T/data"
+            for f in "$D"/*; do
+                ln -s "$f" "$T/data/$(basename "$f")" || {{ echo "link failed:"; ls -ld "$T" "$T/data" "$f"; exit 1; }}
+            done
+            fai=$(ls "$D"/*.fa.fai 2>/dev/null | head -1 || true)
+            ln -sfn "${{fai:-$PWD/{input.fai}}}" "$T/data/ref.fa.fai"
+            export GBRS_DATA="$T/data"
         fi
-        export GBRS_DATA=$T/data
+        echo "GBRS_DATA=$GBRS_DATA"
         mkdir -p $(dirname {output.export})
         align() {{ zcat $1 | bowtie -p {threads} -q -a --best --strata --sam -v 3 $D/{params.bowtie} - \
                      | samtools view -bS - > $2; }}
@@ -150,7 +162,7 @@ rule gbrs_sample:
         gbrs export -i $T/s.interpolated.genoprobs.npz -s A,B,C,D,E,F,G,H \
             -g $D/ref.genome_grid.GRCm39.tsv -o {output.export}
         cp $T/s.genotypes.tsv {output.genotypes}
-        rm -rf $T
+        echo "== $(date) done"
         """
 
 

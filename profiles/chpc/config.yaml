@@ -34,6 +34,12 @@ default-resources:
   slurm_partition: "quinlan-np"
   runtime: 120
   mem_mb: 8000
+  # Job scratch (TMPDIR, STAR/GATK/GBRS temp files). It must exist on the
+  # compute nodes: /scratch/general/vast is the general environment's scratch
+  # and is NOT mounted on redwood (Protected Environment), where every job
+  # then fails within seconds. On redwood use lab scratch, e.g.
+  #   /scratch/ucgd/lustre-labs/<lab>/$USER/popsomatic_tmp
+  # Check with: srun -A <account> -p <partition> -t 5 ls -ld <dir>
   tmpdir: "/scratch/general/vast/$USER/popsomatic_tmp"
 
 set-resources:
