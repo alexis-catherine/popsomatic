@@ -116,8 +116,18 @@ REF_COHORTS = sorted(
 USED_REFS = sorted({r for r, _ in REF_COHORTS})
 
 
+# Sample lists by cohort and by genome. Input functions call these once per
+# job, so scanning the sheet with samples.loc each time made planning
+# quadratic in the number of samples (DO, 376 libraries: over 25 minutes
+# to build the DAG). Built once from the finished sheet instead.
+_COHORT_SAMPLES = {}
+for _s, _c, _r in zip(samples.index, samples["cohort"], samples["refs"]):
+    for _ref in _r.split(","):
+        _COHORT_SAMPLES.setdefault((_ref, _c), []).append(_s)
+
+
 def cohort_samples(ref, cohort):
-    return [s for s in samples.index if samples.loc[s, "cohort"] == cohort and ref in references_for(s)]
+    return list(_COHORT_SAMPLES.get((ref, cohort), []))
 
 
 def geno_source(cohort):
@@ -136,10 +146,10 @@ def genome_of(sample):
 
 
 def genome_cohort(gid):
-    for s in samples.index:
-        if samples.loc[s, "genome"] == gid:
-            return samples.loc[s, "cohort"]
-    raise WorkflowError(f"Unknown genome id {gid}")
+    try:
+        return _GENOME_COHORT[gid]
+    except KeyError:
+        raise WorkflowError(f"Unknown genome id {gid}")
 
 
 def align_ref(sample, ref):
@@ -187,7 +197,7 @@ def calling_dict(sample, ref):
 
 
 def genome_samples(gid):
-    return [s for s in samples.index if samples.loc[s, "genome"] == gid]
+    return list(_GENOME_SAMPLES.get(gid, []))
 
 
 def genome_masks(sample):
@@ -223,6 +233,11 @@ def cohort_mode(cohort):
 
 
 samples["genome"] = [genome_of(s) for s in samples.index]
+_GENOME_SAMPLES, _GENOME_COHORT = {}, {}
+for _s, _g, _c in zip(samples.index, samples["genome"], samples["cohort"]):
+    if _g:
+        _GENOME_SAMPLES.setdefault(_g, []).append(_s)
+        _GENOME_COHORT.setdefault(_g, _c)
 for _s in samples.index:
     if mode_cfg(_s)["reference"] == "pseudo" and not samples.loc[_s, "genome"]:
         raise WorkflowError(
