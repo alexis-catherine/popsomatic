@@ -178,6 +178,9 @@ genotypes:
     bowtie_index: bowtie.transcripts
     container: docker://quay.io/jaxcompsci/gbrs_py3:latest
     do_generation: 20          # per-sample override: sample sheet `generation`
+    # Reads per mate given to GBRS (the first N of each library; 0 = all).
+    # Memory of `gbrs compress` grows with alignments: 30M fits in 32 GB.
+    max_reads: 30000000
     # GBRS ships DO transition matrices only; for fully inbred CC lines an
     # early-generation matrix keeps recombination sparse.
     cc_transition: tranprob.DO.G1.F.npz

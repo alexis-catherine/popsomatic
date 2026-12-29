@@ -23,31 +23,67 @@ import sys
 from collections import defaultdict
 
 
-def parse_counts(lines, keep):
-    """lines of CHROM POS REF ALT SAMPLE AD ...; yields per (chrom, pos):
-    (ref, {sample: {allele: depth}})."""
-    sites = defaultdict(lambda: [None, {}])
+def _add_row(per, f):
+    """Adds one query row (split on tabs) to per: {sample: {allele: depth}}."""
+    ref, alt, sample, ad = f[2].upper(), f[3], f[4], f[5]
+    alleles = [ref] + alt.split(",")
+    depths = [int(x) if x not in (".", "") else 0 for x in ad.split(",")]
+    d = per.setdefault(sample, defaultdict(int))
+    for a, n in zip(alleles, depths):
+        if a in ("<*>", "<NON_REF>", "*"):
+            continue
+        d[a.upper()] += n
+    return ref
+
+
+def iter_sites(lines, keep):
+    """Streams lines of CHROM POS REF ALT SAMPLE AD ...; yields one
+    ((chrom, pos), (ref, {sample: {allele: depth}})) per run of consecutive
+    rows of the kept samples at the same position.
+
+    The cohort pileup writes one bcftools record per position for all the
+    BAMs of one calling reference, and all samples of a genome share that
+    reference, so a genome's rows at a site are consecutive. Streaming keeps
+    memory at one site instead of the whole genome (a few million sites of
+    nested dicts took more than 8 GB on a 225-library cohort)."""
+    key, ref, per = None, None, {}
     for line in lines:
-        f = line.rstrip("\n").split("\t")
+        f = line.rstrip("\n").split("\t", 7)
         if len(f) < 6 or f[4] not in keep:
             continue
-        chrom, pos, ref, alt, sample, ad = f[0], int(f[1]), f[2].upper(), f[3], f[4], f[5]
-        alleles = [ref] + alt.split(",")
-        depths = [int(x) if x not in (".", "") else 0 for x in ad.split(",")]
-        rec = sites[(chrom, pos)]
-        rec[0] = ref
-        d = rec[1].setdefault(sample, defaultdict(int))
-        for a, n in zip(alleles, depths):
-            if a in ("<*>", "<NON_REF>", "*"):
-                continue
-            d[a.upper()] += n
+        k = (f[0], int(f[1]))
+        if k != key:
+            if key is not None:
+                yield key, (ref, per)
+            key, ref, per = k, None, {}
+        ref = _add_row(per, f)
+    if key is not None:
+        yield key, (ref, per)
+
+
+def parse_counts(lines, keep):
+    """All sites of the kept samples at once (small inputs and tests):
+    {(chrom, pos): (ref, {sample: {allele: depth}})}. Rows of one site need
+    not be consecutive here."""
+    sites = defaultdict(lambda: [None, {}])
+    for line in lines:
+        f = line.rstrip("\n").split("\t", 7)
+        if len(f) < 6 or f[4] not in keep:
+            continue
+        rec = sites[(f[0], int(f[1]))]
+        rec[0] = _add_row(rec[1], f)
     return sites
 
 
 def call_sites(sites, min_depth=10, min_af=0.9, min_sample_depth=3, min_sample_af=0.75):
-    """Returns sorted list of (chrom, pos, ref, alt, pooled_depth, pooled_af)."""
+    """sites: a dict from parse_counts or the iter_sites stream. Returns a list
+    of (chrom, pos, ref, alt, pooled_depth, pooled_af); also sets
+    call_sites.n_sites to the number of sites seen."""
     out = []
-    for (chrom, pos), (ref, per) in sites.items():
+    n_sites = 0
+    items = sites.items() if isinstance(sites, dict) else sites
+    for (chrom, pos), (ref, per) in items:
+        n_sites += 1
         if ref is None or len(ref) != 1 or ref not in "ACGT":
             continue
         pooled = defaultdict(int)
@@ -71,6 +107,7 @@ def call_sites(sites, min_depth=10, min_af=0.9, min_sample_depth=3, min_sample_a
                 break
         if ok:
             out.append((chrom, pos, ref, alt, depth, n_alt / depth))
+    call_sites.n_sites = n_sites
     return out
 
 
@@ -100,13 +137,13 @@ def write_outputs(calls, gid, contigs, vcf_path, bed_path):
 def main(sm):
     keep = set(sm.params.samples)
     contigs = [(l.split("\t")[0], int(l.split("\t")[1])) for l in open(sm.input.fai)]
-    with gzip.open(sm.input.counts, "rt") as fh:
-        sites = parse_counts(fh, keep)
     p = sm.params
-    calls = call_sites(sites, p.min_depth, p.min_af, p.min_sample_depth, p.min_sample_af)
+    with gzip.open(sm.input.counts, "rt") as fh:
+        calls = call_sites(iter_sites(fh, keep), p.min_depth, p.min_af,
+                           p.min_sample_depth, p.min_sample_af)
     n = write_outputs(calls, sm.wildcards.gid, contigs, sm.output.vcf, sm.output.bed)
     with open(sm.log[0], "w") as log:
-        log.write(f"{sm.wildcards.gid}: {len(keep)} samples, {len(sites)} pileup sites, "
+        log.write(f"{sm.wildcards.gid}: {len(keep)} samples, {call_sites.n_sites} pileup sites, "
                   f"{n} RNA hom-alt sites added to the calling reference\n")
 
 

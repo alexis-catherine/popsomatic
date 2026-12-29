@@ -103,9 +103,14 @@ rule gbrs_sample:
         paired=lambda wc: all(unit_row(wc.sample, u)["layout"] == "PE" for u in sample_units(wc.sample)),
         r1=lambda wc: " ".join(sample_fastqs(wc.sample)[: len(sample_units(wc.sample))]),
         r2=lambda wc: " ".join(sample_fastqs(wc.sample)[len(sample_units(wc.sample)):]),
+        # First N reads (per mate) only: memory of `gbrs compress` follows the
+        # number of alignments (92M single-end reads, about 1.2 billion
+        # alignments, went past 32 GB). Founder probabilities need far fewer
+        # reads. 0 = all reads.
+        max_lines=4 * int(GENO.get("gbrs", {}).get("max_reads", 30000000) or 0),
     threads: 8
     resources:
-        mem_mb=32000,
+        mem_mb=lambda wc, attempt: 32000 * attempt,
         runtime=720,
     log:
         "logs/genotypes/gbrs/{sample}.log",
@@ -140,7 +145,8 @@ rule gbrs_sample:
         fi
         echo "GBRS_DATA=$GBRS_DATA"
         mkdir -p $(dirname {output.export})
-        align() {{ zcat $1 | bowtie -p {threads} -q -a --best --strata --sam -v 3 $D/{params.bowtie} - \
+        # awk reads to the end (no SIGPIPE under pipefail, unlike head)
+        align() {{ zcat $1 | awk -v n={params.max_lines} 'n == 0 || NR <= n' | bowtie -p {threads} -q -a --best --strata --sam -v 3 $D/{params.bowtie} - \
                      | samtools view -bS - > $2; }}
         align "{params.r1}" $T/r1.bam
         emase bam2emase -i $T/r1.bam -m $D/emase.fullTranscripts.info -h A,B,C,D,E,F,G,H -o $T/r1.h5
@@ -335,6 +341,11 @@ rule rna_homalt:
         min_af=RNA_HOMALT.get("min_af", 0.9),
         min_sample_depth=RNA_HOMALT.get("min_sample_depth", 3),
         min_sample_af=RNA_HOMALT.get("min_sample_af", 0.75),
+    # streams the cohort pileup one site at a time (constant memory); time
+    # follows the size of the cohort's counts table (~1 billion rows: ~30 min)
+    resources:
+        mem_mb=4000,
+        runtime=240,
     log:
         "logs/genotypes/genomes/{gid}.rna_homalt.log",
     conda:
