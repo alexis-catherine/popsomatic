@@ -63,3 +63,17 @@ def test_inbred_lines_get_homozygous_calls_only():
     assert call_haplotypes(mix) == (0, 3)
     assert call_haplotypes(mix, allow_het=False) is None
     assert call_haplotypes([0.8, 0.2] + [0.0] * 6, allow_het=False) == (0, 0)
+
+
+def test_combine_gbrs_unit_average(tmp_path):
+    sys.modules.setdefault("snakemake", type(sys)("snakemake"))
+    import builtins
+    builtins.snakemake = type("S", (), {"scriptdir": str(Path(genome_mask.__file__).parent)})
+    import combine_gbrs
+    hdr = "# A\tB\tC\tD\tE\tF\tG\tH\n"
+    a, b = tmp_path / "a.tsv", tmp_path / "b.tsv"
+    a.write_text(hdr + "1\t0\t0\t0\t0\t0\t0\t0\n" + "0\t0\t0\t0\t0\t0\t0\t0\n")
+    b.write_text(hdr + "0\t1\t0\t0\t0\t0\t0\t0\n" + "0\t0\t1\t0\t0\t0\t0\t0\n")
+    avg = combine_gbrs.unit_average([a, b], ["m1", "m2"])
+    assert avg["m1"][:2] == [0.5, 0.5]
+    assert avg["m2"][2] == 1.0  # the all-zero row of a.tsv is left out, not averaged in

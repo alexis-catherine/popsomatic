@@ -63,25 +63,47 @@ def read_export(path, grid_markers=None):
     return probs
 
 
+def unit_average(paths, grid_markers):
+    """Mean founder probabilities over one unit's exports, read one at a
+    time: {marker: [8 probs]} for markers with at least one usable row.
+    Keeping every export of a cohort in memory took ~32 MB each (12 GB for
+    376 DO libraries), so only running sums are kept."""
+    sums, n = {}, {}
+    for path in paths:
+        for m, v in read_export(path, grid_markers).items():
+            if not v:
+                continue
+            if m in sums:
+                acc = sums[m]
+                for k in range(8):
+                    acc[k] += v[k]
+                n[m] += 1
+            else:
+                sums[m], n[m] = list(v), 1
+    return {m: [x / n[m] for x in acc] for m, acc in sums.items()}
+
+
 def main(sm):
     grid = read_grid(sm.input.grid)
+    markers = list(grid)
     lens = {l.split("\t")[0]: int(l.split("\t")[1]) for l in open(sm.input.fai)}
     units = defaultdict(list)
     for unit, path in zip(sm.params.units, sm.input.exports):
-        units[unit].append(read_export(path, list(grid)))
+        units[unit].append(path)
     with gzip.open(sm.output.alleleprobs, "wt") as ap, open(sm.output.haplotypes, "w") as hp:
         ap.write("unit\tmarker\tchrom\tpos\tcM\t" + "\t".join(FOUNDERS) + "\n")
         hp.write("unit\tchrom\tstart\tend\thap1\thap2\n")
-        for unit, plist in units.items():
-            if not any(m in p for p in plist for m in grid):
+        for unit, paths in units.items():
+            avg_by_marker = unit_average(paths, markers)
+            if not any(m in avg_by_marker for m in grid):
                 raise ValueError(f"{unit}: no GBRS export row matches a marker of the grid "
-                                 f"{sm.input.grid}; check the export format and grid version")
+                                 f"{sm.input.grid}; check the export format and grid version "
+                                 f"({', '.join(paths)})")
             per_chrom = defaultdict(list)
             for m, (c, pos, cm) in grid.items():
-                vs = [p[m] for p in plist if p.get(m)]
-                if not vs:
+                avg = avg_by_marker.get(m)
+                if not avg:
                     continue
-                avg = [sum(v[k] for v in vs) / len(vs) for k in range(8)]
                 ap.write(f"{unit}\t{m}\t{c}\t{pos}\t{cm if cm is not None else 'NA'}\t"
                          + "\t".join(f"{x:.4f}" for x in avg) + "\n")
                 per_chrom[c].append((pos, call_haplotypes(avg, allow_het=sm.params.allow_het)))
@@ -89,6 +111,7 @@ def main(sm):
                 ms.sort()
                 for s, e, (i, j) in blocks_from_markers(ms, lens.get(c, ms[-1][0] + 1), gap=sm.params.breakpoint_gap):
                     hp.write(f"{unit}\t{c}\t{s}\t{e}\t{FOUNDERS[i]}\t{FOUNDERS[j]}\n")
+            print(f"{unit}: {len(paths)} samples, {len(avg_by_marker)} markers", flush=True)
 
 
 if __name__ == "__main__":
