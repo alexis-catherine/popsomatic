@@ -471,9 +471,10 @@ foreign_alleles:
 
 # Leave the whole antibody loci (Igh, Igk, Igl) out of the calls and the
 # callable bases, with the noncoding genes inside them: B cells mutate these
-# loci on purpose. Found in each reference's own annotation. In a finished run
-# this reruns callable_final, spike-ins and filter_calls onward (not Mutect2);
-# set false to keep that run as it is.
+# loci on purpose. Found in each reference's own annotation. A finished run
+# doesn't change by itself; `--forcerun ig_loci` applies it and reruns
+# callable_final, spike-ins and filter_calls onward (not Mutect2). A run that
+# has not reached filter_calls yet picks it up on its own.
 exclude_ig_loci: true
 
 # Optional BED per reference of extra regions to exclude (paralogs, multicopy
