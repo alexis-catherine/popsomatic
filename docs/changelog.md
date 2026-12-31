@@ -4,6 +4,8 @@ Changes that alter results are marked **(results)**. Dates are when the change r
 
 ## Unreleased
 
+- DNA check of RNA calls: sheets, overlay (`config/b6_dna_check.yaml`) and scripts (`scripts/dna_check_*.py`, `scripts/chpc/dna_check_*.sh`) to look up calls from 12 B6 livers and 6 liver tumours in whole-genome DNA of the same samples. No change to the workflow.
+
 - **(results)** `exclude_ig_loci` (on): the whole Igh, Igk and Igl loci leave the calls and the callable bases. Before, only genes with an IG biotype did, which missed the noncoding genes between them and, on the strain assemblies, IG genes labelled protein-coding. A finished run does not change by itself (with `--rerun-triggers mtime`): apply it with `--forcerun ig_loci`, which reruns `callable_final`, the opportunity tables, spike-ins, `filter_calls` and what depends on them, not the panel of normals or Mutect2. A run that has not reached `filter_calls` picks it up, and redoes those per-library steps.
 - **(results)** `exclude_samples`: a list of libraries to leave out of signatures, dN/dS, mosaics and qtl2 without touching the sample sheet, so the panels of normals and Mutect2 do not rerun. Off by default; the GxDiet overlay lists 34 contaminated or RNA-damaged libraries. Changing the list reruns `filter_calls` and what depends on it.
 - **(results)** `foreign_alleles`: two new filters for alleles that are germline in another strain, `founder_snp` (any strain of the founder SNP catalogue, or the GRCm39 base) and `other_strain_germline` (what the other inbred lines of the run carry). The blocked alleles leave the callable bases. Both are off by default and on in the GxDiet overlay. Turning them on adds one job per cohort and reruns `filter_calls` and what depends on it.
