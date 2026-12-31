@@ -71,16 +71,29 @@ def effect_class(effect):
     return "other"
 
 
+def count_call(r, sets, counts):
+    """Adds one annotated call row to the per-sample impact/effect counts."""
+    if r.get("pass") != "TRUE" or r.get("editing_class") == "TRUE":
+        return
+    for s, keep in sets.items():
+        if keep(r):
+            c = counts[(r["sample"], s)]
+            c["n_pass"] += 1
+            c["impact_" + (r["ann_impact"] or "NA")] += 1
+            c["effect_" + (effect_class(r["ann_effect"]) if r["ann_effect"] else "NA")] += 1
+
+
 def main(sm):
     calls_path = sm.input.calls
     db = sm.input.db
     ref = sm.params.ref
+    # The calls table is read twice (sites now, rows when writing) rather than
+    # held in memory: a cohort with ~10^5-10^6 candidate rows took gigabytes
+    # as dicts, on top of the SnpEff JVM.
     with gzip.open(calls_path, "rt") as fh:
         rd = csv.DictReader(fh, delimiter="\t")
         header = rd.fieldnames or []
-        calls = list(rd)
-
-    sites = sorted({(r["chrom"], int(r["pos"]), r["ref"], r["alt"]) for r in calls})
+        sites = sorted({(r["chrom"], int(r["pos"]), r["ref"], r["alt"]) for r in rd})
     ann = {}
     have_db = not os.path.exists(os.path.join(db, "NO_ANNOTATION"))
     if sites and have_db:
@@ -91,13 +104,17 @@ def main(sm):
             fh.write("##fileformat=VCFv4.2\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n")
             for c, p, r, a in sites:
                 fh.write(f"{c}\t{p}\t.\t{r}\t{a}\t.\t.\t.\n")
-        cmd = ["snpEff", f"-Xmx{int(sm.resources.mem_mb * 0.9)}m", "ann",
+        # leave room beside the JVM heap for its own overhead and for Python
+        heap = max(2000, int(sm.resources.mem_mb) - 4000)
+        cmd = ["snpEff", f"-Xmx{heap}m", "ann",
                "-c", os.path.join(db, "snpEff.config"), "-noStats", "-noLog",
                "-ud", str(sm.params.ud), ref, vin]
-        with open(sm.log[0], "w") as log:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=log, text=True, check=True)
+        vout = vin[: -len(".in.vcf")] + ".out.vcf"
+        with open(sm.log[0], "w") as log, open(vout, "w") as out:
+            subprocess.run(cmd, stdout=out, stderr=log, text=True, check=True)
         os.remove(vin)
-        for line in res.stdout.splitlines():
+        for line in open(vout):
+            line = line.rstrip("\n")
             if line.startswith("#"):
                 continue
             f = line.split("\t")
@@ -137,15 +154,11 @@ def main(sm):
         else:
             a["parent_transcript"] = a["parent_gene_id"] = a["parent_gene_name"] = ""
 
+    if sites and have_db:
+        os.remove(vout)
+
     out_cols = header + [c for c in ANN_COLS if c not in header]
     empty = {c: "" for c in ANN_COLS}
-    with gzip.open(sm.output.annotated, "wt") as fh:
-        w = csv.DictWriter(fh, out_cols, delimiter="\t", lineterminator="\n")
-        w.writeheader()
-        for r in calls:
-            r.update(ann.get((r["chrom"], int(r["pos"]), r["ref"], r["alt"]), empty))
-            w.writerow(r)
-
     # Per-sample counts on PASS calls outside the editing class, by call set,
     # matching the burden table: primary (n_primary) and the caller sets.
     sets = {
@@ -155,16 +168,16 @@ def main(sm):
         "shearwater": lambda r: r["caller"] in ("both", "shearwater"),
     }
     counts = defaultdict(Counter)
-    samples = sorted(set(sm.params.samples) | {r["sample"] for r in calls})
-    for r in calls:
-        if r.get("pass") != "TRUE" or r.get("editing_class") == "TRUE":
-            continue
-        for s, keep in sets.items():
-            if keep(r):
-                c = counts[(r["sample"], s)]
-                c["n_pass"] += 1
-                c["impact_" + (r["ann_impact"] or "NA")] += 1
-                c["effect_" + (effect_class(r["ann_effect"]) if r["ann_effect"] else "NA")] += 1
+    seen = set()
+    with gzip.open(calls_path, "rt") as fin, gzip.open(sm.output.annotated, "wt") as fh:
+        w = csv.DictWriter(fh, out_cols, delimiter="\t", lineterminator="\n")
+        w.writeheader()
+        for r in csv.DictReader(fin, delimiter="\t"):
+            r.update(ann.get((r["chrom"], int(r["pos"]), r["ref"], r["alt"]), empty))
+            w.writerow(r)
+            seen.add(r["sample"])
+            count_call(r, sets, counts)
+    samples = sorted(set(sm.params.samples) | seen)
     cols = (["n_pass"] + [f"impact_{i}" for i in IMPACTS + ["NA"]]
             + [f"effect_{e}" for e in list(EFFECT_CLASSES) + ["other", "NA"]])
     with open(sm.output.impact, "w") as fh:
