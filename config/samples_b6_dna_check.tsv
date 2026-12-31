@@ -1,0 +1,19 @@
+sample	animal	line	mode	tissue	sex	diet	population	age
+do17282	B6D01	B6	inbred	liver	M		B6_DNA_CHECK	283
+do17212	B6D02	B6	inbred	liver	M		B6_DNA_CHECK	260
+do17287	B6D03	B6	inbred	liver	M		B6_DNA_CHECK	265
+do17280	B6D04	B6	inbred	liver	M		B6_DNA_CHECK	269
+do17292	B6D05	B6	inbred	liver	M		B6_DNA_CHECK	266
+do17215	B6D06	B6	inbred	liver	M		B6_DNA_CHECK	270
+do17254	B6D07	B6	inbred	liver	M		B6_DNA_CHECK	270
+do17263	B6D08	B6	inbred	liver	M		B6_DNA_CHECK	270
+do17205	B6D09	B6	inbred	liver	M		B6_DNA_CHECK	269
+do17204	B6D10	B6	inbred	liver	M		B6_DNA_CHECK	269
+do17213	B6D11	B6	inbred	liver	M		B6_DNA_CHECK	271
+do17224	B6D12	B6	inbred	liver	M		B6_DNA_CHECK	271
+do17217	B6D01	B6	inbred	tumour	M		B6_DNA_CHECK	283
+do17221	B6D02	B6	inbred	tumour	F		B6_DNA_CHECK	260
+do17236	B6D03	B6	inbred	tumour	M		B6_DNA_CHECK	265
+do17219	B6D04	B6	inbred	tumour	M		B6_DNA_CHECK	269
+do17228	B6D05	B6	inbred	tumour	M		B6_DNA_CHECK	266
+do17218	B6D06	B6	inbred	tumour	M		B6_DNA_CHECK	270

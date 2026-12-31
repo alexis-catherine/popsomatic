@@ -1,0 +1,16 @@
+# Overlay for the DNA check of RNA calls: 12 C57BL/6J livers without tumour
+# and one liver tumour from each of 6 of the same mice (Aitken et al. 2026,
+# E-MTAB-16391, stranded total RNA, PE 2x150). The matching whole-genome DNA
+# is handled outside the workflow: scripts/chpc/dna_check_*.sh and
+# scripts/dna_check_compare.py. Sheets made by scripts/dna_check_sheets.py.
+# Run it in its own clone: all B6 mice of a run form one panel of normals.
+# The mice were given DEN and carry Ctcf/Alb-Cre alleles; ages are in days.
+# Tumour mutations are often above max_vaf 0.35. The cap stays, so that the
+# livers are filtered like every other run; the comparison puts calls that
+# fail only on high_vaf into a set of their own.
+samples: config/samples_b6_dna_check.tsv
+units: config/units_b6_dna_check.tsv
+star:
+  sjdb_overhang: 149           # 2x150
+mosaic:
+  germ_layers: {liver: endoderm, tumour: endoderm}
