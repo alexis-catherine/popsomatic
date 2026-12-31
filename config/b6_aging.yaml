@@ -1,0 +1,22 @@
+# Overlay for the B6 aging study at all six ages: liver, kidney, left
+# ventricle and colon of 104 C57BL/6J mice at 6, 12, 18, 21, 24 and 27 months
+# (GSE314817 / PRJNA1250527, 411 libraries, stranded rRNA-depleted total RNA,
+# PE 2x76, ~135M pairs each). Extends config/b6_aging_pilot.yaml (6 and 27
+# months, 142 libraries): the pilot's rows are the same here, mouse names
+# included. Sheets made by
+#   python scripts/atlas_sheets.py config/samples_b6_aging.tsv \
+#     config/units_b6_aging.tsv --ages all
+# Run it in its own clone, not in the pilot's: results/samples.resolved.tsv
+# and the cohort tables (one inbred-B6 cohort) would be overwritten there.
+# The pilot's finished BAMs can be hard-linked in, so that only the 269 new
+# libraries are downloaded and aligned (docs/chpc_holiday_queue.md).
+# Age is in months in the sheet's `age` column. Calling does not use it; the
+# burden model does.
+samples: config/samples_b6_aging.tsv
+units: config/units_b6_aging.tsv
+fetch:
+  keep_fastq: false            # ~3.6 TB of FASTQ for the new ages; each goes once used
+star:
+  sjdb_overhang: 75            # 2x76; must match the pilot, whose BAMs are reused
+mosaic:
+  germ_layers: {liver: endoderm, colon: endoderm, kidney: mesoderm, ventricle: mesoderm}

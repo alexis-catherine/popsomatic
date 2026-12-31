@@ -30,6 +30,8 @@ jobs:
           snakemake -s workflow/Snakefile --configfile config/config.yaml config/bxd_all.yaml -n --quiet rules --until mask_block_ends
       - name: Dry run of the B6 aging pilot overlay
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging_pilot.yaml -n --quiet rules
+      - name: Dry run of the B6 aging overlay (all six ages)
+        run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging.yaml -n --quiet rules
       - name: Driver scripts parse (bash -n)
         run: bash -n scripts/chpc/run_driver.sh scripts/slurm/run_driver.sh scripts/init_project.sh
       - name: New project from init_project.sh dry-runs on the toy data
