@@ -10,7 +10,7 @@
 #    pon.min_covered_animals OTHER animals of the cohort are also covered, so
 #    that "absent from the panel of normals" means "looked for and not seen"
 #    rather than "not covered". Calls outside this BED are dropped and the
-#    same BED is the rate denominator.
+#    same BED is the rate denominator. The whole antibody loci leave here.
 # The final BED's base composition, trinucleotide opportunity and IBD-with-B6
 # share are summarised for rates and signature fitting.
 
@@ -91,10 +91,15 @@ rule callable_final:
         raw="results/callable/{ref}/{sample}.raw.bed",
         coverage=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/animal_coverage.bed",
         # genomes built from founder haplotypes: drop breakpoint gaps, founder
-        # indels (genotypes.smk genome_mask) and RNA hom-alt sites (rna_homalt)
-        mask=lambda wc: genome_masks(wc.sample),
+        # indels (genotypes.smk genome_mask) and RNA hom-alt sites (rna_homalt);
+        # every mode: the whole antibody loci (exclude_ig_loci). Here and not in
+        # callable_raw, so that the panel of normals and Mutect2 don't rerun
+        mask=lambda wc: genome_masks(wc.sample) + ig_loci(wc.ref),
     output:
         "results/callable/{ref}/{sample}.bed",
+    resources:
+        mem_mb=lambda wc, attempt: 8000 * attempt,
+        runtime=lambda wc, attempt: 120 * attempt,
     params:
         animal=lambda wc: samples.loc[wc.sample, "animal"],
         min_other=config["pon"]["min_covered_animals"],
@@ -106,9 +111,14 @@ rule callable_final:
         """
         set -euo pipefail
         exec 2> {log}
+        # Bases covered in >= k other animals, merged: animal_coverage.bed has
+        # one row per stretch between any two libraries' boundaries (tens of
+        # millions of rows for 225 libraries), and bedtools intersect holds
+        # its -b file in memory: unmerged, those rows can exhaust memory.
         awk -v a={params.animal} -v k={params.min_other} 'BEGIN{{OFS="\\t"}}
-            {{ n=$4; m=split($5, L, ","); own=0; for (i=1;i<=m;i++) if (L[i]==a) own=1;
-               if (n-own >= k) print $1,$2,$3 }}' {input.coverage} > {output}.others
+            {{ own = index("," $5 ",", "," a ",") > 0;
+               if ($4 - own >= k) print $1,$2,$3 }}' {input.coverage} \\
+          | bedtools merge > {output}.others
         if [ -s {input.raw} ] && [ -s {output}.others ]; then
             bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}.kept
             # (no `cat | grep -q`: with pipefail, grep's early exit fails cat
