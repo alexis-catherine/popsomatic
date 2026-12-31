@@ -66,8 +66,8 @@ rule annotate_calls:
         ud=SNPEFF.get("upstream_downstream", 0),
         samples=lambda wc: cohort_samples(wc.ref, wc.cohort),
     resources:
-        mem_mb=SNPEFF.get("mem_mb", 16000),
-        runtime=120,
+        mem_mb=lambda wc, attempt: SNPEFF.get("mem_mb", 16000) * attempt,
+        runtime=lambda wc, attempt: 120 * attempt,
     log:
         "logs/snpeff/{ref}/{cohort}.ann.log",
     conda:

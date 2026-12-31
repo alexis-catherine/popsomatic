@@ -95,6 +95,9 @@ rule callable_final:
         mask=lambda wc: genome_masks(wc.sample),
     output:
         "results/callable/{ref}/{sample}.bed",
+    resources:
+        mem_mb=lambda wc, attempt: 8000 * attempt,
+        runtime=lambda wc, attempt: 120 * attempt,
     params:
         animal=lambda wc: samples.loc[wc.sample, "animal"],
         min_other=config["pon"]["min_covered_animals"],
@@ -106,9 +109,14 @@ rule callable_final:
         """
         set -euo pipefail
         exec 2> {log}
+        # Bases covered in >= k other animals, merged: animal_coverage.bed has
+        # one row per stretch between any two libraries' boundaries (tens of
+        # millions of rows for 225 libraries), and bedtools intersect holds
+        # its -b file in memory: unmerged, those rows can exhaust memory.
         awk -v a={params.animal} -v k={params.min_other} 'BEGIN{{OFS="\\t"}}
-            {{ n=$4; m=split($5, L, ","); own=0; for (i=1;i<=m;i++) if (L[i]==a) own=1;
-               if (n-own >= k) print $1,$2,$3 }}' {input.coverage} > {output}.others
+            {{ own = index("," $5 ",", "," a ",") > 0;
+               if ($4 - own >= k) print $1,$2,$3 }}' {input.coverage} \\
+          | bedtools merge > {output}.others
         if [ -s {input.raw} ] && [ -s {output}.others ]; then
             bedtools intersect -a {input.raw} -b {output}.others | sort -k1,1 -k2,2n | bedtools merge > {output}.kept
             # (no `cat | grep -q`: with pipefail, grep's early exit fails cat
