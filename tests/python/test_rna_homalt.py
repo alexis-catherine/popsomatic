@@ -41,3 +41,10 @@ def test_write_outputs(tmp_path):
     assert [l.split("\t")[:2] for l in body] == [["1", "100"], ["2", "60"]]
     assert body[0].endswith("GT\t1/1")
     assert bed.read_text() == "1\t99\t100\n2\t59\t60\n"
+
+
+def test_stream_matches_whole_table():
+    whole = rna_homalt.call_sites(rna_homalt.parse_counts(ROWS, {"m1", "m2"}))
+    streamed = rna_homalt.call_sites(rna_homalt.iter_sites(ROWS, {"m1", "m2"}))
+    assert sorted(whole) == sorted(streamed)
+    assert rna_homalt.call_sites.n_sites == 5  # 1:400 belongs to another genome

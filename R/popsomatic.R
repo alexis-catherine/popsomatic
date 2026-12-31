@@ -76,7 +76,9 @@ counts_by_bin <- function(path, fun, tmpdir = tempdir(), bin_bp = COUNTS_BIN_BP,
 }
 
 COUNTS_BLOCK_LINES <- 2e6
-COUNTS_BIN_BP <- 5e6
+# 1 Mb: the densest 5 Mb bins of a 225-library cohort (about a billion rows
+# in all) took shearwater past 16 GB. Results do not depend on the bin size.
+COUNTS_BIN_BP <- 1e6
 
 .for_each_raw_block <- function(path, block_lines, fun) {
   con <- if (grepl("\\.gz$", path)) gzfile(path, "r") else file(path, "r")
