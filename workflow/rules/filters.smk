@@ -216,7 +216,7 @@ rule filter_calls:
         germline=lambda wc: germline_sites_input(wc.ref, wc.cohort),
         genes="results/refs/{ref}/genes.bed",
         repeats="results/refs/{ref}/repeats.bed",
-        exclude="results/refs/{ref}/exclude.bed",
+        exclude=lambda wc: [f"results/refs/{wc.ref}/exclude.bed", *ig_loci(wc.ref)],
         ibd="results/refs/{ref}/ibd_b6_territory.bed",
         editing=editing_sites,
         editing_index=lambda wc: expand(

@@ -200,6 +200,11 @@ def genome_samples(gid):
     return list(_GENOME_SAMPLES.get(gid, []))
 
 
+def ig_loci(ref):
+    """BED of the whole antibody loci, removed from calls and callable bases."""
+    return [f"results/refs/{ref}/ig_loci.bed"] if config.get("exclude_ig_loci", True) else []
+
+
 def genome_masks(sample):
     """BEDs removed from a sample's callable bases: breakpoint gaps + founder
     indels, and RNA hom-alt sites (both only for founder-built genomes)."""

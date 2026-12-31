@@ -28,7 +28,7 @@ fetch (SRA) ─ STAR 2-pass ─ merge lanes ─ MarkDuplicates ─ SplitNCigarRe
 
 ## Callable bases
 
-**Callable bases** are computed per sample on its own end-masked alignment: exonic territory, depth ≥ 10 after the same MAPQ ≥ 60 and base quality ≥ 20 filters the callers use, minus IG/TR genes and any `exclude_bed`. A base is then kept only where at least `pon.min_covered_animals` (default 5) **other** animals of the cohort are also covered, so that "absent from the panel of normals" means "looked for and not seen", not "not covered". Bases that fail leave both the calls and the denominator. A cohort with fewer than k + 1 animals gets a warning at startup, because no base can qualify; lower k to analyse it. When k is the cohort size minus 1, every sample's callable set is the cohort-wide coverage intersection, so all samples get the same denominator; denominators differ between samples only when k is smaller. Each sample has its own denominator, and calls are checked against that sample's own callable BED, so numerator and denominator match. Base composition (A/C/G/T) and trinucleotide opportunity of the callable set are reported.
+**Callable bases** are computed per sample on its own end-masked alignment: exonic territory, depth ≥ 10 after the same MAPQ ≥ 60 and base quality ≥ 20 filters the callers use, minus IG/TR genes, the whole antibody loci (Igh, Igk and Igl from the first to the last IG gene, found in each reference's own annotation; `exclude_ig_loci`) and any `exclude_bed`. A base is then kept only where at least `pon.min_covered_animals` (default 5) **other** animals of the cohort are also covered, so that "absent from the panel of normals" means "looked for and not seen", not "not covered". Bases that fail leave both the calls and the denominator. A cohort with fewer than k + 1 animals gets a warning at startup, because no base can qualify; lower k to analyse it. When k is the cohort size minus 1, every sample's callable set is the cohort-wide coverage intersection, so all samples get the same denominator; denominators differ between samples only when k is smaller. Each sample has its own denominator, and calls are checked against that sample's own callable BED, so numerator and denominator match. Base composition (A/C/G/T) and trinucleotide opportunity of the callable set are reported.
 
 ## Callers
 
@@ -57,7 +57,7 @@ Both callers are filtered identically. Shearwater can be switched off (`shearwat
 | `not_callable` | site outside that sample's own callable BED, or depth < 10 |
 | `pon_uncovered` | fewer than `pon.min_covered_animals` other animals covered at the site (`n_other_animals_covered`) |
 | `known_editing` | REDIportal site (lifted to each assembly by aligning flanking sequence) |
-| `excluded_region` | IG/TR genes, user BED |
+| `excluded_region` | IG/TR genes, whole antibody loci, user BED |
 | `founder_snp` | the alt is an allele of any strain of the founder catalogue (`foreign_alleles.catalogue`, MGP; the eight CC/DO founders and DBA/2J) or the GRCm39 base. Off by default |
 | `other_strain_germline` | inbred mode: the alt is the base another line of the run has in its own assembly, or an allele near-homozygous (≥ 90% of ≥ 10 reads) in ≥ 2 of its animals (`foreign_alleles.other_strains`). Off by default |
 
