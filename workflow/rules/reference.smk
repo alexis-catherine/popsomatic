@@ -176,6 +176,25 @@ rule territory:
         "../scripts/territory.py"
 
 
+rule ig_loci:
+    """The whole Igh, Igk and Igl loci of this reference (exclude_ig_loci).
+    A file of its own, not part of exclude.bed: a new exclude.bed would
+    rerun territory, chunks and with them every Mutect2 job."""
+    input:
+        gtf="results/refs/{ref}/annotation.gtf",
+    output:
+        "results/refs/{ref}/ig_loci.bed",
+    params:
+        contigs_regex=config["contigs_regex"],
+        max_gap=1000000,
+    log:
+        "logs/refs/{ref}/ig_loci.log",
+    conda:
+        "../envs/python.yaml"
+    script:
+        "../scripts/ig_loci.py"
+
+
 rule repeats_bed:
     """Lowercase (soft-masked) runs in the Ensembl dna_sm FASTA."""
     input:

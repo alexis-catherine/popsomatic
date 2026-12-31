@@ -82,7 +82,7 @@ calls <- build_calls(
            mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test,
            primary = p$primary, excluded = excluded),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
-  repeats = read_bed(snakemake@input$repeats), exclude = read_bed(snakemake@input$exclude),
+  repeats = read_bed(snakemake@input$repeats), exclude = rbindlist(lapply(unlist(snakemake@input$exclude), read_bed)),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
   utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germline,
   c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL,

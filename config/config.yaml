@@ -469,6 +469,13 @@ foreign_alleles:
     min_depth: 10            # reads per animal
   opportunity_sample: 100000 # callable bases drawn per cohort to measure the blocked share
 
+# Leave the whole antibody loci (Igh, Igk, Igl) out of the calls and the
+# callable bases, with the noncoding genes inside them: B cells mutate these
+# loci on purpose. Found in each reference's own annotation. In a finished run
+# this reruns callable_final, spike-ins and filter_calls onward (not Mutect2);
+# set false to keep that run as it is.
+exclude_ig_loci: true
+
 # Optional BED per reference of extra regions to exclude (paralogs, multicopy
 # genes, assembly gaps). IG_* and TR_* genes from the GTF are always excluded.
 exclude_bed: {}

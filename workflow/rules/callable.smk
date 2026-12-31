@@ -10,7 +10,7 @@
 #    pon.min_covered_animals OTHER animals of the cohort are also covered, so
 #    that "absent from the panel of normals" means "looked for and not seen"
 #    rather than "not covered". Calls outside this BED are dropped and the
-#    same BED is the rate denominator.
+#    same BED is the rate denominator. The whole antibody loci leave here.
 # The final BED's base composition, trinucleotide opportunity and IBD-with-B6
 # share are summarised for rates and signature fitting.
 
@@ -91,8 +91,10 @@ rule callable_final:
         raw="results/callable/{ref}/{sample}.raw.bed",
         coverage=lambda wc: f"results/cohort/{wc.ref}/{samples.loc[wc.sample, 'cohort']}/animal_coverage.bed",
         # genomes built from founder haplotypes: drop breakpoint gaps, founder
-        # indels (genotypes.smk genome_mask) and RNA hom-alt sites (rna_homalt)
-        mask=lambda wc: genome_masks(wc.sample),
+        # indels (genotypes.smk genome_mask) and RNA hom-alt sites (rna_homalt);
+        # every mode: the whole antibody loci (exclude_ig_loci). Here and not in
+        # callable_raw, so that the panel of normals and Mutect2 don't rerun
+        mask=lambda wc: genome_masks(wc.sample) + ig_loci(wc.ref),
     output:
         "results/callable/{ref}/{sample}.bed",
     resources:
