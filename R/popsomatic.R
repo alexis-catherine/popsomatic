@@ -263,7 +263,27 @@ pbb_lower <- function(x, n, mu, rho) {
 # differs between tissues. A call fails the test when p_het >= alpha.
 
 HET_TEST_DEFAULTS <- list(alpha = 0.01, min_fit_sites = 200L, min_fit_depth = 20L,
-                          default_mu = 0.5, default_rho = 0.05, mu = NULL, rho = NULL)
+                          default_mu = 0.5, default_rho = 0.05, mu = NULL, rho = NULL,
+                          max_fit_positions = 200000L)
+
+#' Known germline het positions used to fit the het model: all of them, or a
+#' fixed random subset of max_fit_positions (0 = all). In DO every animal is
+#' het at a large share of founder SNPs, so reading the cohort counts at every
+#' het position of every animal would not fit in memory; a subset fits mu and
+#' rho per tissue just as well.
+het_fit_positions <- function(germline, max_n = HET_TEST_DEFAULTS$max_fit_positions, seed = 1L) {
+  if (is.null(germline) || !nrow(germline) || !all(c("gt", "chrom", "pos") %in% names(germline)))
+    return(data.table(chrom = character(), pos = integer()))
+  pos <- unique(germline[gt == "het", .(chrom = as.character(chrom), pos = as.integer(pos))])
+  max_n <- as.numeric(max_n)
+  if (length(max_n) && !is.na(max_n) && max_n > 0 && nrow(pos) > max_n) {
+    set.seed(seed)
+    # computed outside [ ]: inside, `pos` would be the column, not the table
+    keep <- sort(sample.int(nrow(pos), max_n))
+    pos <- pos[keep]
+  }
+  pos
+}
 
 het_cfg <- function(cfg) {
   out <- HET_TEST_DEFAULTS
@@ -367,15 +387,53 @@ germline_vaf_fail <- function(vaf, p_het, test = "cap", max_vaf = NULL, alpha = 
 #' Background excludes every sample of the same animal (other tissues are
 #' handled by the cross-tissue filter). Both strands must be significant.
 shearwater <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, fdr = 0.05,
-                       min_alt = 3) {
-  x <- shearwater_p(counts, samples, rho = rho, pseudocount = pseudocount, min_alt = min_alt)
+                       min_alt = 3, one_strand = character()) {
+  x <- shearwater_p(counts, samples, rho = rho, pseudocount = pseudocount, min_alt = min_alt,
+                    one_strand = one_strand)
   shearwater_q(x, fdr = fdr, min_alt = min_alt)
+}
+
+#' Libraries whose reads all lie on one genomic strand per gene: single-end
+#' (measured from the BAM when the strandedness table has paired_frac, else
+#' the units sheet's layout) AND stranded (measured frac_r1_sense <= 0.2 or
+#' >= 0.8). In these a true variant is never seen on both read strands, so
+#' the two-strand tests (filters.min_alt_per_strand, Shearwater's per-strand
+#' test) cannot be applied. Paired-end stranded libraries keep both strands
+#' (read 1 and read 2 point opposite ways) and unstranded libraries carry
+#' reads of both orientations, so both keep the test.
+#' paths: strandedness tables (results/qc/{ref}/{sample}.strandedness.tsv);
+#' layout: named vector/list sample -> "PE" | "SE" (| "mixed").
+#' Returns data.table(sample, frac_r1_sense, paired, stranded, one_strand).
+one_strand_libraries <- function(paths, layout = NULL, stranded_cut = 0.2) {
+  empty <- data.table(sample = character(), frac_r1_sense = numeric(), paired = logical(),
+                      stranded = logical(), one_strand = logical())
+  paths <- unlist(paths)
+  if (!length(paths)) return(empty)
+  x <- rbindlist(lapply(paths, function(f) {
+    d <- fread(f, sep = "\t", colClasses = list(character = "sample"))
+    if (!"paired_frac" %in% names(d)) d[, paired_frac := NA_real_]
+    d[, .(sample, frac_r1_sense = as.numeric(frac_r1_sense), paired_frac = as.numeric(paired_frac))]
+  }))
+  if (!nrow(x)) return(empty)
+  lay <- if (is.null(layout)) rep(NA_character_, nrow(x)) else
+    vapply(x$sample, function(s) { v <- layout[[s]]; if (is.null(v)) NA_character_ else as.character(v) }, "")
+  # measured pairing wins; the sheet's layout only for tables written before
+  # paired_frac existed; unknown = paired (keeps the test)
+  x[, paired := fifelse(!is.na(paired_frac), paired_frac >= 0.5,
+                        fifelse(is.na(lay), TRUE, lay != "SE"))]
+  x[, stranded := !is.na(frac_r1_sense) & (frac_r1_sense <= stranded_cut | frac_r1_sense >= 1 - stranded_cut)]
+  x[, one_strand := !paired & stranded]
+  x[, .(sample, frac_r1_sense, paired, stranded, one_strand)]
 }
 
 #' Shearwater per-site step: background and p-values (no multiple testing).
 #' Works on any set of whole sites, so it can run one genomic bin at a time
 #' (counts_by_bin) with shearwater_q() applied once to all bins' rows.
-shearwater_p <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, min_alt = 3) {
+#' one_strand: samples whose reads lie on one strand (one_strand_libraries());
+#' these are tested on both strands pooled against the pooled background,
+#' since their other strand has no reads and its test can never pass.
+shearwater_p <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, min_alt = 3,
+                         one_strand = character()) {
   x <- merge(counts, samples[, .(sample, animal)], by = "sample")
   if (!nrow(x)) {
     return(data.table(sample = character(), chrom = character(), pos = integer(),
@@ -397,6 +455,15 @@ shearwater_p <- function(counts, samples, rho = 1e-4, pseudocount = 0.5, min_alt
     x[test, p_r := pbb_upper(alt_r, depth_r, mu_r, rho)]
   }
   x[, p := pmax(p_f, p_r)]
+  pooled <- test & x$sample %chin% as.character(one_strand)
+  if (any(pooled)) {
+    bgp <- bg[, .(mu = (Xf + Xr - af - ar + pseudocount) / (Nf + Nr - nf - nr + 2 * pseudocount)),
+              by = c(key, "animal")]
+    x <- merge(x, bgp, by = c(key, "animal"), all.x = TRUE, sort = FALSE)
+    pooled <- x$alt_n >= min_alt & x$sample %chin% as.character(one_strand)
+    x[pooled, p := pbb_upper(alt_f + alt_r, depth_f + depth_r, mu, rho)]
+    x[, mu := NULL]
+  }
   x[, .(sample, chrom, pos, ref, alt, alt_n, depth, alt_f, alt_r, mu_f, mu_r, p_f, p_r, p)]
 }
 
@@ -876,6 +943,8 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   if (is.null(het_fit)) het_fit <- het_fit_table(het_site_counts(counts[0], samples, NULL),
                                                  unique(samples$tissue), hcfg)
   calls[, p_het := het_pvalue(alt_n, depth, tissue, het_fit)]
+  # single-end stranded library: no two-strand test (p$one_strand = samples)
+  calls[, one_strand_lib := sample %chin% as.character(p$one_strand)]
   # filters (TRUE = fails)
   max_vaf <- mode_cfg$max_vaf
   calls[, `:=`(
@@ -891,7 +960,9 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
     f_het_like = if (vtest %in% c("betabinom", "both"))
       germline_vaf_fail(vaf, p_het, "betabinom", alpha = hcfg$alpha) else FALSE,
     f_low_support = is.na(alt_f) | (alt_f + alt_r) < p$min_alt,
-    f_strand = is.na(alt_f) | alt_f < p$min_alt_strand | alt_r < p$min_alt_strand,
+    # not applied in one-strand libraries (single-end stranded): there every
+    # read of a transcript has the same orientation (one_strand_libraries())
+    f_strand = !one_strand_lib & (is.na(alt_f) | alt_f < p$min_alt_strand | alt_r < p$min_alt_strand),
     f_known_editing = known_editing,
     f_founder_snp = founder_snp != "",
     f_other_strain_germline = other_strain_germline != "",

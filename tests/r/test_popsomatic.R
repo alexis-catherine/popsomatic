@@ -67,6 +67,29 @@ check(sw[sample == "a1_liv" & pos == 100, call], "shearwater calls the private s
 check(!any(sw[pos == 200, call]), "shearwater rejects the shared site")
 check(!any(sw[sample != "a1_liv" & pos == 100, call]), "no call in samples without alt")
 
+# single-end stranded libraries: measured pairing wins over the sheet; the
+# sheet's layout is only used for tables without paired_frac
+sdir <- tempfile(); dir.create(sdir)
+wr <- function(s, frac, paired = NULL) {
+  d <- data.table(sample = s, frac_r1_sense = frac, n_reads = 1000L, strandedness = "x")
+  if (!is.null(paired)) d[, paired_frac := paired]
+  f <- file.path(sdir, paste0(s, ".tsv")); fwrite(d, f, sep = "\t"); f
+}
+osl <- one_strand_libraries(c(wr("se_rev", 0.03, 0), wr("se_unstr", 0.5, 0), wr("pe_rev", 0.04, 1),
+                              wr("old_se_fwd", 0.95), wr("old_pe_fwd", 0.95), wr("sheet_says_se", 0.02, 1)),
+                            layout = list(old_se_fwd = "SE", old_pe_fwd = "PE", sheet_says_se = "SE"))
+check(identical(osl[one_strand == TRUE, sample], c("se_rev", "old_se_fwd")),
+      "one-strand libraries = single-end AND stranded")
+check(nrow(one_strand_libraries(character())) == 0, "no strandedness tables")
+# Shearwater in a one-strand library: all reads on the forward strand, so the
+# per-strand test (reverse has no reads) can never call; pooled strands can
+os_counts <- rbindlist(c(list(mk("a1_liv", 300L, 12L, 0L)),
+                         lapply(c("a2_liv", "a3_liv", "a4_liv"), mk, pos = 300L, alt_f = 0L, alt_r = 0L)))
+os_counts[, `:=`(depth_f = depth_f + depth_r, depth_r = 0L)]
+check(!any(shearwater(os_counts, samples, min_alt = 3)$call), "two-strand Shearwater misses one-strand site")
+check(shearwater(os_counts, samples, min_alt = 3, one_strand = "a1_liv")[sample == "a1_liv", call],
+      "pooled-strand Shearwater calls it")
+
 # count matrix read in genomic bins / at kept positions: same rows as whole.
 # Two pileup groups per chunk (pseudo-reference modes) are written one after
 # the other, so a position's rows are not adjacent in the file.
@@ -124,6 +147,21 @@ calls <- build_calls(mut, sw, counts2, recurrence_table(counts2, samples), suppo
 check(calls[sample == "a1_liv", f_cross_tissue], "cross-tissue read evidence filters")
 check(calls[sample == "a2_liv", f_recurrent], "recurrence filters shared site")
 check(!any(calls$pass), "nothing passes")
+# f_strand: applied in two-strand libraries, skipped in one-strand ones
+os_sup <- copy(support)[, `:=`(alt_f = c(12L, 5L), alt_r = c(0L, 5L))]
+os_p <- list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE)
+fs <- function(one) build_calls(mut[1], sw, counts2, recurrence_table(counts2, samples), os_sup, samples,
+                                mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35), genes = genes,
+                                p = c(os_p, list(one_strand = one)))
+check(fs(character())[sample == "a1_liv", f_strand], "one-strand alt fails the strand test")
+check(!fs("a1_liv")[sample == "a1_liv", f_strand] && fs("a1_liv")[sample == "a1_liv", one_strand_lib],
+      "strand test skipped in a one-strand library")
+# het sites for the germline-het fit: capped by a seeded subsample
+germ <- data.table(chrom = "1", pos = 1:50, gt = rep(c("het", "hom"), 25))
+check(nrow(het_fit_positions(germ, 100)) == 25, "all het positions under the cap")
+check(nrow(het_fit_positions(germ, 10)) == 10 && identical(het_fit_positions(germ, 10), het_fit_positions(germ, 10)),
+      "het positions subsampled, reproducibly")
+check(nrow(het_fit_positions(NULL)) == 0, "no germline table")
 # exclude_samples: the excluded library neither carries mosaics nor counts as a tissue
 mos_calls <- function(excluded) build_calls(mut[1], sw, counts2, recurrence_table(counts2[pos == 100], samples), support, samples,
   mode_cfg = list(pon_min_animals = 9L, max_vaf = 0.35), genes = genes,

@@ -8,6 +8,10 @@ rule shearwater:
     input:
         counts="results/cohort/{ref}/{cohort}/counts.tsv.gz",
         samples="results/samples.resolved.tsv",
+        # single-end stranded libraries are tested on pooled strands
+        strandedness=lambda wc: expand(
+            "results/qc/{{ref}}/{s}.strandedness.tsv", s=cohort_samples(wc.ref, wc.cohort)
+        ),
     output:
         "results/cohort/{ref}/{cohort}/shearwater.tsv.gz",
     params:
@@ -15,6 +19,7 @@ rule shearwater:
         pseudocount=config["shearwater"]["pseudocount"],
         fdr=config["shearwater"]["fdr"],
         min_alt=config["shearwater"]["min_alt_reads"],
+        layout=lambda wc: cohort_layout(wc.ref, wc.cohort),
     # shearwater.R reads the count matrix one genomic bin at a time.
     resources:
         mem_mb=lambda wc, attempt: 16000 * attempt,

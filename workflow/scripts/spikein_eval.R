@@ -24,10 +24,13 @@ mt <- fread(snakemake@input$mutect, sep = "\t",
 mt <- unique(mt[sample == smp, ..key])[, mutect2 := TRUE]
 
 counts <- read_counts(snakemake@input$counts)
+# single-end stranded library: no two-strand test, as in filter_calls
+one_strand <- one_strand_libraries(snakemake@input$strandedness, p$layout)[one_strand == TRUE, sample]
+is_one_strand <- smp %chin% one_strand
 sw <- if (isFALSE(p$sw_enabled)) data.table(chrom = character(), pos = integer(), ref = character(),
                                             alt = character(), shearwater = logical()) else {
   z <- shearwater(counts, samples, rho = p$rho, pseudocount = p$pseudocount,
-                  fdr = p$fdr, min_alt = p$sw_min_alt)
+                  fdr = p$fdr, min_alt = p$sw_min_alt, one_strand = one_strand)
   z[sample == smp & call == TRUE, ..key][, shearwater := TRUE]
 }
 obs <- counts[sample == smp, .(chrom, pos, ref, alt, obs_depth = depth, obs_alt = alt_n,
@@ -50,7 +53,7 @@ het_fit <- if (length(fit_path)) fread(fit_path[1], sep = "\t", colClasses = lis
 ev[, obs_vaf := fifelse(!is.na(obs_depth) & obs_depth > 0, obs_alt / obs_depth, NA_real_)]
 ev[, p_het := het_pvalue(obs_alt, obs_depth, rep(tissue, .N), het_fit)]
 ev[, read_filters := (obs_alt_f + obs_alt_r) >= p$min_alt &
-       obs_alt_f >= p$min_alt_strand & obs_alt_r >= p$min_alt_strand &
+       (is_one_strand | (obs_alt_f >= p$min_alt_strand & obs_alt_r >= p$min_alt_strand)) &
        !is.na(obs_vaf) & !germline_vaf_fail(obs_vaf, p_het, vtest, max_vaf, hcfg$alpha)]
 ev[, both := mutect2 & shearwater & read_filters]
 setcolorder(ev, c("sample", key))

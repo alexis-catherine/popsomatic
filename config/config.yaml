@@ -336,7 +336,12 @@ shearwater:
 # (modes: max_vaf, or the germline-het test below), alt reads on both strands.
 filters:
   min_alt_reads: 3            # after read-end/junction masking
-  min_alt_per_strand: 1       # read-orientation support on both strands
+  # read-orientation support on both strands. Not applied in single-end
+  # stranded libraries (measured per library: single-end reads and
+  # frac_r1_sense <= 0.2 or >= 0.8), where every read of a transcript has the
+  # same orientation; Shearwater pools the strands there. Paired-end and
+  # unstranded libraries keep the test.
+  min_alt_per_strand: 1
   apobec_flag_only: true      # flag C>T in TCW context; rates given with and without
   # How a call is kept away from germline-het VAFs (README "Germline-het test"):
   #   cap       : VAF <= modes.<mode>.max_vaf (filter high_vaf). Default.
@@ -358,6 +363,9 @@ filters:
     default_rho: 0.05         # guess: typical RNA-seq ASE overdispersion; set from a DO/CC het_fit.tsv if you have one
     mu: null                  # set a number to skip the fit and use it everywhere
     rho: null
+    max_fit_positions: 200000 # known het positions read for the fit (a fixed random subset; 0 = all).
+                              # DO animals are het at a large share of founder SNPs: all of them x
+                              # every library would not fit in filter_calls' memory.
 
 # Primary call set (decided Dec 2026): the calls every analysis uses by
 # default (burden n_primary / rate_primary, spectrum set "primary", SBS96
