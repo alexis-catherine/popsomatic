@@ -37,6 +37,7 @@ The configuration is checked against `config/schemas/config.schema.yaml` when th
 | `primary_set` | which caller and which flagged classes make the headline call set | sensitivity analyses |
 | `editing` | A-to-I and C-to-U (APOBEC1) site lists and policies | other tissues or species |
 | `foreign_alleles` | drop calls whose alt is germline in another strain: `catalogue` (founder SNPs, all modes) and `other_strains` (the other inbred lines of the run) | several strains were prepared together |
+| `library_checks` | score every inbred library for RNA of another strain, RNA damage and a wrong sex; a report, nothing is dropped; needs a local MGP VCF; off by default | always worth running before calling: `snakemake library_checks` |
 | `exclude_ig_loci` | leave the whole antibody loci (Igh, Igk, Igl) out of calls and callable bases; on by default | you study B cells |
 | `exclude_bed`, `liftover` | extra regions to drop; lifting site lists between assemblies | |
 | `signatures` | SBS96/SigProfiler settings, COSMIC build, RNA-SBS nuisance signatures | you have the COSMIC RNA-SBS file |

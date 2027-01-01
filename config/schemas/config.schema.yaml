@@ -81,6 +81,20 @@ properties:
           min_animals: {type: integer, minimum: 1}
           min_vaf: {type: number, exclusiveMinimum: 0.5, maximum: 1}
           min_depth: {type: integer, minimum: 1}
+  library_checks:
+    type: object
+    additionalProperties: false
+    properties:
+      enabled: {type: boolean}
+      vcf: {type: string}
+      anchor: {type: string}
+      own_strain: {type: object, additionalProperties: {type: string}}
+      strains: {type: array, items: {type: string}}
+      max_markers: {type: integer, minimum: 1}
+      min_animal_share: {type: number, minimum: 0, maximum: 1}
+      min_sites: {type: integer, minimum: 1}
+      max_foreign: {type: number, exclusiveMinimum: 0}
+      max_oxo_excess: {type: number, exclusiveMinimum: 0}
   mutect2: {type: object, properties: {orientation_model: {type: boolean}}}
   annotation:
     type: object

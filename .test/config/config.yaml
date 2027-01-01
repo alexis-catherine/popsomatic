@@ -113,6 +113,12 @@ foreign_alleles:
   catalogue: {enabled: true, strains: [DBA_2J]}   # the toy DBA/2J is the CAST toy genome
   other_strains: {enabled: true}
   opportunity_sample: 2000
+library_checks:
+  enabled: true
+  anchor: B6toy
+  own_strain: {B6: B6toy, CAST: DBA_2J}   # an anchor name = the anchor's own base
+  strains: [B6toy, DBA_2J]
+  min_sites: 1
 exclude_bed: {}
 liftover:
   flank: 50

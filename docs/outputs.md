@@ -42,6 +42,7 @@ All paths are relative to the project folder. `{ref}` is the reference a sample 
 | `results/callable/{ref}/{sample}.bed` | The sample's final callable bases (the burden denominator) |
 | `results/cohort/{ref}/{cohort}/pon.vcf.gz`, `recurrence.tsv.gz` | Recurrence panel of normals given to Mutect2, and the per-site recurrence table behind it |
 | `results/qc/{ref}/{sample}.strandedness.tsv` | Inferred library strand |
+| `results/qc/{ref}/{cohort}.library_checks.tsv` | With `library_checks` on (inbred cohorts): share of reads from each other strain, RNA damage, sex from the reads, and `flags` ([methods](methods.md#library-checks)) |
 | `logs/` | One log per job; read these first when a job fails |
 
 Exact intermediate names can change between versions; `results/manifest.tsv` lists the main output paths for every sample.

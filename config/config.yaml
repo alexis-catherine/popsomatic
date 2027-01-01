@@ -477,6 +477,23 @@ foreign_alleles:
     min_depth: 10            # reads per animal
   opportunity_sample: 100000 # callable bases drawn per cohort to measure the blocked share
 
+# Score every inbred library for RNA of another mouse strain, RNA damage and a
+# sex that differs from the sheet. A report: no library and no call is dropped
+# (to drop libraries: exclude_samples). Needs a local copy of the MGP SNP VCF;
+# skipped with a warning without one. `snakemake library_checks` runs it after
+# alignment, before calling. Table: results/qc/{ref}/{cohort}.library_checks.tsv
+library_checks:
+  enabled: false
+  vcf: ""                    # "" = genotypes.founder_vcf
+  anchor: GRCm39             # assembly of the VCF
+  own_strain: {B6: C57BL_6NJ, CAST: CAST_EiJ, NZO: NZO_HlLtJ}  # line in the sheet: strain in the VCF
+  strains: [C57BL_6NJ, 129S1_SvImJ, DBA_2J, A_J, BALB_cJ, FVB_NJ, NOD_ShiLtJ, NZO_HlLtJ, CAST_EiJ, PWK_PhJ, WSB_EiJ]
+  max_markers: 6000          # SNVs per strain
+  min_animal_share: 0.5      # markers lie in bases covered in this share of the animals
+  min_sites: 500             # fewer covered markers of a strain: no score for it
+  max_foreign: 0.001         # flag foreign_rna from this share of reads (set on GxDiet)
+  max_oxo_excess: 4.0e-5     # flag rna_damage from this G>T excess (set on GxDiet)
+
 # Leave the whole antibody loci (Igh, Igk, Igl) out of the calls and the
 # callable bases, with the noncoding genes inside them: B cells mutate these
 # loci on purpose. Found in each reference's own annotation. A finished run
