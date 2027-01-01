@@ -30,6 +30,7 @@ include: "rules/pon.smk"
 include: "rules/mutect2.smk"
 include: "rules/shearwater.smk"
 include: "rules/filters.smk"
+include: "rules/library_checks.smk"
 include: "rules/concordance.smk"
 include: "rules/manifest.smk"
 include: "rules/signatures.smk"
@@ -45,3 +46,8 @@ rule all:
         mapping_targets(),
         annotation_targets(),
         spikein_targets(),
+        LIBCHECK_TABLES,
+
+
+onsuccess:
+    print_library_flags()

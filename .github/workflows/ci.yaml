@@ -32,6 +32,12 @@ jobs:
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging_pilot.yaml -n --quiet rules
       - name: Dry run of the B6 aging overlay (all six ages)
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging.yaml -n --quiet rules
+      - name: Dry run of the library checks before calling (placeholder VCF)
+        run: |
+          snakemake library_checks -s workflow/Snakefile -n --quiet rules --configfile config/config.yaml config/b6_aging.yaml \
+            --config library_checks='{"vcf": "mgp.vcf.gz"}' | tee plan.txt
+          grep -q '^library_check  *411' plan.txt
+          if grep -E 'mutect2|recurrence_pon|shearwater|filter_calls' plan.txt; then exit 1; fi
       - name: Driver scripts parse (bash -n)
         run: bash -n scripts/chpc/run_driver.sh scripts/slurm/run_driver.sh scripts/init_project.sh
       - name: New project from init_project.sh dry-runs on the toy data
@@ -68,7 +74,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pysam pytest
+      - run: pip install pysam numpy pytest
       - run: sudo apt-get update && sudo apt-get install -y r-base-core r-cran-data.table r-cran-r.utils
       - name: R tests
         run: Rscript tests/r/test_popsomatic.R
@@ -89,7 +95,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "snakemake>=8,<10" pandas pysam
+      - run: pip install "snakemake>=8,<10" pandas pysam numpy
       - run: >
           sudo apt-get update && sudo apt-get install -y rna-star samtools bcftools
           bedtools minimap2 tabix r-base-core r-cran-data.table r-cran-r.utils
@@ -116,6 +122,13 @@ jobs:
           --configfile config/config.yaml config/signature_matrices.yaml
           && awk -F'\t' 'NR>1 {for (i=2;i<=NF;i++) s+=$i} END {print s" mutations pooled"; exit !(s>0)}'
           results/signatures/line/pooled_sbs96.tsv
+      - name: Library checks score every toy inbred library
+        working-directory: .test
+        run: |
+          for f in results/qc/B6toy/inbred-B6 results/qc/CASTtoy/inbred-CAST; do
+            cat $f.library_checks.tsv
+            awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) k[$i]=i} NR>1 && $k["sites"]>0 && $k["top_frac"]<0.05 {n++} END {exit n!=3}' $f.library_checks.tsv
+          done
       - name: Check planted SNVs are called
         working-directory: .test
         run: |

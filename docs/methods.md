@@ -82,6 +82,15 @@ RNA from another mouse looks like low-VAF mutations wherever the two genomes dif
 - **Cost.** A real mutation that happens to recreate a known SNP is lost. This is most likely for C>T at CpG sites, where known SNPs are most frequent.
 - **BXD, CC, DO.** There the panel of normals spans the population, so an allele seen in one other animal is already blocked. `founder_snp` adds the alleles that no other covered animal carries.
 
+## Library checks
+
+`library_checks` scores every library of the inbred cohorts for three problems that look like mutations or spoil a comparison. It is a report: no library or call is dropped, and no other step reads the table. To leave a flagged library out, list it in `exclude_samples`. The checks need only the BAMs and the coverage of the cohort, so `snakemake library_checks` runs them after alignment and before calling. At the end of a run the flagged libraries are printed.
+
+- **RNA of another strain** (`foreign_rna`). Markers are transversions of the MGP catalogue where the library's strain and another strain are homozygous for different alleles. `{strain}_frac` is the share of reads with the other strain's allele, each marker weighted by its depth up to 50 reads. Marker changes that oxidised RNA also gives (G>T, C>A) are left out, and so are markers whose other allele is common in the cohort itself. `noise` is the share of the one remaining transversion at the same sites, which is sequencing error. Strains share alleles, so contamination by one strain raises several columns: read `top_source` as the best match. The score is flagged at `max_foreign` (0.1%).
+- **RNA damage** (`rna_damage`). `oxo_excess` is the rate of G>T minus the rate of C>A on the RNA strand, in the 101 bp around the markers. DNA mutations and contamination give zero, oxidised RNA a positive value. It is flagged at `max_oxo_excess` (4e-5). Unstranded libraries have no score.
+- **Sex** (`sex_mismatch`). Reads per million on *Xist* against those on four Y genes (*Ddx3y*, *Uty*, *Kdm5d*, *Eif2s3y*), compared with the `sex` column. Blank when the annotation lacks the genes or both are below 5 per million.
+- **Limits.** Mixing between two mice of the same strain and sex can't be seen. Both cutoffs were set on GxDiet libraries. Lines must be named in `own_strain`. BXD, CC and DO libraries are not scored.
+
 ## Germline-het test
 
 **Germline-het test** (`filters.germline_vaf_test`: `cap` | `betabinom` | `both`; per mode with `modes.<mode>.germline_vaf_test`). The VAF cap ignores depth. At 12x, 4/12 alt reads (0.33) passes the cap, though a germline het gives 4 or fewer of 12 about 20% of the time. At 300x a true 0.37 site fails it. In RNA, allele-specific expression (ASE) also spreads germline hets well away from 0.5, and differently in each tissue. The test asks: if this site were a germline het, how likely is an alt count this low or lower?

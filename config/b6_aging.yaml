@@ -18,5 +18,9 @@ fetch:
   keep_fastq: false            # ~3.6 TB of FASTQ for the new ages; each goes once used
 star:
   sjdb_overhang: 75            # 2x76; must match the pilot, whose BAMs are reused
+# Scores the libraries before calling: snakemake library_checks. Needs
+# genotypes.founder_vcf set to a local copy of the MGP SNP VCF. The 142 pilot
+# libraries were scored on Jan 1 2027: none over a cutoff.
+library_checks: {enabled: true}
 mosaic:
   germ_layers: {liver: endoderm, colon: endoderm, kidney: mesoderm, ventricle: mesoderm}
