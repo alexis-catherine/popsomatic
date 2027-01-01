@@ -22,5 +22,10 @@ star:
 # genotypes.founder_vcf set to a local copy of the MGP SNP VCF. The 142 pilot
 # libraries were scored on Jan 1 2027: none over a cutoff.
 library_checks: {enabled: true}
+# Leaves out calls that match a known SNP of another strain, as in GxDiet. Acts
+# from filter_calls on, so it can be changed without calling again. Needs the
+# same local VCF. 5 of the pilot's 64 primary calls matched one, all in old mice.
+foreign_alleles:
+  catalogue: {enabled: true}
 mosaic:
   germ_layers: {liver: endoderm, colon: endoderm, kidney: mesoderm, ventricle: mesoderm}
