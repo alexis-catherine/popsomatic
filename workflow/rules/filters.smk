@@ -245,6 +245,7 @@ rule filter_calls:
         min_depth=config["callable"]["min_depth"],
         min_alt=config["filters"]["min_alt_reads"],
         min_alt_strand=config["filters"]["min_alt_per_strand"],
+        layout=lambda wc: cohort_layout(wc.ref, wc.cohort),
         sw_fdr=config["shearwater"]["fdr"],
         apobec_flag_only=config["filters"].get("apobec_flag_only", True),
         ag_policy=config["editing"].get("ag_policy", "strand_aware"),

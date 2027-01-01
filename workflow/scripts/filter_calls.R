@@ -53,8 +53,7 @@ germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ
 keep_pos <- unique(rbindlist(list(
   mutect[, .(chrom, pos = as.integer(pos))],
   sw[call == TRUE, .(chrom, pos = as.integer(pos))],
-  if (!is.null(germline) && all(c("gt", "chrom", "pos") %in% names(germline)))
-    germline[gt == "het", .(chrom = as.character(chrom), pos = as.integer(pos))]
+  het_fit_positions(germline, het_cfg(p$het_test)$max_fit_positions)
 )))
 counts <- read_counts(snakemake@input$counts, keep = keep_pos)
 message(sprintf("cohort counts: %d sample x site-allele rows at %d positions", nrow(counts), nrow(keep_pos)))
@@ -73,6 +72,13 @@ message(sprintf("germline-het model: %d known het site x sample rows; per tissue
 fwrite(het_fit, snakemake@output$het_fit, sep = "\t")
 
 excluded <- intersect(excluded_samples(p), cohort_samples$sample)
+# single-end stranded libraries: no two-strand read test (measured per library)
+strand_libs <- one_strand_libraries(snakemake@input$strandedness, p$layout)
+one_strand <- strand_libs[one_strand == TRUE, sample]
+message(sprintf("%d of %d libraries are single-end stranded: two-strand test not applied%s",
+                length(one_strand), nrow(strand_libs),
+                if (length(one_strand)) paste0(" (", paste(head(one_strand, 5), collapse = ", "),
+                                              if (length(one_strand) > 5) ", ..." else "", ")") else ""))
 calls <- build_calls(
   mutect = mutect, sw = sw, counts = counts, rec = rec, support = support,
   samples = cohort_samples, mode_cfg = mode_cfg,
@@ -80,7 +86,7 @@ calls <- build_calls(
            min_alt_strand = p$min_alt_strand, apobec_flag_only = p$apobec_flag_only,
            ag_policy = p$ag_policy, min_covered_animals = p$min_covered_animals,
            mosaic = p$mosaic, germline_vaf_test = p$germline_vaf_test, het_test = p$het_test,
-           primary = p$primary, excluded = excluded),
+           primary = p$primary, excluded = excluded, one_strand = one_strand),
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = rbindlist(lapply(unlist(snakemake@input$exclude), read_bed)),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,

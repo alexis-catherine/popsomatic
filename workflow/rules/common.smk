@@ -325,6 +325,17 @@ def unit_row(sample, unit):
     return units.loc[(sample, unit)]
 
 
+def library_layout(sample):
+    """PE, SE or mixed, from the units sheet. Only a fallback: the two-strand
+    tests read the layout measured from the BAM (strandedness paired_frac)."""
+    lays = {unit_row(sample, u)["layout"] for u in sample_units(sample)}
+    return lays.pop() if len(lays) == 1 else ("mixed" if lays else "PE")
+
+
+def cohort_layout(ref, cohort):
+    return {s: library_layout(s) for s in cohort_samples(ref, cohort)}
+
+
 def fastqs(wildcards):
     u = unit_row(wildcards.sample, wildcards.unit)
     if u["srr"]:
@@ -356,7 +367,7 @@ def vaf_test(mode):
 
 HET_TEST = {
     "alpha": 0.01, "min_fit_sites": 200, "min_fit_depth": 20, "default_mu": 0.5,
-    "default_rho": 0.05, "mu": None, "rho": None,
+    "default_rho": 0.05, "mu": None, "rho": None, "max_fit_positions": 200000,
     **((config.get("filters") or {}).get("het_test") or {}),
 }
 

@@ -203,6 +203,7 @@ rule spikein_eval:
         mutect="results/spikein/{ref}/{sample}/mutect2_pass.tsv",
         counts="results/spikein/{ref}/{sample}/counts.tsv.gz",
         samples="results/samples.resolved.tsv",
+        strandedness="results/qc/{ref}/{sample}.strandedness.tsv",
         # the cohort's germline-het model, only when the het test is in use
         het_fit=lambda wc: [] if vaf_test(samples.loc[wc.sample, "mode"]) == "cap" else
         f"results/calls/{wc.ref}/{samples.loc[wc.sample, 'cohort']}.het_fit.tsv",
@@ -216,6 +217,7 @@ rule spikein_eval:
         sw_enabled=SW_ON,
         min_alt=config["filters"]["min_alt_reads"],
         min_alt_strand=config["filters"]["min_alt_per_strand"],
+        layout=lambda wc: {wc.sample: library_layout(wc.sample)},
         max_vaf=lambda wc: config["modes"][samples.loc[wc.sample, "mode"]]["max_vaf"],
         germline_vaf_test=lambda wc: vaf_test(samples.loc[wc.sample, "mode"]),
         het_test=HET_TEST,
