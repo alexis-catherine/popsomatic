@@ -332,6 +332,12 @@ check(all(sbs96_table(sb_calls, sb_tri)[, n_strand_corrected == n]), "without st
 source("R/mapping.R")
 ph <- build_phenotypes(data.table(sample = "s", n_primary = 9L, callable_bp = 1e6), sb, primary = "log_burden")
 check(abs(ph$pheno$frac_CA - 3 / 17.8) < 1e-9, "frac_CA uses strand-corrected counts")
+ph2 <- build_phenotypes(data.table(sample = "s", n_primary = 9L, callable_bp = 1e6, callable_bp_primary = 5e5),
+                        primary = "log_burden")
+check(abs(ph2$pheno$log_burden - log10(9.5 / 5e5)) < 1e-12 && ph2$weights$callable_bp == 5e5 &&
+      abs(ph2$covar$log10_callable - log10(5e5)) < 1e-12,
+      "qtl2 burden uses callable_bp_primary, the primary rates' denominator, when present")
+check(abs(ph$pheno$log_burden - log10(9.5 / 1e6)) < 1e-12, "qtl2 burden falls back to callable_bp")
 sp3 <- spectrum_table(calls3)
 check(sp3[set == "primary" & scheme == "collapsed_6_no_AG", sum(n)] == 1 &&
       nrow(spectrum_table(calls3, list(exclude = "apobec1_wcw"))[set == "primary"]) == 0, "primary spectrum set")
