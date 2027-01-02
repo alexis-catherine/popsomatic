@@ -416,6 +416,12 @@ primary_set:
   exclude_tx: ["A>T"]
   min_vaf: 0.07
   homopolymer_run: 5
+  # A primary call's site must be callable in at least this many tissues of
+  # the animal (1 = off). Otherwise an inherited variant expressed in one
+  # tissue cannot be told from a somatic one. The primary set's callable bases
+  # shrink the same way; n_primary_any_tissue / callable_bp_primary_any_tissue
+  # keep the set without the rule. Needs several tissues per animal.
+  min_site_tissues: 1
 
 # ---------------------------------------------------------------------------
 # RNA editing

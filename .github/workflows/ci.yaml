@@ -32,6 +32,11 @@ jobs:
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging_pilot.yaml -n --quiet rules
       - name: Dry run of the B6 aging overlay (all six ages)
         run: snakemake -s workflow/Snakefile --configfile config/config.yaml config/b6_aging.yaml -n --quiet rules
+      - name: Dry run of the CC overlay (placeholder founder VCFs and GBRS bundle)
+        run: |
+          mkdir -p /tmp/gb && touch /tmp/gb/snps.vcf.gz /tmp/gb/indels.vcf.gz /tmp/gb/ref.genome_grid.GRCm39.tsv
+          snakemake -s workflow/Snakefile -n --quiet rules --configfile config/config.yaml config/cc_unc.yaml \
+            --config genotypes='{"founder_vcf": "/tmp/gb/snps.vcf.gz", "founder_indel_vcf": "/tmp/gb/indels.vcf.gz", "gbrs": {"data_dir": "/tmp/gb"}}'
       - name: Dry run of the library checks before calling (placeholder VCF)
         run: |
           snakemake library_checks -s workflow/Snakefile -n --quiet rules --configfile config/config.yaml config/b6_aging.yaml \
@@ -228,6 +233,18 @@ jobs:
           head -1 results/signatures/line/samples_sbs96.tsv | grep -qw B6_2
           test "$(awk 'NR>1' results/mosaic/B6toy/do-DO_test.burden.tsv | wc -l)" -eq 2
           grep -qw B6_1 results/calls/B6toy/inbred-B6.burden.tsv
+      - name: primary_set.min_site_tissues cuts calls and callable bases alike
+        working-directory: .test
+        run: |
+          printf 'primary_set:\n  min_site_tissues: 2\n' > config/site_tissues.yaml
+          PATH="$GITHUB_WORKSPACE/tests/shims:$PATH" snakemake results/calls/B6toy/do-DO_test.burden.tsv results/calls/B6toy/inbred-B6.burden.tsv \
+            -s ../workflow/Snakefile -c 2 --rerun-triggers mtime --forcerun filter_calls --configfile config/config.yaml config/site_tissues.yaml
+          Rscript -e 'library(data.table)
+            d <- fread("results/calls/B6toy/do-DO_test.burden.tsv"); b <- fread("results/calls/B6toy/inbred-B6.burden.tsv")
+            print(d[, .(sample, n_primary, n_primary_any_tissue, site_tissue_share, callable_bp_primary, callable_bp_primary_any_tissue)])
+            stopifnot(all(d$site_tissue_share > 0 & d$site_tissue_share <= 1), all(d$n_primary <= d$n_primary_any_tissue),
+                      all(abs(d$callable_bp_primary - d$callable_bp_primary_any_tissue * d$site_tissue_share) < 1e-6),
+                      all(b$n_primary == 0), all(b$callable_bp_primary == 0), sum(b$n_primary_any_tissue) > 0, grepl("site_tissues>=2", d$primary_set))'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

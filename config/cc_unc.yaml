@@ -17,3 +17,11 @@ fetch:
   keep_fastq: false            # ~0.55 TB FASTQ; each goes once used
 star:
   sjdb_overhang: 99            # ~100 bp single-end (NovaSeq 101)
+# Chosen by Alexis on Jan 2 2027 after the check of the finished CC calls:
+# T>G out (a sequencer error at TGAG that single-end stranded libraries cannot
+# filter), and only sites also callable in a second tissue of the mouse. The
+# burden table keeps the set without the second rule as n_primary_any_tissue.
+exclude_samples: config/exclude_cc_unc.tsv   # libraries with another mouse's RNA
+primary_set:
+  exclude_tx: ["A>T", "T>G", "A>C"]
+  min_site_tissues: 2

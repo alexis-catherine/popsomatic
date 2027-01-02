@@ -4,6 +4,7 @@ Changes that alter results are marked **(results)**. Dates are when the change r
 
 ## Unreleased
 
+- **(results)** `primary_set.min_site_tissues` (1 = off): with 2, a primary call counts only where its site is callable in a second tissue of the same animal, so that an inherited or early variant would have been seen there. Calls and callable bases follow the same rule (membership in the other tissue's callable BED; `exclude_samples` libraries are no evidence). The burden table gains `n_primary_any_tissue`, `rate_primary_any_tissue` and `callable_bp_primary_any_tissue` (the set without the rule) and `site_tissue_share`. On in the CC overlay, which also leaves out T>G (`exclude_tx`) and four libraries with another mouse's RNA (`config/exclude_cc_unc.tsv`). Nothing changes elsewhere.
 - `library_checks`: a table per inbred cohort that scores every library for RNA of another strain, RNA damage and a sex that differs from the sheet. A report; no call, rate or filter changes. Off by default, on in the B6 aging overlay, and it needs a local MGP SNP VCF. `snakemake library_checks` runs it after alignment, before calling. In a finished run, switch it on only if the BAMs are still there: without them Snakemake would align again.
 
 - DNA check of RNA calls: sheets, overlay (`config/b6_dna_check.yaml`) and scripts (`scripts/dna_check_*.py`, `scripts/chpc/dna_check_*.sh`) to look up calls from 12 B6 livers and 6 liver tumours in whole-genome DNA of the same samples. No change to the workflow.
