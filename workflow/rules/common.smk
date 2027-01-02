@@ -377,6 +377,7 @@ HET_TEST = {
 PRIMARY = {
     "caller": "mutect2", "exclude": ["c2u_class", "apobec1_like", "known_c2u"],
     "exclude_tx": ["A>T"], "min_vaf": 0.07, "homopolymer_run": 5,
+    "min_site_tissues": 1,
     **(config.get("primary_set") or {}),
 }
 # shearwater.enabled: false drops the beta-binomial caller (Mutect2 only)

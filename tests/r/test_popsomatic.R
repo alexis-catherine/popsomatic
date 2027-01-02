@@ -213,6 +213,40 @@ check(foreign_blocked_share(opp[0]) == 0, "no sampled bases, nothing removed")
 sh <- shrink_callable(data.table(sample = "s", callable_bp = 1000), 0.1, 0.2)
 check(isTRUE(all.equal(c(sh$callable_bp, sh$callable_bp_primary, sh$callable_bp_all_alleles), c(900, 720, 1000))),
       "calls beside a run leave the primary set's callable bases only")
+# primary_set.min_site_tissues: same rule for calls and callable bases
+st_s <- data.table(sample = c("x_l", "x_k", "x_h", "y_l"), animal = c("x", "x", "x", "y"), tissue = c("l", "k", "h", "l"))
+bd <- function(s, e) data.table(chrom = "1", start = as.integer(s), end = as.integer(e))
+st_b <- list(x_l = bd(c(0, 200), c(100, 300)), x_k = bd(c(50, 250), c(210, 260)), x_h = bd(90, 120), y_l = bd(0, 100))
+st_share <- function(k, ex = character()) { z <- site_tissue_share(st_b, st_s, k, ex); setNames(z$share, z$sample) }
+# x_l: 50-100, 200-210 and 250-260 are also in the kidney (70 of 200); heart adds nothing new
+check(isTRUE(all.equal(unname(st_share(2)[c("x_l", "y_l")]), c(70 / 200, 0))), "share of bases callable in a second tissue")
+check(isTRUE(all.equal(st_share(3)[["x_l"]], 10 / 200)) && all(st_share(1) == 1), "three tissues, and the rule switched off")
+check(isTRUE(all.equal(unname(st_share(2, "x_k")[c("x_l", "x_k")]), c(10 / 200, 90 / 170))), "an excluded library is no evidence for the others")
+st_c <- data.table(sample = c("x_l", "x_l", "x_l", "y_l"), chrom = "1", pos = c(95L, 60L, 20L, 20L))
+check(identical(site_tissue_counts(st_c, st_b, st_s), c(3L, 2L, 1L, 1L)) &&
+      identical(site_tissue_counts(st_c, st_b, st_s, "x_k"), c(2L, 1L, 1L, 1L)), "tissues in which a call's site is callable")
+all_pos <- data.table(sample = "x_l", chrom = "1", pos = c(1:100, 201:300))
+check(isTRUE(all.equal(mean(site_tissue_counts(all_pos, st_b, st_s) >= 2), st_share(2)[["x_l"]])), "calls and bases follow one rule")
+pt <- data.table(caller = "mutect2", editing_class = FALSE, n_tissues_callable = c(1L, 2L, 3L))
+check(identical(primary_mask(pt, primary_cfg(list(min_site_tissues = 2))), c(FALSE, TRUE, TRUE)) && all(primary_mask(pt)), "the rule and its default")
+check(inherits(try(primary_mask(pt[, .(caller, editing_class)], primary_cfg(list(min_site_tissues = 2))), silent = TRUE), "try-error") &&
+      inherits(try(primary_cfg(list(min_site_tissues = 0)), silent = TRUE), "try-error") &&
+      grepl("site_tissues>=2$", primary_label(primary_cfg(list(min_site_tissues = 2)))) &&
+      !grepl("site_tissues", primary_label(primary_cfg())), "min_site_tissues validated and labelled")
+st_call <- function(k, kid) build_calls(mut[1], sw, counts, recurrence_table(counts, samples), support, samples, genes = genes,
+  mode_cfg = list(pon_min_animals = 2L, max_vaf = 0.35),
+  callable_beds = list(a1_liv = data.table(chrom = "1", start = 0L, end = 1000L), a1_kid = data.table(chrom = "1", start = 0L, end = kid)),
+  p = list(cross_min_alt = 2L, min_depth = 10L, min_alt = 3L, min_alt_strand = 1L, apobec_flag_only = TRUE,
+           primary = list(exclude = list(), min_site_tissues = k)))
+check(st_call(2L, 500L)$primary && !st_call(2L, 50L)$primary && st_call(2L, 50L)$pass && st_call(1L, 50L)$primary,
+      "a call at a site no other tissue covers passes but is not primary")
+st_cal <- restrict_primary_callable(data.table(sample = samples$sample, callable_bp = 1000, ibd_callable_bp = 100, homopolymer_blocked_share = 0.1,
+                                               callable_bp_primary = 900, callable_A = 400), data.table(sample = "a1_liv", share = 0.5))
+st_bt <- burden_table(st_call(2L, 50L), st_cal, samples, list(exclude = list(), min_site_tissues = 2L))[sample == "a1_liv"]
+check(st_bt$n_primary == 0 && st_bt$n_primary_any_tissue == 1 && st_bt$callable_bp_primary == 450 &&
+      isTRUE(all.equal(st_bt$rate_primary_any_tissue, 1 / 900)), "burden table keeps the set without the rule")
+check(scale_opportunity(data.table(sample = "a1_liv", callable = 10), st_cal)$callable == 5 &&
+      scale_opportunity(data.table(sample = "a1_liv", callable = 10), st_cal[, .(sample)])$callable == 10, "opportunity scaled by the kept share")
 # calls that continue a run of the alt base
 fl <- c("CTCTCTCTCTGAAAAACTCTC", "CTCTCTTTTTGCACACACACA", "CTCTCTCTCTGCAAAAAAAAA", "GAAAAA", NA)
 check(identical(homopolymer_extension(fl, c("A", "T", "A", "A", "A")), c(5L, 5L, 0L, 0L, 0L)), "run of the alt base touching the site")

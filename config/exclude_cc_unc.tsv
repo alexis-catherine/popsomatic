@@ -1,0 +1,5 @@
+sample	line	tissue	reason	source
+GSM5982148	CC009	kidney	another line's library	CC033
+GSM5982169	CC023	kidney	mixed RNA	CC029
+GSM5982179	CC029	kidney	mixed RNA	CC023
+GSM5982242	CC080	kidney	mixed RNA	CC053

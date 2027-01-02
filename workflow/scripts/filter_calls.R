@@ -80,6 +80,14 @@ message(sprintf("germline-het model: %d known het site x sample rows; per tissue
 fwrite(het_fit, snakemake@output$het_fit, sep = "\t")
 
 excluded <- intersect(excluded_samples(p), cohort_samples$sample)
+# primary_set.min_site_tissues: the primary set's callable bases are those
+# callable in enough of the animal's tissues, as its calls are
+site_k <- primary_cfg(p$primary)$min_site_tissues
+if (site_k > 1) {
+  callable <- restrict_primary_callable(callable, site_tissue_share(callable_beds, cohort_samples, site_k, excluded))
+  message(sprintf("primary set: sites callable in >= %d tissues of the animal; %.1f%% of callable bases kept (median library)",
+                  site_k, 100 * median(callable$site_tissue_share)))
+}
 # single-end stranded libraries: no two-strand read test (measured per library)
 strand_libs <- one_strand_libraries(snakemake@input$strandedness, p$layout)
 one_strand <- strand_libs[one_strand == TRUE, sample]
@@ -137,9 +145,14 @@ strand_trinuc <- rbindlist(lapply(snakemake@input$strand_trinuc, fread, sep = "\
 ag_policy <- if (is.null(p$ag_policy)) "strand_aware" else p$ag_policy
 sig_cfg <- if (identical(p$sig_set, "primary")) pcfg else
   modifyList(pcfg, list(exclude = character(), exclude_tx = character(), min_vaf = 0, homopolymer_run = 0L))
-fwrite(sbs96_table(sig_calls, trinuc, strand_trinuc, strand_classes(sig_cfg, ag_policy)),
+# primary_set.min_site_tissues: the same share of each library's opportunity
+prim_strand <- scale_opportunity(strand_trinuc, callable)
+sig_prim <- identical(p$sig_set, "primary")
+fwrite(sbs96_table(sig_calls, if (sig_prim) scale_opportunity(trinuc, callable) else trinuc,
+                   if (sig_prim) prim_strand else strand_trinuc, strand_classes(sig_cfg, ag_policy)),
        snakemake@output$sbs96, sep = "\t")
-fwrite(strand_rate_table(calls, callable, strand_trinuc, pcfg, ag_policy),
+fwrite(strand_rate_table(calls, scale_opportunity(callable, callable, paste0("callable_", c("A", "C", "G", "T"))),
+                         prim_strand, pcfg, ag_policy),
        snakemake@output$spectrum_rates, sep = "\t")
 
 idx <- rbindlist(lapply(snakemake@input$editing_index, fread, sep = "\t",

@@ -701,9 +701,12 @@ read_genes <- function(path) {
 #' set (an excess of sense G>A at GC sat below that VAF). Both were chosen
 #' on GxDiet data. Dec 28 2026: calls whose alt continues a run of at least
 #' homopolymer_run identical bases (alt_run) leave the primary set too, as
-#' likely artefacts. Calls outside the primary set stay in the calls table.
+#' likely artefacts. min_site_tissues (1 = off): a primary call's site must be
+#' callable in at least that many tissues of the animal, so that an inherited
+#' or early variant would have been seen in another tissue (CC, Jan 2 2027).
+#' Calls outside the primary set stay in the calls table.
 PRIMARY_DEFAULT <- list(caller = "mutect2", exclude = c("c2u_class", "apobec1_like", "known_c2u"),
-                        exclude_tx = "A>T", min_vaf = 0.07, homopolymer_run = 5L)
+                        exclude_tx = "A>T", min_vaf = 0.07, homopolymer_run = 5L, min_site_tissues = 1L)
 TX_CLASSES <- c("A>C", "A>G", "A>T", "C>A", "C>G", "C>T", "G>A", "G>C", "G>T", "T>A", "T>C", "T>G")
 PRIMARY_CALLERS <- c("mutect2", "both", "either", "shearwater")
 PRIMARY_FLAGS <- c("c2u_class", "apobec1_like", "apobec1_wcw", "apobec_tcw", "known_c2u")
@@ -718,6 +721,11 @@ primary_cfg <- function(x = NULL) {
   if ("homopolymer_run" %in% names(x)) cfg$homopolymer_run <- if (is.null(x$homopolymer_run)) 0L else as.integer(x$homopolymer_run)
   if (length(cfg$homopolymer_run) != 1 || !cfg$homopolymer_run %in% 0:10)
     stop("primary_set.homopolymer_run must be a whole number from 0 (off) to 10")
+  if ("min_site_tissues" %in% names(x)) cfg$min_site_tissues <- if (is.null(x$min_site_tissues)) 1L else as.numeric(x$min_site_tissues)
+  if (length(cfg$min_site_tissues) != 1 || is.na(cfg$min_site_tissues) || cfg$min_site_tissues < 1 ||
+      cfg$min_site_tissues != round(cfg$min_site_tissues))
+    stop("primary_set.min_site_tissues must be a whole number, 1 (off) or more")
+  cfg$min_site_tissues <- as.integer(cfg$min_site_tissues)
   bad <- setdiff(cfg$exclude_tx, TX_CLASSES)
   if (length(bad)) stop(sprintf("primary_set.exclude_tx: not a substitution class: %s", paste(bad, collapse = ", ")))
   if (length(cfg$min_vaf) != 1 || is.na(cfg$min_vaf) || cfg$min_vaf < 0 || cfg$min_vaf >= 1)
@@ -734,7 +742,8 @@ primary_label <- function(cfg) {
   paste(c(cfg$caller, "-editing_class", if (length(cfg$exclude)) paste0("-", cfg$exclude),
           if (length(cfg$exclude_tx)) paste0("-tx:", cfg$exclude_tx),
           if (isTRUE(cfg$min_vaf > 0)) sprintf("vaf>=%s", format(cfg$min_vaf)),
-          if (cfg$homopolymer_run > 0) sprintf("alt_run<%d", cfg$homopolymer_run)), collapse = ";")
+          if (cfg$homopolymer_run > 0) sprintf("alt_run<%d", cfg$homopolymer_run),
+          if (cfg$min_site_tissues > 1) sprintf("site_tissues>=%d", cfg$min_site_tissues)), collapse = ";")
 }
 
 #' Six-class label of a transcribed-strand class ("G>A" -> "C>T").
@@ -770,6 +779,10 @@ primary_mask <- function(dt, cfg = PRIMARY_DEFAULT) {
   keep <- keep & !tx_excluded(dt, cfg$exclude_tx)
   if (isTRUE(cfg$min_vaf > 0) && "vaf" %in% names(dt)) keep <- keep & !is.na(dt$vaf) & dt$vaf >= cfg$min_vaf
   if (isTRUE(cfg$homopolymer_run > 0) && "alt_run" %in% names(dt)) keep <- keep & !(dt$alt_run >= cfg$homopolymer_run)
+  if (isTRUE(cfg$min_site_tissues > 1)) {
+    if (!"n_tissues_callable" %in% names(dt)) stop("primary_set.min_site_tissues needs the column n_tissues_callable")
+    keep <- keep & !is.na(dt$n_tissues_callable) & dt$n_tissues_callable >= cfg$min_site_tissues
+  }
   keep
 }
 
@@ -873,6 +886,86 @@ shrink_callable <- function(callable, share, homopolymer_share = 0) {
   callable[, (cols) := lapply(.SD, function(x) x * (1 - share)), .SDcols = cols]
   callable[, `:=`(homopolymer_blocked_share = homopolymer_share, callable_bp_primary = callable_bp * (1 - homopolymer_share))]
   callable[]
+}
+
+#' primary_set.min_site_tissues: one sample per tissue and animal counts once.
+#' site_tissue_counts(): number of the animal's tissues whose own callable BED
+#' holds each call, the call's sample included. Excluded libraries are no
+#' evidence for other samples; their own calls count themselves.
+site_tissue_counts <- function(calls, callable_beds, samples, excluded = character()) {
+  n <- rep(0L, nrow(calls))
+  if (!nrow(calls)) return(n)
+  at <- unique(samples[, .(sample, animal, tissue)])
+  for (s in unique(calls$sample)) {
+    i <- which(calls$sample == s)
+    me <- at[sample == s]
+    oth <- at[animal == me$animal[1] & tissue != me$tissue[1] & !sample %chin% excluded]
+    k <- as.integer(in_bed(calls$chrom[i], calls$pos[i], callable_beds[[s]]))
+    for (t in unique(oth$tissue)) {
+      hit <- rep(FALSE, length(i))
+      for (o in oth[tissue == t, sample]) hit <- hit | in_bed(calls$chrom[i], calls$pos[i], callable_beds[[o]])
+      k <- k + hit
+    }
+    n[i] <- k
+  }
+  n
+}
+
+#' Share of each sample's callable bases that are callable in at least k
+#' tissues of its animal: the same rule as site_tissue_counts(), for the
+#' denominator. 0 for a sample without callable bases.
+site_tissue_share <- function(callable_beds, samples, k, excluded = character()) {
+  at <- unique(samples[sample %chin% names(callable_beds), .(sample, animal, tissue)])
+  if (k <= 1) return(at[, .(sample, share = 1)])
+  ev1 <- function(b, w, tag) {
+    if (is.null(b) || !nrow(b)) return(NULL)
+    rbind(data.table(chrom = as.character(b$chrom), x = as.numeric(b$start), d = w, tag = tag),
+          data.table(chrom = as.character(b$chrom), x = as.numeric(b$end), d = -w, tag = tag))
+  }
+  rbindlist(lapply(at$sample, function(s) {
+    me <- at[sample == s]
+    oth <- at[animal == me$animal & tissue != me$tissue & !sample %chin% excluded]
+    own <- callable_beds[[s]]
+    total <- if (is.null(own)) 0 else sum(as.numeric(own$end - own$start))
+    if (!total || uniqueN(oth$tissue) + 1L < k) return(data.table(sample = s, share = 0))
+    tis <- paste0("t:", unique(oth$tissue))
+    ev <- rbindlist(c(list(ev1(own, 1L, "own ")), lapply(seq_len(nrow(oth)), function(j)
+      ev1(callable_beds[[oth$sample[j]]], 1L, paste0("t:", oth$tissue[j])))))
+    ev <- ev[, .(d = sum(d)), by = .(chrom, x, tag)]
+    # coverage per tag between consecutive breakpoints
+    w <- dcast(ev, chrom + x ~ tag, value.var = "d", fill = 0L)
+    setorder(w, chrom, x)
+    tags <- setdiff(names(w), c("chrom", "x"))
+    w[, (tags) := lapply(.SD, cumsum), by = chrom, .SDcols = tags]
+    len <- w[, .(len = shift(x, type = "lead") - x), by = chrom]$len
+    nt <- rowSums(as.matrix(w[, intersect(tis, tags), with = FALSE]) > 0)
+    # outside w[...]: a tissue name is a column there and could mask a variable
+    keep <- w[["own "]] > 0 & nt + 1L >= k & !is.na(len)
+    data.table(sample = s, share = sum(len[keep]) / total)
+  }))
+}
+
+#' Callable bases of the primary set under primary_set.min_site_tissues.
+#' callable_bp_primary shrinks; callable_bp_primary_any_tissue keeps it as it
+#' was, for the same set without the rule (n_primary_any_tissue).
+restrict_primary_callable <- function(callable, share) {
+  callable <- copy(callable)
+  callable[, callable_bp_primary_any_tissue := callable_bp_primary]
+  callable[, site_tissue_share := share$share[match(sample, share$sample)]]
+  callable[is.na(site_tissue_share), site_tissue_share := 0]
+  callable[, callable_bp_primary := callable_bp_primary * site_tissue_share]
+  callable[]
+}
+
+#' Scale per-context opportunities by each sample's share (approximation: the
+#' kept bases are taken to have the sample's own base composition).
+scale_opportunity <- function(x, callable, cols = "callable") {
+  if (!"site_tissue_share" %in% names(callable)) return(x)
+  x <- copy(x)
+  f <- callable$site_tissue_share[match(x$sample, callable$sample)]
+  f[is.na(f)] <- 0
+  x[, (cols) := lapply(.SD, function(v) as.numeric(v) * f), .SDcols = cols]
+  x[]
 }
 
 # ---------------------------------------------------------------------------
@@ -1056,6 +1149,12 @@ build_calls <- function(mutect, sw, counts, rec, support, samples, mode_cfg, p,
   calls[, alt_run := homopolymer_extension(flank, alt)]
   max_run <- primary_cfg(p$primary)$homopolymer_run
   calls[, homopolymer_run := max_run > 0 & alt_run >= max_run]
+  # tissues of the animal in which the site is callable (only if the rule is on)
+  calls[, n_tissues_callable := NA_integer_]
+  if (primary_cfg(p$primary)$min_site_tissues > 1) {
+    if (is.null(callable_beds)) stop("primary_set.min_site_tissues needs the callable BEDs")
+    calls[, n_tissues_callable := site_tissue_counts(calls, callable_beds, samples, as.character(p$excluded))]
+  }
   # primary set: primary_eligible ignores the filters (used for mosaics),
   # primary = PASS and eligible (the default call set of every analysis)
   calls[, primary_eligible := primary_mask(calls, primary_cfg(p$primary))]
@@ -1257,6 +1356,8 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   pcfg <- primary_cfg(primary)
   b <- copy(callable)
   if (!"callable_bp_primary" %in% names(b)) b[, `:=`(homopolymer_blocked_share = 0, callable_bp_primary = callable_bp)]
+  # without primary_set.min_site_tissues the two primary denominators are equal
+  if (!"site_tissue_share" %in% names(b)) b[, `:=`(callable_bp_primary_any_tissue = callable_bp_primary, site_tissue_share = 1)]
   pc <- if (nrow(calls)) calls[pass == TRUE] else calls
   if (nrow(pc)) pc[, in_primary := primary_mask(pc, pcfg)]
   cnt <- function(cond) {
@@ -1291,7 +1392,9 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
     pc[, in_primary_any_vaf := primary_mask(pc, modifyList(pcfg, list(min_vaf = 0)))]
     pc[, in_primary_with_tx := primary_mask(pc, modifyList(pcfg, list(exclude_tx = character())))]
     pc[, in_primary_with_run := primary_mask(pc, modifyList(pcfg, list(homopolymer_run = 0L)))]
+    pc[, in_primary_any_tissue := primary_mask(pc, modifyList(pcfg, list(min_site_tissues = 1L)))]
   }
+  b <- add(b, "n_primary_any_tissue", quote(in_primary_any_tissue))
   b <- add(b, "n_primary_any_vaf", quote(in_primary_any_vaf))
   b <- add(b, "n_primary_with_excluded_tx", quote(in_primary_with_tx))
   # the calls beside a run of identical bases put back
@@ -1325,14 +1428,15 @@ burden_table <- function(calls, callable, samples, primary = NULL) {
   b[, primary_set := primary_label(pcfg)]
   b[, `:=`(
     rate_primary = r(n_primary, callable_bp_primary),
+    rate_primary_any_tissue = r(n_primary_any_tissue, callable_bp_primary_any_tissue),
     rate_primary_no_AT_GC = r(n_primary_no_AT_GC, callable_bp_primary),
-    rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp * (1 - homopolymer_blocked_share)),
+    rate_primary_ibd = r(n_primary_ibd, ibd_callable_bp * (1 - homopolymer_blocked_share) * site_tissue_share),
     rate_primary_alt4 = r(n_primary_alt4, callable_bp_primary),
     rate_primary_with_c2u_class = r(n_primary_with_c2u_class, callable_bp_primary),
     rate_primary_ga_tx = r(n_primary_ga_tx, callable_bp_primary),
     rate_primary_any_vaf = r(n_primary_any_vaf, callable_bp_primary),
     rate_primary_with_excluded_tx = r(n_primary_with_excluded_tx, callable_bp_primary),
-    rate_primary_with_homopolymer_run = r(n_primary_with_homopolymer_run, callable_bp),
+    rate_primary_with_homopolymer_run = r(n_primary_with_homopolymer_run, callable_bp * site_tissue_share),
     rate_both = r(n_both, callable_bp),
     rate_mutect2 = r(n_mutect2, callable_bp),
     rate_shearwater = r(n_shearwater, callable_bp)
