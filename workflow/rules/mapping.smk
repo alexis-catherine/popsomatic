@@ -75,10 +75,12 @@ rule qtl2_map:
         min_per_stratum=QTL2.get("min_per_stratum", 5),
         cc_variants=QTL2.get("cc_variants", "") or "",
         mgi_genes=QTL2.get("mgi_genes", "") or "",
-    threads: 4
+    # scans run in parallel over the threads (qtl2 cores); an 8-founder grid
+    # with 1,000 permutations per model takes ~8 h per phenotype single-threaded
+    threads: 8
     resources:
-        mem_mb=32000,
-        runtime=1440,
+        mem_mb=64000,
+        runtime=2880,
     log:
         "logs/qtl2/{cohort}/map.log",
     conda:

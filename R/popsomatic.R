@@ -580,6 +580,70 @@ apobec1_mooring <- function(flank, strand, cls, min_au = 0.7) {
   ok & ifelse(known, out_known, out_unk)
 }
 
+#' Rows of the cohort coverage BED (chrom start end n animal_list; sorted,
+#' non-overlapping, as bedtools multiinter writes it) that contain one of the
+#' given positions, read by one streaming awk pass. The whole file of a large
+#' cohort (35 GB for 225 BXD heart libraries) does not fit in memory, and
+#' covered_others() only looks up call positions.
+read_coverage_at <- function(path, chrom, pos, tmpdir = tempdir()) {
+  empty <- data.table(chrom = character(), start = integer(), end = integer(), n = integer(), names = character())
+  if (!length(path) || !file.exists(path) || file.size(path) == 0 || !length(pos)) return(empty)
+  q <- unique(data.table(chrom = as.character(chrom), pos = as.integer(pos)))
+  setorder(q, chrom, pos)
+  qf <- tempfile("covq", tmpdir = tmpdir)
+  fwrite(q, qf, sep = "\t", col.names = FALSE)
+  on.exit(unlink(qf))
+  # positions per chromosome in order; one pointer per chromosome walks
+  # forward with the (sorted) intervals: keep start < pos <= end
+  awk <- paste0("awk -F'\\t' 'NR==FNR { n[$1]++; p[$1, n[$1]] = $2 + 0; next } ",
+                "{ c = $1; if (!(c in n)) next; if (!(c in i)) i[c] = 1; s = $2 + 0; e = $3 + 0; ",
+                "while (i[c] <= n[c] && p[c, i[c]] <= s) i[c]++; ",
+                "if (i[c] <= n[c] && p[c, i[c]] <= e) print }' ", shQuote(qf), " ", shQuote(path))
+  x <- fread(cmd = awk, sep = "\t", header = FALSE, col.names = names(empty),
+             colClasses = c("character", "integer", "integer", "integer", "character"))
+  if (!nrow(x)) empty else x
+}
+
+#' Known germline sites of a cohort's genomes (germline_sites.tsv.gz: genome,
+#' chrom, pos, alt, gt), read without loading the table: for DO it holds
+#' every founder SNP of 188 heterozygous genomes. Returns list(
+#'   het   = het rows at up to max_het het positions (a seeded subsample,
+#'           the same positions het_fit_positions() picks from the whole table),
+#'           for the germline-het model fit;
+#'   calls = genome, chrom, pos of rows at the given genome x position keys
+#'           (the candidate calls), for the known-germline flag).
+read_germline_sites <- function(path, call_keys = NULL, max_het = HET_TEST_DEFAULTS$max_fit_positions,
+                                seed = 1L, tmpdir = tempdir()) {
+  cols <- c("genome", "chrom", "pos", "alt", "gt")
+  empty <- data.table(genome = character(), chrom = character(), pos = integer(), alt = character(), gt = character())
+  out <- list(het = empty, calls = empty[, .(genome, chrom, pos)])
+  if (!length(path) || !file.exists(path) || file.size(path) == 0) return(out)
+  src <- paste("gzip -cdf", shQuote(path))
+  # pass 1: het positions in first-seen order (as unique() on the table)
+  hp <- fread(cmd = paste0(src, " | awk -F'\\t' 'NR > 1 && $5 == \"het\" && !s[$2 FS $3]++ { print $2 FS $3 }'"),
+              sep = "\t", header = FALSE, col.names = c("chrom", "pos"),
+              colClasses = c("character", "integer"))
+  if (nrow(hp)) hp <- het_fit_positions(hp[, .(chrom, pos, gt = "het")], max_het, seed)
+  keys <- rbind(if (nrow(hp)) data.table(tag = "H", a = hp$chrom, b = as.character(hp$pos), c = ""),
+                if (!is.null(call_keys) && nrow(call_keys))
+                  unique(data.table(tag = "C", a = as.character(call_keys$genome), b = as.character(call_keys$chrom),
+                                    c = as.character(call_keys$pos))))
+  if (is.null(keys) || !nrow(keys)) return(out)
+  kf <- tempfile("germk", tmpdir = tmpdir)
+  fwrite(keys, kf, sep = "\t", col.names = FALSE)
+  on.exit(unlink(kf))
+  # pass 2: keep het rows at the chosen positions (tag H) and rows at the
+  # calls' genome x position (tag C)
+  awk <- paste0("awk -F'\\t' 'BEGIN { OFS = FS } NR == FNR { if ($1 == \"H\") h[$2 FS $3] = 1; ",
+                "else c[$2 FS $3 FS $4] = 1; next } FNR == 1 { next } ",
+                "{ if ($5 == \"het\" && (($2 FS $3) in h)) print \"H\", $0; ",
+                "if (($1 FS $2 FS $3) in c) print \"C\", $0 }' ", shQuote(kf), " -")
+  x <- fread(cmd = paste(src, "|", awk), sep = "\t", header = FALSE, col.names = c("tag", cols),
+             colClasses = c("character", "character", "character", "integer", "character", "character"))
+  if (!nrow(x)) return(out)
+  list(het = x[tag == "H", ..cols], calls = unique(x[tag == "C", .(genome, chrom, pos)]))
+}
+
 #' Number of OTHER animals of the cohort covered at each site, from the
 #' cohort coverage BED (chrom start end n animal_list).
 covered_others <- function(chrom, pos, animal, coverage) {
