@@ -110,8 +110,9 @@ def test_committed_sheets_agree():
     assert len(livers) == 12 and len({x["animal"] for x in s[12:]} & livers) == 6
     names = {x["sample"] for x in s}
     assert {x["sample"] for x in u} == {x["sample"] for x in d} == names
-    paths = [x["path"] for x in f]
-    assert len(paths) == len(set(paths))
-    assert set(paths) == {x[k] for x in u + d for k in ("fq1", "fq2")}
-    assert all((x["bytes"] != "") == (x["kind"] == "dna") and x["url"].startswith("https://") for x in f)
-    assert sheets.https("ftp://a/b") == sheets.https("a/b") == "https://a/b"
+    assert {(x["kind"], x["sample"], x["fq1"], x["fq2"]) for x in f} == {
+        (kind, x["sample"], x["fq1"], x["fq2"]) for kind, t in (("rna", u), ("dna", d)) for x in t}
+    assert len(f) == len({x["run"] for x in f}) == len(u) + len(d)
+    for x in f:
+        assert x["url"] == sheets.SRA.format(x["run"])
+        assert int(x["etag"].split("-")[1]) == -(-int(x["bytes"]) // (8 << 20))    # 8 MiB parts, as the download script assumes

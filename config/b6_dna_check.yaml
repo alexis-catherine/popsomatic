@@ -1,6 +1,6 @@
 # Overlay for the DNA check of RNA calls: 12 C57BL/6J livers without tumour
 # and one liver tumour from each of 6 of the same mice (Aitken et al. 2026,
-# E-MTAB-16391, stranded total RNA, PE 2x150). The matching whole-genome DNA
+# E-MTAB-16391, stranded total RNA, PE 2x75). The matching whole-genome DNA
 # is handled outside the workflow: scripts/chpc/dna_check_*.sh and
 # scripts/dna_check_compare.py. Sheets made by scripts/dna_check_sheets.py.
 # Run it in its own clone: all B6 mice of a run form one panel of normals.
@@ -11,6 +11,6 @@
 samples: config/samples_b6_dna_check.tsv
 units: config/units_b6_dna_check.tsv
 star:
-  sjdb_overhang: 149           # 2x150
+  sjdb_overhang: 74            # 2x75 (the ArrayExpress record says 150 bp; the files hold 75)
 mosaic:
   germ_layers: {liver: endoderm, tumour: endoderm}

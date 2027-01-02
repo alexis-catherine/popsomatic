@@ -1,577 +1,289 @@
-kind	sample	path	url	bytes
-rna	do17282	fastq/rna/do17282/ERR16020073_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/073/ERR16020073/ERR16020073_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020073_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/073/ERR16020073/ERR16020073_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020074_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/074/ERR16020074/ERR16020074_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020074_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/074/ERR16020074/ERR16020074_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020075_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/075/ERR16020075/ERR16020075_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020075_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/075/ERR16020075/ERR16020075_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020076_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/076/ERR16020076/ERR16020076_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020076_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/076/ERR16020076/ERR16020076_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020077_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/077/ERR16020077/ERR16020077_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020077_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/077/ERR16020077/ERR16020077_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020078_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/078/ERR16020078/ERR16020078_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020078_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/078/ERR16020078/ERR16020078_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020079_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/079/ERR16020079/ERR16020079_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020079_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/079/ERR16020079/ERR16020079_2.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020080_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/080/ERR16020080/ERR16020080_1.fastq.gz	
-rna	do17282	fastq/rna/do17282/ERR16020080_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/080/ERR16020080/ERR16020080_2.fastq.gz	
-dna	do17282	fastq/dna/do17282/ERR1987605_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987605/do12440_unk_liver_unk_mm10BL615_27262_EDG06p1.fq.gz	6821957080
-dna	do17282	fastq/dna/do17282/ERR1987605_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987605/do12440_unk_liver_unk_mm10BL615_27262_EDG06p2.fq.gz	8775079981
-dna	do17282	fastq/dna/do17282/ERR1987606_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987606/do12440_unk_liver_unk_mm10BL615_27262_EDG08p1.fq.gz	7009247382
-dna	do17282	fastq/dna/do17282/ERR1987606_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987606/do12440_unk_liver_unk_mm10BL615_27262_EDG08p2.fq.gz	8848964462
-dna	do17282	fastq/dna/do17282/ERR1987607_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987607/do12440_unk_liver_unk_mm10BL615_27262_EDG07p1.fq.gz	6714316099
-dna	do17282	fastq/dna/do17282/ERR1987607_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987607/do12440_unk_liver_unk_mm10BL615_27262_EDG07p2.fq.gz	8640922729
-dna	do17282	fastq/dna/do17282/ERR1987608_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987608/do12440_unk_liver_unk_mm10BL615_27262_EDG05p1.fq.gz	6920364345
-dna	do17282	fastq/dna/do17282/ERR1987608_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987608/do12440_unk_liver_unk_mm10BL615_27262_EDG05p2.fq.gz	8713253967
-dna	do17282	fastq/dna/do17282/ERR1987609_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987609/do12440_unk_liver_unk_mm10BL615_27262_EDG04p1.fq.gz	6726569406
-dna	do17282	fastq/dna/do17282/ERR1987609_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987609/do12440_unk_liver_unk_mm10BL615_27262_EDG04p2.fq.gz	8410730135
-dna	do17282	fastq/dna/do17282/ERR1987610_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987610/do12440_unk_liver_unk_mm10BL615_27262_EDG03p1.fq.gz	7025419357
-dna	do17282	fastq/dna/do17282/ERR1987610_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987610/do12440_unk_liver_unk_mm10BL615_27262_EDG03p2.fq.gz	8954135236
-dna	do17282	fastq/dna/do17282/ERR1987611_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987611/do12440_unk_liver_unk_mm10BL615_27262_EDG02p1.fq.gz	6826684006
-dna	do17282	fastq/dna/do17282/ERR1987611_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987611/do12440_unk_liver_unk_mm10BL615_27262_EDG02p2.fq.gz	8546795127
-dna	do17282	fastq/dna/do17282/ERR1987612_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987612/do12440_unk_liver_unk_mm10BL615_27262_EDG01p1.fq.gz	6913071802
-dna	do17282	fastq/dna/do17282/ERR1987612_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987612/do12440_unk_liver_unk_mm10BL615_27262_EDG01p2.fq.gz	8753931814
-rna	do17212	fastq/rna/do17212/ERR16019577_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/077/ERR16019577/ERR16019577_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019577_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/077/ERR16019577/ERR16019577_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019578_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/078/ERR16019578/ERR16019578_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019578_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/078/ERR16019578/ERR16019578_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019579_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/079/ERR16019579/ERR16019579_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019579_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/079/ERR16019579/ERR16019579_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019580_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/080/ERR16019580/ERR16019580_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019580_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/080/ERR16019580/ERR16019580_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019581_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/081/ERR16019581/ERR16019581_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019581_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/081/ERR16019581/ERR16019581_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019582_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/082/ERR16019582/ERR16019582_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019582_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/082/ERR16019582/ERR16019582_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019583_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/083/ERR16019583/ERR16019583_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019583_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/083/ERR16019583/ERR16019583_2.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019584_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/084/ERR16019584/ERR16019584_1.fastq.gz	
-rna	do17212	fastq/rna/do17212/ERR16019584_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/084/ERR16019584/ERR16019584_2.fastq.gz	
-dna	do17212	fastq/dna/do17212/ERR1987629_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987629/do12370_unk_liver_unk_mm10BL615_31651_EDG08p1.fq.gz	6801187746
-dna	do17212	fastq/dna/do17212/ERR1987629_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987629/do12370_unk_liver_unk_mm10BL615_31651_EDG08p2.fq.gz	8756894872
-dna	do17212	fastq/dna/do17212/ERR1987630_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987630/do12370_unk_liver_unk_mm10BL615_31651_EDG07p1.fq.gz	6827363580
-dna	do17212	fastq/dna/do17212/ERR1987630_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987630/do12370_unk_liver_unk_mm10BL615_31651_EDG07p2.fq.gz	8847908601
-dna	do17212	fastq/dna/do17212/ERR1987631_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987631/do12370_unk_liver_unk_mm10BL615_31651_EDG06p1.fq.gz	6786004126
-dna	do17212	fastq/dna/do17212/ERR1987631_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987631/do12370_unk_liver_unk_mm10BL615_31651_EDG06p2.fq.gz	8683403741
-dna	do17212	fastq/dna/do17212/ERR1987632_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987632/do12370_unk_liver_unk_mm10BL615_31651_EDG05p1.fq.gz	6800340048
-dna	do17212	fastq/dna/do17212/ERR1987632_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987632/do12370_unk_liver_unk_mm10BL615_31651_EDG05p2.fq.gz	8696383224
-dna	do17212	fastq/dna/do17212/ERR1987633_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987633/do12370_unk_liver_unk_mm10BL615_31651_EDG04p1.fq.gz	6862808040
-dna	do17212	fastq/dna/do17212/ERR1987633_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987633/do12370_unk_liver_unk_mm10BL615_31651_EDG04p2.fq.gz	8645677591
-dna	do17212	fastq/dna/do17212/ERR1987634_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987634/do12370_unk_liver_unk_mm10BL615_31651_EDG03p1.fq.gz	6920485351
-dna	do17212	fastq/dna/do17212/ERR1987634_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987634/do12370_unk_liver_unk_mm10BL615_31651_EDG03p2.fq.gz	8746014143
-dna	do17212	fastq/dna/do17212/ERR1987635_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987635/do12370_unk_liver_unk_mm10BL615_31651_EDG02p1.fq.gz	6934723747
-dna	do17212	fastq/dna/do17212/ERR1987635_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987635/do12370_unk_liver_unk_mm10BL615_31651_EDG02p2.fq.gz	8792534615
-dna	do17212	fastq/dna/do17212/ERR1987636_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987636/do12370_unk_liver_unk_mm10BL615_31651_EDG01p1.fq.gz	6823713181
-dna	do17212	fastq/dna/do17212/ERR1987636_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987636/do12370_unk_liver_unk_mm10BL615_31651_EDG01p2.fq.gz	8826964253
-rna	do17287	fastq/rna/do17287/ERR16020105_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/005/ERR16020105/ERR16020105_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020105_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/005/ERR16020105/ERR16020105_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020106_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/006/ERR16020106/ERR16020106_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020106_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/006/ERR16020106/ERR16020106_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020107_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/007/ERR16020107/ERR16020107_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020107_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/007/ERR16020107/ERR16020107_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020108_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/008/ERR16020108/ERR16020108_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020108_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/008/ERR16020108/ERR16020108_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020109_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/009/ERR16020109/ERR16020109_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020109_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/009/ERR16020109/ERR16020109_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020110_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/010/ERR16020110/ERR16020110_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020110_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/010/ERR16020110/ERR16020110_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020111_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/011/ERR16020111/ERR16020111_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020111_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/011/ERR16020111/ERR16020111_2.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020112_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/012/ERR16020112/ERR16020112_1.fastq.gz	
-rna	do17287	fastq/rna/do17287/ERR16020112_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/012/ERR16020112/ERR16020112_2.fastq.gz	
-dna	do17287	fastq/dna/do17287/ERR1987681_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987681/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG08p1.fq.gz	8947144785
-dna	do17287	fastq/dna/do17287/ERR1987681_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987681/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG08p2.fq.gz	10915042002
-dna	do17287	fastq/dna/do17287/ERR1987682_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987682/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG07p1.fq.gz	9104655046
-dna	do17287	fastq/dna/do17287/ERR1987682_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987682/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG07p2.fq.gz	11009249616
-dna	do17287	fastq/dna/do17287/ERR1987683_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987683/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG06p1.fq.gz	9274542577
-dna	do17287	fastq/dna/do17287/ERR1987683_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987683/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG06p2.fq.gz	10741114831
-dna	do17287	fastq/dna/do17287/ERR1987684_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987684/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG05p1.fq.gz	8942824357
-dna	do17287	fastq/dna/do17287/ERR1987684_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987684/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG05p2.fq.gz	10942085601
-dna	do17287	fastq/dna/do17287/ERR1987685_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987685/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG04p1.fq.gz	9034324067
-dna	do17287	fastq/dna/do17287/ERR1987685_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987685/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG04p2.fq.gz	11016802508
-dna	do17287	fastq/dna/do17287/ERR1987686_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987686/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG03p1.fq.gz	9387802357
-dna	do17287	fastq/dna/do17287/ERR1987686_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987686/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG03p2.fq.gz	10898728863
-dna	do17287	fastq/dna/do17287/ERR1987687_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987687/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG02p1.fq.gz	9162705102
-dna	do17287	fastq/dna/do17287/ERR1987687_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987687/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG02p2.fq.gz	11073432674
-dna	do17287	fastq/dna/do17287/ERR1987688_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987688/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG01p1.fq.gz	9117479936
-dna	do17287	fastq/dna/do17287/ERR1987688_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987688/do12445_unk_liver_unk_mm10_S288CBL615_33905_EDG01p2.fq.gz	11138562698
-rna	do17280	fastq/rna/do17280/ERR16020057_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/057/ERR16020057/ERR16020057_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020057_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/057/ERR16020057/ERR16020057_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020058_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/058/ERR16020058/ERR16020058_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020058_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/058/ERR16020058/ERR16020058_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020059_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/059/ERR16020059/ERR16020059_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020059_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/059/ERR16020059/ERR16020059_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020060_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/060/ERR16020060/ERR16020060_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020060_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/060/ERR16020060/ERR16020060_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020061_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/061/ERR16020061/ERR16020061_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020061_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/061/ERR16020061/ERR16020061_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020062_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/062/ERR16020062/ERR16020062_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020062_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/062/ERR16020062/ERR16020062_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020063_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/063/ERR16020063/ERR16020063_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020063_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/063/ERR16020063/ERR16020063_2.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020064_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/064/ERR16020064/ERR16020064_1.fastq.gz	
-rna	do17280	fastq/rna/do17280/ERR16020064_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/064/ERR16020064/ERR16020064_2.fastq.gz	
-dna	do17280	fastq/dna/do17280/ERR1987557_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987557/do12438_unk_liver_unk_mm10BL615_39018_EDG08p1.fq.gz	6183730579
-dna	do17280	fastq/dna/do17280/ERR1987557_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987557/do12438_unk_liver_unk_mm10BL615_39018_EDG08p2.fq.gz	7627899804
-dna	do17280	fastq/dna/do17280/ERR1987558_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987558/do12438_unk_liver_unk_mm10BL615_39018_EDG07p1.fq.gz	6578789938
-dna	do17280	fastq/dna/do17280/ERR1987558_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987558/do12438_unk_liver_unk_mm10BL615_39018_EDG07p2.fq.gz	8140666097
-dna	do17280	fastq/dna/do17280/ERR1987559_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987559/do12438_unk_liver_unk_mm10BL615_39018_EDG06p1.fq.gz	6559759880
-dna	do17280	fastq/dna/do17280/ERR1987559_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987559/do12438_unk_liver_unk_mm10BL615_39018_EDG06p2.fq.gz	8203843531
-dna	do17280	fastq/dna/do17280/ERR1987560_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987560/do12438_unk_liver_unk_mm10BL615_39018_EDG05p1.fq.gz	6322870632
-dna	do17280	fastq/dna/do17280/ERR1987560_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987560/do12438_unk_liver_unk_mm10BL615_39018_EDG05p2.fq.gz	8030519044
-dna	do17280	fastq/dna/do17280/ERR1987561_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987561/do12438_unk_liver_unk_mm10BL615_39018_EDG04p1.fq.gz	6507970728
-dna	do17280	fastq/dna/do17280/ERR1987561_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987561/do12438_unk_liver_unk_mm10BL615_39018_EDG04p2.fq.gz	8074750972
-dna	do17280	fastq/dna/do17280/ERR1987562_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987562/do12438_unk_liver_unk_mm10BL615_39018_EDG03p1.fq.gz	6299712093
-dna	do17280	fastq/dna/do17280/ERR1987562_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987562/do12438_unk_liver_unk_mm10BL615_39018_EDG03p2.fq.gz	7822498481
-dna	do17280	fastq/dna/do17280/ERR1987563_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987563/do12438_unk_liver_unk_mm10BL615_39018_EDG02p1.fq.gz	6330234004
-dna	do17280	fastq/dna/do17280/ERR1987563_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987563/do12438_unk_liver_unk_mm10BL615_39018_EDG02p2.fq.gz	8062195550
-dna	do17280	fastq/dna/do17280/ERR1987564_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987564/do12438_unk_liver_unk_mm10BL615_39018_EDG01p1.fq.gz	6591101146
-dna	do17280	fastq/dna/do17280/ERR1987564_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987564/do12438_unk_liver_unk_mm10BL615_39018_EDG01p2.fq.gz	8190257417
-rna	do17292	fastq/rna/do17292/ERR16020137_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/037/ERR16020137/ERR16020137_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020137_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/037/ERR16020137/ERR16020137_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020138_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/038/ERR16020138/ERR16020138_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020138_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/038/ERR16020138/ERR16020138_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020139_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/039/ERR16020139/ERR16020139_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020139_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/039/ERR16020139/ERR16020139_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020140_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/040/ERR16020140/ERR16020140_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020140_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/040/ERR16020140/ERR16020140_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020141_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16020141/ERR16020141_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020141_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16020141/ERR16020141_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020142_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16020142/ERR16020142_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020142_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16020142/ERR16020142_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020143_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16020143/ERR16020143_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020143_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16020143/ERR16020143_2.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020144_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16020144/ERR16020144_1.fastq.gz	
-rna	do17292	fastq/rna/do17292/ERR16020144_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16020144/ERR16020144_2.fastq.gz	
-dna	do17292	fastq/dna/do17292/ERR1987621_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987621/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG07p1.fq.gz	7260179472
-dna	do17292	fastq/dna/do17292/ERR1987621_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987621/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG07p2.fq.gz	9004035295
-dna	do17292	fastq/dna/do17292/ERR1987622_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987622/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG08p1.fq.gz	7512772781
-dna	do17292	fastq/dna/do17292/ERR1987622_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987622/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG08p2.fq.gz	9128313770
-dna	do17292	fastq/dna/do17292/ERR1987623_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987623/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG06p1.fq.gz	7487963509
-dna	do17292	fastq/dna/do17292/ERR1987623_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987623/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG06p2.fq.gz	9056385867
-dna	do17292	fastq/dna/do17292/ERR1987624_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987624/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG05p1.fq.gz	7466513931
-dna	do17292	fastq/dna/do17292/ERR1987624_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987624/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG05p2.fq.gz	9079296624
-dna	do17292	fastq/dna/do17292/ERR1987625_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987625/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG04p1.fq.gz	7571729299
-dna	do17292	fastq/dna/do17292/ERR1987625_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987625/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG04p2.fq.gz	9047415935
-dna	do17292	fastq/dna/do17292/ERR1987626_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987626/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG03p1.fq.gz	7458465884
-dna	do17292	fastq/dna/do17292/ERR1987626_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987626/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG03p2.fq.gz	9117901874
-dna	do17292	fastq/dna/do17292/ERR1987627_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987627/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG02p1.fq.gz	7429525949
-dna	do17292	fastq/dna/do17292/ERR1987627_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987627/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG02p2.fq.gz	9004579021
-dna	do17292	fastq/dna/do17292/ERR1987628_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987628/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG01p1.fq.gz	7516823580
-dna	do17292	fastq/dna/do17292/ERR1987628_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987628/do12450_unk_liver_unk_mm10_S288CBL615_41618_EDG01p2.fq.gz	9220917594
-rna	do17215	fastq/rna/do17215/ERR16019593_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/093/ERR16019593/ERR16019593_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019593_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/093/ERR16019593/ERR16019593_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019594_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/094/ERR16019594/ERR16019594_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019594_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/094/ERR16019594/ERR16019594_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019595_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/095/ERR16019595/ERR16019595_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019595_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/095/ERR16019595/ERR16019595_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019596_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/096/ERR16019596/ERR16019596_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019596_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/096/ERR16019596/ERR16019596_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019597_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/097/ERR16019597/ERR16019597_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019597_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/097/ERR16019597/ERR16019597_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019598_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/098/ERR16019598/ERR16019598_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019598_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/098/ERR16019598/ERR16019598_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019599_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/099/ERR16019599/ERR16019599_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019599_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/099/ERR16019599/ERR16019599_2.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019600_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/000/ERR16019600/ERR16019600_1.fastq.gz	
-rna	do17215	fastq/rna/do17215/ERR16019600_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/000/ERR16019600/ERR16019600_2.fastq.gz	
-dna	do17215	fastq/dna/do17215/ERR1987597_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987597/do12373_unk_liver_unk_mm10BL615_44042_EDG08p1.fq.gz	6818801479
-dna	do17215	fastq/dna/do17215/ERR1987597_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987597/do12373_unk_liver_unk_mm10BL615_44042_EDG08p2.fq.gz	8406432423
-dna	do17215	fastq/dna/do17215/ERR1987598_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987598/do12373_unk_liver_unk_mm10BL615_44042_EDG07p1.fq.gz	6708318017
-dna	do17215	fastq/dna/do17215/ERR1987598_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987598/do12373_unk_liver_unk_mm10BL615_44042_EDG07p2.fq.gz	8398326172
-dna	do17215	fastq/dna/do17215/ERR1987599_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987599/do12373_unk_liver_unk_mm10BL615_44042_EDG06p1.fq.gz	6727314294
-dna	do17215	fastq/dna/do17215/ERR1987599_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987599/do12373_unk_liver_unk_mm10BL615_44042_EDG06p2.fq.gz	8356927209
-dna	do17215	fastq/dna/do17215/ERR1987600_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987600/do12373_unk_liver_unk_mm10BL615_44042_EDG05p1.fq.gz	6943831406
-dna	do17215	fastq/dna/do17215/ERR1987600_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987600/do12373_unk_liver_unk_mm10BL615_44042_EDG05p2.fq.gz	8232504307
-dna	do17215	fastq/dna/do17215/ERR1987601_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987601/do12373_unk_liver_unk_mm10BL615_44042_EDG04p1.fq.gz	6795176716
-dna	do17215	fastq/dna/do17215/ERR1987601_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987601/do12373_unk_liver_unk_mm10BL615_44042_EDG04p2.fq.gz	8387560243
-dna	do17215	fastq/dna/do17215/ERR1987602_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987602/do12373_unk_liver_unk_mm10BL615_44042_EDG03p1.fq.gz	6861632276
-dna	do17215	fastq/dna/do17215/ERR1987602_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987602/do12373_unk_liver_unk_mm10BL615_44042_EDG03p2.fq.gz	8563088198
-dna	do17215	fastq/dna/do17215/ERR1987603_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987603/do12373_unk_liver_unk_mm10BL615_44042_EDG02p1.fq.gz	6871048513
-dna	do17215	fastq/dna/do17215/ERR1987603_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987603/do12373_unk_liver_unk_mm10BL615_44042_EDG02p2.fq.gz	8489007732
-dna	do17215	fastq/dna/do17215/ERR1987604_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987604/do12373_unk_liver_unk_mm10BL615_44042_EDG01p1.fq.gz	6760962864
-dna	do17215	fastq/dna/do17215/ERR1987604_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987604/do12373_unk_liver_unk_mm10BL615_44042_EDG01p2.fq.gz	8355279300
-rna	do17254	fastq/rna/do17254/ERR16019889_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/089/ERR16019889/ERR16019889_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019889_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/089/ERR16019889/ERR16019889_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019890_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/090/ERR16019890/ERR16019890_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019890_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/090/ERR16019890/ERR16019890_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019891_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/091/ERR16019891/ERR16019891_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019891_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/091/ERR16019891/ERR16019891_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019892_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/092/ERR16019892/ERR16019892_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019892_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/092/ERR16019892/ERR16019892_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019893_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/093/ERR16019893/ERR16019893_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019893_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/093/ERR16019893/ERR16019893_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019894_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/094/ERR16019894/ERR16019894_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019894_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/094/ERR16019894/ERR16019894_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019895_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/095/ERR16019895/ERR16019895_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019895_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/095/ERR16019895/ERR16019895_2.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019896_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/096/ERR16019896/ERR16019896_1.fastq.gz	
-rna	do17254	fastq/rna/do17254/ERR16019896_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/096/ERR16019896/ERR16019896_2.fastq.gz	
-dna	do17254	fastq/dna/do17254/ERR1987661_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987661/do12412_unk_liver_unk_mm10BL615_44043_EDG08p1.fq.gz	6809852916
-dna	do17254	fastq/dna/do17254/ERR1987661_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987661/do12412_unk_liver_unk_mm10BL615_44043_EDG08p2.fq.gz	8422641672
-dna	do17254	fastq/dna/do17254/ERR1987662_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987662/do12412_unk_liver_unk_mm10BL615_44043_EDG07p1.fq.gz	6819862267
-dna	do17254	fastq/dna/do17254/ERR1987662_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987662/do12412_unk_liver_unk_mm10BL615_44043_EDG07p2.fq.gz	8408404090
-dna	do17254	fastq/dna/do17254/ERR1987663_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987663/do12412_unk_liver_unk_mm10BL615_44043_EDG06p1.fq.gz	6810900207
-dna	do17254	fastq/dna/do17254/ERR1987663_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987663/do12412_unk_liver_unk_mm10BL615_44043_EDG06p2.fq.gz	8449780201
-dna	do17254	fastq/dna/do17254/ERR1987664_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987664/do12412_unk_liver_unk_mm10BL615_44043_EDG05p1.fq.gz	6772285242
-dna	do17254	fastq/dna/do17254/ERR1987664_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987664/do12412_unk_liver_unk_mm10BL615_44043_EDG05p2.fq.gz	8379754679
-dna	do17254	fastq/dna/do17254/ERR1987665_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987665/do12412_unk_liver_unk_mm10BL615_44043_EDG04p1.fq.gz	6826903451
-dna	do17254	fastq/dna/do17254/ERR1987665_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987665/do12412_unk_liver_unk_mm10BL615_44043_EDG04p2.fq.gz	8277552048
-dna	do17254	fastq/dna/do17254/ERR1987666_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987666/do12412_unk_liver_unk_mm10BL615_44043_EDG03p1.fq.gz	6781522673
-dna	do17254	fastq/dna/do17254/ERR1987666_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987666/do12412_unk_liver_unk_mm10BL615_44043_EDG03p2.fq.gz	8343909438
-dna	do17254	fastq/dna/do17254/ERR1987667_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987667/do12412_unk_liver_unk_mm10BL615_44043_EDG02p1.fq.gz	6287310782
-dna	do17254	fastq/dna/do17254/ERR1987667_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987667/do12412_unk_liver_unk_mm10BL615_44043_EDG02p2.fq.gz	7676281132
-dna	do17254	fastq/dna/do17254/ERR1987668_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987668/do12412_unk_liver_unk_mm10BL615_44043_EDG01p1.fq.gz	6504440037
-dna	do17254	fastq/dna/do17254/ERR1987668_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987668/do12412_unk_liver_unk_mm10BL615_44043_EDG01p2.fq.gz	7916759317
-rna	do17263	fastq/rna/do17263/ERR16019953_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/053/ERR16019953/ERR16019953_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019953_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/053/ERR16019953/ERR16019953_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019954_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/054/ERR16019954/ERR16019954_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019954_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/054/ERR16019954/ERR16019954_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019955_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/055/ERR16019955/ERR16019955_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019955_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/055/ERR16019955/ERR16019955_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019956_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/056/ERR16019956/ERR16019956_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019956_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/056/ERR16019956/ERR16019956_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019957_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/057/ERR16019957/ERR16019957_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019957_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/057/ERR16019957/ERR16019957_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019958_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/058/ERR16019958/ERR16019958_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019958_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/058/ERR16019958/ERR16019958_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019959_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/059/ERR16019959/ERR16019959_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019959_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/059/ERR16019959/ERR16019959_2.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019960_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/060/ERR16019960/ERR16019960_1.fastq.gz	
-rna	do17263	fastq/rna/do17263/ERR16019960_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/060/ERR16019960/ERR16019960_2.fastq.gz	
-dna	do17263	fastq/dna/do17263/ERR1987637_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987637/do12421_unk_liver_unk_mm10BL615_44044_EDG08p1.fq.gz	6722745838
-dna	do17263	fastq/dna/do17263/ERR1987637_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987637/do12421_unk_liver_unk_mm10BL615_44044_EDG08p2.fq.gz	8282487486
-dna	do17263	fastq/dna/do17263/ERR1987638_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987638/do12421_unk_liver_unk_mm10BL615_44044_EDG07p1.fq.gz	6485110665
-dna	do17263	fastq/dna/do17263/ERR1987638_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987638/do12421_unk_liver_unk_mm10BL615_44044_EDG07p2.fq.gz	7925107743
-dna	do17263	fastq/dna/do17263/ERR1987639_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987639/do12421_unk_liver_unk_mm10BL615_44044_EDG06p1.fq.gz	6688384627
-dna	do17263	fastq/dna/do17263/ERR1987639_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987639/do12421_unk_liver_unk_mm10BL615_44044_EDG06p2.fq.gz	8219738530
-dna	do17263	fastq/dna/do17263/ERR1987640_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987640/do12421_unk_liver_unk_mm10BL615_44044_EDG05p1.fq.gz	6659423343
-dna	do17263	fastq/dna/do17263/ERR1987640_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987640/do12421_unk_liver_unk_mm10BL615_44044_EDG05p2.fq.gz	8234309765
-dna	do17263	fastq/dna/do17263/ERR1987641_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987641/do12421_unk_liver_unk_mm10BL615_44044_EDG04p1.fq.gz	6740384002
-dna	do17263	fastq/dna/do17263/ERR1987641_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987641/do12421_unk_liver_unk_mm10BL615_44044_EDG04p2.fq.gz	8307753144
-dna	do17263	fastq/dna/do17263/ERR1987642_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987642/do12421_unk_liver_unk_mm10BL615_44044_EDG03p1.fq.gz	6714761384
-dna	do17263	fastq/dna/do17263/ERR1987642_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987642/do12421_unk_liver_unk_mm10BL615_44044_EDG03p2.fq.gz	8252551843
-dna	do17263	fastq/dna/do17263/ERR1987643_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987643/do12421_unk_liver_unk_mm10BL615_44044_EDG02p1.fq.gz	6775322519
-dna	do17263	fastq/dna/do17263/ERR1987643_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987643/do12421_unk_liver_unk_mm10BL615_44044_EDG02p2.fq.gz	7973663476
-dna	do17263	fastq/dna/do17263/ERR1987644_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987644/do12421_unk_liver_unk_mm10BL615_44044_EDG01p1.fq.gz	6721804886
-dna	do17263	fastq/dna/do17263/ERR1987644_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987644/do12421_unk_liver_unk_mm10BL615_44044_EDG01p2.fq.gz	8218237507
-rna	do17205	fastq/rna/do17205/ERR16019545_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/045/ERR16019545/ERR16019545_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019545_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/045/ERR16019545/ERR16019545_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019546_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/046/ERR16019546/ERR16019546_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019546_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/046/ERR16019546/ERR16019546_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019547_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/047/ERR16019547/ERR16019547_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019547_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/047/ERR16019547/ERR16019547_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019548_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/048/ERR16019548/ERR16019548_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019548_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/048/ERR16019548/ERR16019548_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019549_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/049/ERR16019549/ERR16019549_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019549_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/049/ERR16019549/ERR16019549_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019550_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/050/ERR16019550/ERR16019550_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019550_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/050/ERR16019550/ERR16019550_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019551_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/051/ERR16019551/ERR16019551_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019551_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/051/ERR16019551/ERR16019551_2.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019552_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/052/ERR16019552/ERR16019552_1.fastq.gz	
-rna	do17205	fastq/rna/do17205/ERR16019552_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/052/ERR16019552/ERR16019552_2.fastq.gz	
-dna	do17205	fastq/dna/do17205/ERR1987573_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987573/do12363_unk_liver_unk_mm10BL615_44137_EDG08p1.fq.gz	5696897982
-dna	do17205	fastq/dna/do17205/ERR1987573_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987573/do12363_unk_liver_unk_mm10BL615_44137_EDG08p2.fq.gz	6689676793
-dna	do17205	fastq/dna/do17205/ERR1987574_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987574/do12363_unk_liver_unk_mm10BL615_44137_EDG07p1.fq.gz	5808433468
-dna	do17205	fastq/dna/do17205/ERR1987574_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987574/do12363_unk_liver_unk_mm10BL615_44137_EDG07p2.fq.gz	7203158431
-dna	do17205	fastq/dna/do17205/ERR1987575_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987575/do12363_unk_liver_unk_mm10BL615_44137_EDG06p1.fq.gz	5769382467
-dna	do17205	fastq/dna/do17205/ERR1987575_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987575/do12363_unk_liver_unk_mm10BL615_44137_EDG06p2.fq.gz	6933722380
-dna	do17205	fastq/dna/do17205/ERR1987576_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987576/do12363_unk_liver_unk_mm10BL615_44137_EDG05p1.fq.gz	6046895455
-dna	do17205	fastq/dna/do17205/ERR1987576_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987576/do12363_unk_liver_unk_mm10BL615_44137_EDG05p2.fq.gz	7235999372
-dna	do17205	fastq/dna/do17205/ERR1987577_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987577/do12363_unk_liver_unk_mm10BL615_44137_EDG04p1.fq.gz	5700676882
-dna	do17205	fastq/dna/do17205/ERR1987577_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987577/do12363_unk_liver_unk_mm10BL615_44137_EDG04p2.fq.gz	6902956736
-dna	do17205	fastq/dna/do17205/ERR1987578_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987578/do12363_unk_liver_unk_mm10BL615_44137_EDG03p1.fq.gz	5922235059
-dna	do17205	fastq/dna/do17205/ERR1987578_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987578/do12363_unk_liver_unk_mm10BL615_44137_EDG03p2.fq.gz	7030344501
-dna	do17205	fastq/dna/do17205/ERR1987579_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987579/do12363_unk_liver_unk_mm10BL615_44137_EDG02p1.fq.gz	5475353652
-dna	do17205	fastq/dna/do17205/ERR1987579_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987579/do12363_unk_liver_unk_mm10BL615_44137_EDG02p2.fq.gz	6554167301
-dna	do17205	fastq/dna/do17205/ERR1987580_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987580/do12363_unk_liver_unk_mm10BL615_44137_EDG01p1.fq.gz	5747936468
-dna	do17205	fastq/dna/do17205/ERR1987580_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987580/do12363_unk_liver_unk_mm10BL615_44137_EDG01p2.fq.gz	6926186131
-rna	do17204	fastq/rna/do17204/ERR16019537_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/037/ERR16019537/ERR16019537_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019537_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/037/ERR16019537/ERR16019537_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019538_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/038/ERR16019538/ERR16019538_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019538_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/038/ERR16019538/ERR16019538_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019539_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/039/ERR16019539/ERR16019539_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019539_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/039/ERR16019539/ERR16019539_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019540_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/040/ERR16019540/ERR16019540_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019540_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/040/ERR16019540/ERR16019540_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019541_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16019541/ERR16019541_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019541_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16019541/ERR16019541_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019542_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16019542/ERR16019542_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019542_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16019542/ERR16019542_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019543_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16019543/ERR16019543_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019543_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16019543/ERR16019543_2.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019544_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16019544/ERR16019544_1.fastq.gz	
-rna	do17204	fastq/rna/do17204/ERR16019544_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16019544/ERR16019544_2.fastq.gz	
-dna	do17204	fastq/dna/do17204/ERR1987565_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987565/do12362_unk_liver_unk_mm10BL615_44139_EDG08p1.fq.gz	6521709214
-dna	do17204	fastq/dna/do17204/ERR1987565_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987565/do12362_unk_liver_unk_mm10BL615_44139_EDG08p2.fq.gz	7964062398
-dna	do17204	fastq/dna/do17204/ERR1987566_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987566/do12362_unk_liver_unk_mm10BL615_44139_EDG07p1.fq.gz	6485871729
-dna	do17204	fastq/dna/do17204/ERR1987566_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987566/do12362_unk_liver_unk_mm10BL615_44139_EDG07p2.fq.gz	7910854984
-dna	do17204	fastq/dna/do17204/ERR1987567_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987567/do12362_unk_liver_unk_mm10BL615_44139_EDG06p1.fq.gz	6348799294
-dna	do17204	fastq/dna/do17204/ERR1987567_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987567/do12362_unk_liver_unk_mm10BL615_44139_EDG06p2.fq.gz	7752448783
-dna	do17204	fastq/dna/do17204/ERR1987568_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987568/do12362_unk_liver_unk_mm10BL615_44139_EDG05p1.fq.gz	6402611762
-dna	do17204	fastq/dna/do17204/ERR1987568_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987568/do12362_unk_liver_unk_mm10BL615_44139_EDG05p2.fq.gz	7521722310
-dna	do17204	fastq/dna/do17204/ERR1987569_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987569/do12362_unk_liver_unk_mm10BL615_44139_EDG04p1.fq.gz	6389950525
-dna	do17204	fastq/dna/do17204/ERR1987569_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987569/do12362_unk_liver_unk_mm10BL615_44139_EDG04p2.fq.gz	7884732411
-dna	do17204	fastq/dna/do17204/ERR1987570_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987570/do12362_unk_liver_unk_mm10BL615_44139_EDG03p1.fq.gz	6456166663
-dna	do17204	fastq/dna/do17204/ERR1987570_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987570/do12362_unk_liver_unk_mm10BL615_44139_EDG03p2.fq.gz	7860530857
-dna	do17204	fastq/dna/do17204/ERR1987571_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987571/do12362_unk_liver_unk_mm10BL615_44139_EDG02p1.fq.gz	6428956598
-dna	do17204	fastq/dna/do17204/ERR1987571_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987571/do12362_unk_liver_unk_mm10BL615_44139_EDG02p2.fq.gz	7947223273
-dna	do17204	fastq/dna/do17204/ERR1987572_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987572/do12362_unk_liver_unk_mm10BL615_44139_EDG01p1.fq.gz	6591375214
-dna	do17204	fastq/dna/do17204/ERR1987572_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987572/do12362_unk_liver_unk_mm10BL615_44139_EDG01p2.fq.gz	8071108995
-rna	do17213	fastq/rna/do17213/ERR16019585_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/085/ERR16019585/ERR16019585_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019585_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/085/ERR16019585/ERR16019585_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019586_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/086/ERR16019586/ERR16019586_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019586_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/086/ERR16019586/ERR16019586_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019587_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/087/ERR16019587/ERR16019587_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019587_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/087/ERR16019587/ERR16019587_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019588_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/088/ERR16019588/ERR16019588_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019588_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/088/ERR16019588/ERR16019588_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019589_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/089/ERR16019589/ERR16019589_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019589_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/089/ERR16019589/ERR16019589_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019590_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/090/ERR16019590/ERR16019590_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019590_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/090/ERR16019590/ERR16019590_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019591_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/091/ERR16019591/ERR16019591_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019591_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/091/ERR16019591/ERR16019591_2.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019592_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/092/ERR16019592/ERR16019592_1.fastq.gz	
-rna	do17213	fastq/rna/do17213/ERR16019592_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/092/ERR16019592/ERR16019592_2.fastq.gz	
-dna	do17213	fastq/dna/do17213/ERR1987613_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987613/do12371_unk_liver_unk_mm10BL615_44198_EDG08p1.fq.gz	6484883637
-dna	do17213	fastq/dna/do17213/ERR1987613_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987613/do12371_unk_liver_unk_mm10BL615_44198_EDG08p2.fq.gz	8154363180
-dna	do17213	fastq/dna/do17213/ERR1987614_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987614/do12371_unk_liver_unk_mm10BL615_44198_EDG07p1.fq.gz	6111880414
-dna	do17213	fastq/dna/do17213/ERR1987614_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987614/do12371_unk_liver_unk_mm10BL615_44198_EDG07p2.fq.gz	7192042540
-dna	do17213	fastq/dna/do17213/ERR1987615_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987615/do12371_unk_liver_unk_mm10BL615_44198_EDG06p1.fq.gz	6378527913
-dna	do17213	fastq/dna/do17213/ERR1987615_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987615/do12371_unk_liver_unk_mm10BL615_44198_EDG06p2.fq.gz	7658164941
-dna	do17213	fastq/dna/do17213/ERR1987616_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987616/do12371_unk_liver_unk_mm10BL615_44198_EDG05p1.fq.gz	6601046333
-dna	do17213	fastq/dna/do17213/ERR1987616_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987616/do12371_unk_liver_unk_mm10BL615_44198_EDG05p2.fq.gz	8070021819
-dna	do17213	fastq/dna/do17213/ERR1987617_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987617/do12371_unk_liver_unk_mm10BL615_44198_EDG04p1.fq.gz	6642154907
-dna	do17213	fastq/dna/do17213/ERR1987617_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987617/do12371_unk_liver_unk_mm10BL615_44198_EDG04p2.fq.gz	8258902426
-dna	do17213	fastq/dna/do17213/ERR1987618_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987618/do12371_unk_liver_unk_mm10BL615_44198_EDG03p1.fq.gz	6649201307
-dna	do17213	fastq/dna/do17213/ERR1987618_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987618/do12371_unk_liver_unk_mm10BL615_44198_EDG03p2.fq.gz	8219691839
-dna	do17213	fastq/dna/do17213/ERR1987619_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987619/do12371_unk_liver_unk_mm10BL615_44198_EDG02p1.fq.gz	6462530559
-dna	do17213	fastq/dna/do17213/ERR1987619_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987619/do12371_unk_liver_unk_mm10BL615_44198_EDG02p2.fq.gz	7871414640
-dna	do17213	fastq/dna/do17213/ERR1987620_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987620/do12371_unk_liver_unk_mm10BL615_44198_EDG01p1.fq.gz	6412108967
-dna	do17213	fastq/dna/do17213/ERR1987620_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987620/do12371_unk_liver_unk_mm10BL615_44198_EDG01p2.fq.gz	7714551305
-rna	do17224	fastq/rna/do17224/ERR16019665_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/065/ERR16019665/ERR16019665_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019665_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/065/ERR16019665/ERR16019665_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019666_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/066/ERR16019666/ERR16019666_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019666_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/066/ERR16019666/ERR16019666_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019667_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/067/ERR16019667/ERR16019667_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019667_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/067/ERR16019667/ERR16019667_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019668_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/068/ERR16019668/ERR16019668_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019668_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/068/ERR16019668/ERR16019668_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019669_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/069/ERR16019669/ERR16019669_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019669_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/069/ERR16019669/ERR16019669_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019670_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/070/ERR16019670/ERR16019670_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019670_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/070/ERR16019670/ERR16019670_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019671_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/071/ERR16019671/ERR16019671_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019671_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/071/ERR16019671/ERR16019671_2.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019672_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/072/ERR16019672/ERR16019672_1.fastq.gz	
-rna	do17224	fastq/rna/do17224/ERR16019672_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/072/ERR16019672/ERR16019672_2.fastq.gz	
-dna	do17224	fastq/dna/do17224/ERR1987581_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987581/do12382_unk_liver_unk_mm10BL615_44203_EDG08p1.fq.gz	5913418898
-dna	do17224	fastq/dna/do17224/ERR1987581_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987581/do12382_unk_liver_unk_mm10BL615_44203_EDG08p2.fq.gz	7365136968
-dna	do17224	fastq/dna/do17224/ERR1987582_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987582/do12382_unk_liver_unk_mm10BL615_44203_EDG07p1.fq.gz	5822896291
-dna	do17224	fastq/dna/do17224/ERR1987582_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987582/do12382_unk_liver_unk_mm10BL615_44203_EDG07p2.fq.gz	7069874719
-dna	do17224	fastq/dna/do17224/ERR1987583_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987583/do12382_unk_liver_unk_mm10BL615_44203_EDG06p1.fq.gz	5809404055
-dna	do17224	fastq/dna/do17224/ERR1987583_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987583/do12382_unk_liver_unk_mm10BL615_44203_EDG06p2.fq.gz	6843164039
-dna	do17224	fastq/dna/do17224/ERR1987584_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987584/do12382_unk_liver_unk_mm10BL615_44203_EDG05p1.fq.gz	5911894265
-dna	do17224	fastq/dna/do17224/ERR1987584_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987584/do12382_unk_liver_unk_mm10BL615_44203_EDG05p2.fq.gz	7152733392
-dna	do17224	fastq/dna/do17224/ERR1987585_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987585/do12382_unk_liver_unk_mm10BL615_44203_EDG04p1.fq.gz	5569180439
-dna	do17224	fastq/dna/do17224/ERR1987585_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987585/do12382_unk_liver_unk_mm10BL615_44203_EDG04p2.fq.gz	6688482405
-dna	do17224	fastq/dna/do17224/ERR1987586_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987586/do12382_unk_liver_unk_mm10BL615_44203_EDG03p1.fq.gz	5877167271
-dna	do17224	fastq/dna/do17224/ERR1987586_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987586/do12382_unk_liver_unk_mm10BL615_44203_EDG03p2.fq.gz	7082018491
-dna	do17224	fastq/dna/do17224/ERR1987587_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987587/do12382_unk_liver_unk_mm10BL615_44203_EDG02p1.fq.gz	6157412259
-dna	do17224	fastq/dna/do17224/ERR1987587_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987587/do12382_unk_liver_unk_mm10BL615_44203_EDG02p2.fq.gz	7416723539
-dna	do17224	fastq/dna/do17224/ERR1987588_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987588/do12382_unk_liver_unk_mm10BL615_44203_EDG01p1.fq.gz	6103708892
-dna	do17224	fastq/dna/do17224/ERR1987588_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR198/ERR1987588/do12382_unk_liver_unk_mm10BL615_44203_EDG01p2.fq.gz	7275043946
-rna	do17217	fastq/rna/do17217/ERR16019609_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/009/ERR16019609/ERR16019609_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019609_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/009/ERR16019609/ERR16019609_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019610_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/010/ERR16019610/ERR16019610_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019610_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/010/ERR16019610/ERR16019610_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019611_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/011/ERR16019611/ERR16019611_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019611_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/011/ERR16019611/ERR16019611_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019612_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/012/ERR16019612/ERR16019612_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019612_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/012/ERR16019612/ERR16019612_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019613_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/013/ERR16019613/ERR16019613_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019613_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/013/ERR16019613/ERR16019613_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019614_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/014/ERR16019614/ERR16019614_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019614_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/014/ERR16019614/ERR16019614_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019615_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/015/ERR16019615/ERR16019615_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019615_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/015/ERR16019615/ERR16019615_2.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019616_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/016/ERR16019616/ERR16019616_1.fastq.gz	
-rna	do17217	fastq/rna/do17217/ERR16019616_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/016/ERR16019616/ERR16019616_2.fastq.gz	
-dna	do17217	fastq/dna/do17217/ERR1958704_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958704/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG08p1.fq.gz	6501199962
-dna	do17217	fastq/dna/do17217/ERR1958704_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958704/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG08p2.fq.gz	7976227731
-dna	do17217	fastq/dna/do17217/ERR1958705_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958705/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG07p1.fq.gz	6564860787
-dna	do17217	fastq/dna/do17217/ERR1958705_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958705/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG07p2.fq.gz	7990856461
-dna	do17217	fastq/dna/do17217/ERR1958706_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958706/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG06p1.fq.gz	6505348875
-dna	do17217	fastq/dna/do17217/ERR1958706_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958706/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG06p2.fq.gz	7996486112
-dna	do17217	fastq/dna/do17217/ERR1958707_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958707/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG05p1.fq.gz	6603300810
-dna	do17217	fastq/dna/do17217/ERR1958707_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958707/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG05p2.fq.gz	7962877933
-dna	do17217	fastq/dna/do17217/ERR1958708_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958708/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG04p1.fq.gz	6608853034
-dna	do17217	fastq/dna/do17217/ERR1958708_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958708/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG04p2.fq.gz	8136261516
-dna	do17217	fastq/dna/do17217/ERR1958709_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958709/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG03p1.fq.gz	6485641783
-dna	do17217	fastq/dna/do17217/ERR1958709_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958709/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG03p2.fq.gz	7824909929
-dna	do17217	fastq/dna/do17217/ERR1958710_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958710/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG02p1.fq.gz	6501252430
-dna	do17217	fastq/dna/do17217/ERR1958710_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958710/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG02p2.fq.gz	8067661145
-dna	do17217	fastq/dna/do17217/ERR1958711_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958711/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG01p1.fq.gz	6402349975
-dna	do17217	fastq/dna/do17217/ERR1958711_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958711/do12375_unk_liver_unk_mm10BL615_27262_N5_EDG01p2.fq.gz	7968119499
-rna	do17221	fastq/rna/do17221/ERR16019641_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16019641/ERR16019641_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019641_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/041/ERR16019641/ERR16019641_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019642_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16019642/ERR16019642_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019642_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/042/ERR16019642/ERR16019642_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019643_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16019643/ERR16019643_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019643_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/043/ERR16019643/ERR16019643_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019644_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16019644/ERR16019644_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019644_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/044/ERR16019644/ERR16019644_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019645_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/045/ERR16019645/ERR16019645_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019645_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/045/ERR16019645/ERR16019645_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019646_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/046/ERR16019646/ERR16019646_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019646_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/046/ERR16019646/ERR16019646_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019647_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/047/ERR16019647/ERR16019647_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019647_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/047/ERR16019647/ERR16019647_2.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019648_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/048/ERR16019648/ERR16019648_1.fastq.gz	
-rna	do17221	fastq/rna/do17221/ERR16019648_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/048/ERR16019648/ERR16019648_2.fastq.gz	
-dna	do17221	fastq/dna/do17221/ERR1977092_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977092/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG08p1.fq.gz	6103484290
-dna	do17221	fastq/dna/do17221/ERR1977092_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977092/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG08p2.fq.gz	7325603311
-dna	do17221	fastq/dna/do17221/ERR1977093_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977093/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG07p1.fq.gz	6452131530
-dna	do17221	fastq/dna/do17221/ERR1977093_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977093/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG07p2.fq.gz	8019443212
-dna	do17221	fastq/dna/do17221/ERR1977094_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977094/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG06p1.fq.gz	6431280126
-dna	do17221	fastq/dna/do17221/ERR1977094_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977094/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG06p2.fq.gz	7946879007
-dna	do17221	fastq/dna/do17221/ERR1977095_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977095/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG05p1.fq.gz	5828065210
-dna	do17221	fastq/dna/do17221/ERR1977095_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977095/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG05p2.fq.gz	6857961399
-dna	do17221	fastq/dna/do17221/ERR1977096_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977096/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG04p1.fq.gz	6325550052
-dna	do17221	fastq/dna/do17221/ERR1977096_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977096/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG04p2.fq.gz	7948934529
-dna	do17221	fastq/dna/do17221/ERR1977097_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977097/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG03p1.fq.gz	6206203294
-dna	do17221	fastq/dna/do17221/ERR1977097_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977097/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG03p2.fq.gz	7550975274
-dna	do17221	fastq/dna/do17221/ERR1977098_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977098/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG02p1.fq.gz	6157340717
-dna	do17221	fastq/dna/do17221/ERR1977098_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977098/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG02p2.fq.gz	7405752724
-dna	do17221	fastq/dna/do17221/ERR1977099_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977099/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG01p1.fq.gz	6350685164
-dna	do17221	fastq/dna/do17221/ERR1977099_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1977099/do12379_unk_liver_unk_mm10BL615_31651_N4_EDG01p2.fq.gz	7762210141
-rna	do17236	fastq/rna/do17236/ERR16019761_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/061/ERR16019761/ERR16019761_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019761_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/061/ERR16019761/ERR16019761_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019762_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/062/ERR16019762/ERR16019762_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019762_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/062/ERR16019762/ERR16019762_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019763_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/063/ERR16019763/ERR16019763_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019763_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/063/ERR16019763/ERR16019763_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019764_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/064/ERR16019764/ERR16019764_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019764_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/064/ERR16019764/ERR16019764_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019765_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/065/ERR16019765/ERR16019765_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019765_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/065/ERR16019765/ERR16019765_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019766_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/066/ERR16019766/ERR16019766_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019766_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/066/ERR16019766/ERR16019766_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019767_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/067/ERR16019767/ERR16019767_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019767_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/067/ERR16019767/ERR16019767_2.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019768_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/068/ERR16019768/ERR16019768_1.fastq.gz	
-rna	do17236	fastq/rna/do17236/ERR16019768_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/068/ERR16019768/ERR16019768_2.fastq.gz	
-dna	do17236	fastq/dna/do17236/ERR1972465_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972465/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG08p1.fq.gz	6243934445
-dna	do17236	fastq/dna/do17236/ERR1972465_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972465/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG08p2.fq.gz	8091974563
-dna	do17236	fastq/dna/do17236/ERR1972466_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972466/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG07p1.fq.gz	5853209770
-dna	do17236	fastq/dna/do17236/ERR1972466_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972466/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG07p2.fq.gz	7487454032
-dna	do17236	fastq/dna/do17236/ERR1972467_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972467/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG06p1.fq.gz	6281312970
-dna	do17236	fastq/dna/do17236/ERR1972467_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972467/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG06p2.fq.gz	8081217851
-dna	do17236	fastq/dna/do17236/ERR1972468_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972468/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG05p1.fq.gz	6150048387
-dna	do17236	fastq/dna/do17236/ERR1972468_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972468/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG05p2.fq.gz	7938868493
-dna	do17236	fastq/dna/do17236/ERR1972469_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972469/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG04p1.fq.gz	6196363337
-dna	do17236	fastq/dna/do17236/ERR1972469_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972469/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG04p2.fq.gz	7949604842
-dna	do17236	fastq/dna/do17236/ERR1972470_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972470/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG03p1.fq.gz	6241003605
-dna	do17236	fastq/dna/do17236/ERR1972470_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972470/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG03p2.fq.gz	7908855338
-dna	do17236	fastq/dna/do17236/ERR1972471_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972471/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG02p1.fq.gz	6242648193
-dna	do17236	fastq/dna/do17236/ERR1972471_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972471/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG02p2.fq.gz	8160419542
-dna	do17236	fastq/dna/do17236/ERR1972472_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972472/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG01p1.fq.gz	6191405736
-dna	do17236	fastq/dna/do17236/ERR1972472_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1972472/do12394_unk_liver_unk_mm10BL615_33905_N1_EDG01p2.fq.gz	7977851391
-rna	do17219	fastq/rna/do17219/ERR16019625_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/025/ERR16019625/ERR16019625_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019625_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/025/ERR16019625/ERR16019625_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019626_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/026/ERR16019626/ERR16019626_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019626_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/026/ERR16019626/ERR16019626_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019627_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/027/ERR16019627/ERR16019627_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019627_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/027/ERR16019627/ERR16019627_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019628_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/028/ERR16019628/ERR16019628_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019628_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/028/ERR16019628/ERR16019628_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019629_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/029/ERR16019629/ERR16019629_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019629_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/029/ERR16019629/ERR16019629_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019630_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/030/ERR16019630/ERR16019630_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019630_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/030/ERR16019630/ERR16019630_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019631_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/031/ERR16019631/ERR16019631_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019631_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/031/ERR16019631/ERR16019631_2.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019632_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/032/ERR16019632/ERR16019632_1.fastq.gz	
-rna	do17219	fastq/rna/do17219/ERR16019632_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/032/ERR16019632/ERR16019632_2.fastq.gz	
-dna	do17219	fastq/dna/do17219/ERR1976010_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976010/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG08p1.fq.gz	6057633438
-dna	do17219	fastq/dna/do17219/ERR1976010_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976010/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG08p2.fq.gz	7638300741
-dna	do17219	fastq/dna/do17219/ERR1976011_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976011/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG07p1.fq.gz	6344884611
-dna	do17219	fastq/dna/do17219/ERR1976011_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976011/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG07p2.fq.gz	7789570241
-dna	do17219	fastq/dna/do17219/ERR1976012_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976012/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG06p1.fq.gz	6230866755
-dna	do17219	fastq/dna/do17219/ERR1976012_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976012/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG06p2.fq.gz	7751601070
-dna	do17219	fastq/dna/do17219/ERR1976013_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976013/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG05p1.fq.gz	6337209884
-dna	do17219	fastq/dna/do17219/ERR1976013_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976013/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG05p2.fq.gz	7852167581
-dna	do17219	fastq/dna/do17219/ERR1976014_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976014/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG04p1.fq.gz	6341451024
-dna	do17219	fastq/dna/do17219/ERR1976014_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976014/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG04p2.fq.gz	7762080428
-dna	do17219	fastq/dna/do17219/ERR1976015_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976015/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG03p1.fq.gz	6248426092
-dna	do17219	fastq/dna/do17219/ERR1976015_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976015/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG03p2.fq.gz	7693029157
-dna	do17219	fastq/dna/do17219/ERR1976016_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976016/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG02p1.fq.gz	6326547102
-dna	do17219	fastq/dna/do17219/ERR1976016_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976016/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG02p2.fq.gz	7846533254
-dna	do17219	fastq/dna/do17219/ERR1976017_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976017/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG01p1.fq.gz	6358342030
-dna	do17219	fastq/dna/do17219/ERR1976017_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976017/do12377_unk_liver_unk_mm10BL615_39018_N1_EDG01p2.fq.gz	7830948891
-rna	do17228	fastq/rna/do17228/ERR16019697_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/097/ERR16019697/ERR16019697_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019697_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/097/ERR16019697/ERR16019697_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019698_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/098/ERR16019698/ERR16019698_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019698_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/098/ERR16019698/ERR16019698_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019699_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/099/ERR16019699/ERR16019699_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019699_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/099/ERR16019699/ERR16019699_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019700_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/000/ERR16019700/ERR16019700_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019700_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/000/ERR16019700/ERR16019700_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019701_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/001/ERR16019701/ERR16019701_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019701_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/001/ERR16019701/ERR16019701_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019702_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/002/ERR16019702/ERR16019702_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019702_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/002/ERR16019702/ERR16019702_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019703_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/003/ERR16019703/ERR16019703_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019703_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/003/ERR16019703/ERR16019703_2.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019704_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/004/ERR16019704/ERR16019704_1.fastq.gz	
-rna	do17228	fastq/rna/do17228/ERR16019704_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/004/ERR16019704/ERR16019704_2.fastq.gz	
-dna	do17228	fastq/dna/do17228/ERR1958720_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958720/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG08p1.fq.gz	6942886060
-dna	do17228	fastq/dna/do17228/ERR1958720_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958720/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG08p2.fq.gz	8382514009
-dna	do17228	fastq/dna/do17228/ERR1958721_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958721/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG07p1.fq.gz	6874211933
-dna	do17228	fastq/dna/do17228/ERR1958721_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958721/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG07p2.fq.gz	8471670536
-dna	do17228	fastq/dna/do17228/ERR1958722_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958722/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG06p1.fq.gz	6826362963
-dna	do17228	fastq/dna/do17228/ERR1958722_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958722/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG06p2.fq.gz	8516929005
-dna	do17228	fastq/dna/do17228/ERR1958723_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958723/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG05p1.fq.gz	6493667925
-dna	do17228	fastq/dna/do17228/ERR1958723_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958723/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG05p2.fq.gz	7955544751
-dna	do17228	fastq/dna/do17228/ERR1958724_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958724/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG04p1.fq.gz	6746072365
-dna	do17228	fastq/dna/do17228/ERR1958724_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958724/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG04p2.fq.gz	8359660322
-dna	do17228	fastq/dna/do17228/ERR1958725_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958725/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG03p1.fq.gz	6864518235
-dna	do17228	fastq/dna/do17228/ERR1958725_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958725/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG03p2.fq.gz	8657107813
-dna	do17228	fastq/dna/do17228/ERR1958726_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958726/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG01p1.fq.gz	6846707945
-dna	do17228	fastq/dna/do17228/ERR1958726_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958726/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG01p2.fq.gz	8413802023
-dna	do17228	fastq/dna/do17228/ERR1958727_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958727/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG02p1.fq.gz	6772854850
-dna	do17228	fastq/dna/do17228/ERR1958727_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR195/ERR1958727/do12386_unk_liver_unk_mm10BL615_41618_N5_EDG02p2.fq.gz	8384337888
-rna	do17218	fastq/rna/do17218/ERR16019617_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/017/ERR16019617/ERR16019617_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019617_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/017/ERR16019617/ERR16019617_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019618_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/018/ERR16019618/ERR16019618_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019618_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/018/ERR16019618/ERR16019618_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019619_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/019/ERR16019619/ERR16019619_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019619_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/019/ERR16019619/ERR16019619_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019620_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/020/ERR16019620/ERR16019620_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019620_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/020/ERR16019620/ERR16019620_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019621_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/021/ERR16019621/ERR16019621_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019621_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/021/ERR16019621/ERR16019621_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019622_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/022/ERR16019622/ERR16019622_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019622_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/022/ERR16019622/ERR16019622_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019623_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/023/ERR16019623/ERR16019623_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019623_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/023/ERR16019623/ERR16019623_2.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019624_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/024/ERR16019624/ERR16019624_1.fastq.gz	
-rna	do17218	fastq/rna/do17218/ERR16019624_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR160/024/ERR16019624/ERR16019624_2.fastq.gz	
-dna	do17218	fastq/dna/do17218/ERR1976159_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976159/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG08p1.fq.gz	6493371626
-dna	do17218	fastq/dna/do17218/ERR1976159_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976159/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG08p2.fq.gz	7924116882
-dna	do17218	fastq/dna/do17218/ERR1976160_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976160/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG07p1.fq.gz	7117947268
-dna	do17218	fastq/dna/do17218/ERR1976160_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976160/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG07p2.fq.gz	8384265834
-dna	do17218	fastq/dna/do17218/ERR1976161_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976161/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG06p1.fq.gz	6857433273
-dna	do17218	fastq/dna/do17218/ERR1976161_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976161/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG06p2.fq.gz	8149566166
-dna	do17218	fastq/dna/do17218/ERR1976162_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976162/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG05p1.fq.gz	7163011553
-dna	do17218	fastq/dna/do17218/ERR1976162_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976162/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG05p2.fq.gz	8465910231
-dna	do17218	fastq/dna/do17218/ERR1976163_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976163/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG04p1.fq.gz	7054862848
-dna	do17218	fastq/dna/do17218/ERR1976163_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976163/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG04p2.fq.gz	8257200002
-dna	do17218	fastq/dna/do17218/ERR1976164_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976164/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG03p1.fq.gz	7106938728
-dna	do17218	fastq/dna/do17218/ERR1976164_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976164/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG03p2.fq.gz	8423619403
-dna	do17218	fastq/dna/do17218/ERR1976165_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976165/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG02p1.fq.gz	6901459883
-dna	do17218	fastq/dna/do17218/ERR1976165_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976165/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG02p2.fq.gz	8059042704
-dna	do17218	fastq/dna/do17218/ERR1976166_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976166/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG01p1.fq.gz	6889672368
-dna	do17218	fastq/dna/do17218/ERR1976166_2.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/run/ERR197/ERR1976166/do12376_unk_liver_unk_mm10BL615_44042_N9_EDG01p2.fq.gz	8262205098
+kind	sample	run	fq1	fq2	url	bytes	etag
+rna	do17282	ERR16020073	fastq/rna/do17282/ERR16020073_1.fastq.gz	fastq/rna/do17282/ERR16020073_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020073/ERR16020073	270761842	a6c8d7c320e90997173f1537798d911f-33
+rna	do17282	ERR16020074	fastq/rna/do17282/ERR16020074_1.fastq.gz	fastq/rna/do17282/ERR16020074_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020074/ERR16020074	267851814	e06988a6acb8cd4e8f8c69d0c798d7b5-32
+rna	do17282	ERR16020075	fastq/rna/do17282/ERR16020075_1.fastq.gz	fastq/rna/do17282/ERR16020075_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020075/ERR16020075	271522200	a738fd5162a377d19b40ac70b27e43bc-33
+rna	do17282	ERR16020076	fastq/rna/do17282/ERR16020076_1.fastq.gz	fastq/rna/do17282/ERR16020076_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020076/ERR16020076	226946192	19b6b6536278b31886979f74cf2f984c-28
+rna	do17282	ERR16020077	fastq/rna/do17282/ERR16020077_1.fastq.gz	fastq/rna/do17282/ERR16020077_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020077/ERR16020077	265660036	4490c0e14ae43498767db760281a07f0-32
+rna	do17282	ERR16020078	fastq/rna/do17282/ERR16020078_1.fastq.gz	fastq/rna/do17282/ERR16020078_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020078/ERR16020078	269321801	a9c3c73f632a146c6674507c576ee80b-33
+rna	do17282	ERR16020079	fastq/rna/do17282/ERR16020079_1.fastq.gz	fastq/rna/do17282/ERR16020079_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020079/ERR16020079	268115825	a5c7c2fb8ad3a6b1ae7219ee58ba8454-32
+rna	do17282	ERR16020080	fastq/rna/do17282/ERR16020080_1.fastq.gz	fastq/rna/do17282/ERR16020080_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020080/ERR16020080	264307127	9e62c2dcd0c4e9743441468a43f4d9ca-32
+dna	do17282	ERR1987605	fastq/dna/do17282/ERR1987605_1.fastq.gz	fastq/dna/do17282/ERR1987605_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987605/ERR1987605	12158373918	53514f82fb072f4029f8c80b9dfea74c-1450
+dna	do17282	ERR1987606	fastq/dna/do17282/ERR1987606_1.fastq.gz	fastq/dna/do17282/ERR1987606_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987606/ERR1987606	12350838752	0fc63f891d53d18df68460a769d2d6dc-1473
+dna	do17282	ERR1987607	fastq/dna/do17282/ERR1987607_1.fastq.gz	fastq/dna/do17282/ERR1987607_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987607/ERR1987607	11946056603	36b35e435a886428f17f603b3cbfec3c-1425
+dna	do17282	ERR1987608	fastq/dna/do17282/ERR1987608_1.fastq.gz	fastq/dna/do17282/ERR1987608_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987608/ERR1987608	12169663478	ab7d6619efa2d451c74b86afcf24308d-1451
+dna	do17282	ERR1987609	fastq/dna/do17282/ERR1987609_1.fastq.gz	fastq/dna/do17282/ERR1987609_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987609/ERR1987609	11807097433	a359d4851b1e01ce9c435c01b8bbd56e-1408
+dna	do17282	ERR1987610	fastq/dna/do17282/ERR1987610_1.fastq.gz	fastq/dna/do17282/ERR1987610_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987610/ERR1987610	12437783484	0f40b4da87d9032299970bdebed1280a-1483
+dna	do17282	ERR1987611	fastq/dna/do17282/ERR1987611_1.fastq.gz	fastq/dna/do17282/ERR1987611_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987611/ERR1987611	11986879968	0f4d8b78535fb2637caf7ce873f091c7-1429
+dna	do17282	ERR1987612	fastq/dna/do17282/ERR1987612_1.fastq.gz	fastq/dna/do17282/ERR1987612_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987612/ERR1987612	12193564541	58ac39dd2d61b3154ccd0b2a0611e255-1454
+rna	do17212	ERR16019577	fastq/rna/do17212/ERR16019577_1.fastq.gz	fastq/rna/do17212/ERR16019577_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019577/ERR16019577	248312050	b2c68f31e1e15c2d2ccdc561606dd603-30
+rna	do17212	ERR16019578	fastq/rna/do17212/ERR16019578_1.fastq.gz	fastq/rna/do17212/ERR16019578_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019578/ERR16019578	245976170	452ccb39ec00a7d348b89cc744ebfc39-30
+rna	do17212	ERR16019579	fastq/rna/do17212/ERR16019579_1.fastq.gz	fastq/rna/do17212/ERR16019579_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019579/ERR16019579	249290081	ef287d5d523b1f06d4d33062d944df6b-30
+rna	do17212	ERR16019580	fastq/rna/do17212/ERR16019580_1.fastq.gz	fastq/rna/do17212/ERR16019580_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019580/ERR16019580	204179558	e1cd04887d43c79a05b19c26f507ec05-25
+rna	do17212	ERR16019581	fastq/rna/do17212/ERR16019581_1.fastq.gz	fastq/rna/do17212/ERR16019581_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019581/ERR16019581	243165765	2f0ccba68deb9cfb520db384b01d5ed9-29
+rna	do17212	ERR16019582	fastq/rna/do17212/ERR16019582_1.fastq.gz	fastq/rna/do17212/ERR16019582_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019582/ERR16019582	246617701	d6c21b241ad2b67882571d99e7301155-30
+rna	do17212	ERR16019583	fastq/rna/do17212/ERR16019583_1.fastq.gz	fastq/rna/do17212/ERR16019583_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019583/ERR16019583	245441311	0ae9b4030e4d3b8d14bb747c6d959880-30
+rna	do17212	ERR16019584	fastq/rna/do17212/ERR16019584_1.fastq.gz	fastq/rna/do17212/ERR16019584_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019584/ERR16019584	242446166	eda1df92d3385c32a3eb54630b003160-29
+dna	do17212	ERR1987629	fastq/dna/do17212/ERR1987629_1.fastq.gz	fastq/dna/do17212/ERR1987629_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987629/ERR1987629	12166748073	0f6589d240e6224949d4617bedc61086-1451
+dna	do17212	ERR1987630	fastq/dna/do17212/ERR1987630_1.fastq.gz	fastq/dna/do17212/ERR1987630_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987630/ERR1987630	12242062780	7fa3184bb0ad33c8c9d41f4c5fea8e0e-1460
+dna	do17212	ERR1987631	fastq/dna/do17212/ERR1987631_1.fastq.gz	fastq/dna/do17212/ERR1987631_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987631/ERR1987631	12099639598	834f307c9ae6e83f3ec9fb4a3bb79860-1443
+dna	do17212	ERR1987632	fastq/dna/do17212/ERR1987632_1.fastq.gz	fastq/dna/do17212/ERR1987632_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987632/ERR1987632	12088077584	6abd358777e722610062e43c88185fc8-1442
+dna	do17212	ERR1987633	fastq/dna/do17212/ERR1987633_1.fastq.gz	fastq/dna/do17212/ERR1987633_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987633/ERR1987633	12157750123	be155fa3d159bad631ef8b9a2d28eec3-1450
+dna	do17212	ERR1987634	fastq/dna/do17212/ERR1987634_1.fastq.gz	fastq/dna/do17212/ERR1987634_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987634/ERR1987634	12267403924	db194ad7f62f7881a029a3ea324db43d-1463
+dna	do17212	ERR1987635	fastq/dna/do17212/ERR1987635_1.fastq.gz	fastq/dna/do17212/ERR1987635_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987635/ERR1987635	12304031010	734f99f1f2038cd8d9da7c068eabf853-1467
+dna	do17212	ERR1987636	fastq/dna/do17212/ERR1987636_1.fastq.gz	fastq/dna/do17212/ERR1987636_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987636/ERR1987636	12220930942	8a09c900543037dc1aaf3d53ba50409a-1457
+rna	do17287	ERR16020105	fastq/rna/do17287/ERR16020105_1.fastq.gz	fastq/rna/do17287/ERR16020105_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020105/ERR16020105	268589188	3155ac20d0f171067c17c9d70e492af4-33
+rna	do17287	ERR16020106	fastq/rna/do17287/ERR16020106_1.fastq.gz	fastq/rna/do17287/ERR16020106_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020106/ERR16020106	264826700	5f99f8a56c99117cce68c6c206ebb310-32
+rna	do17287	ERR16020107	fastq/rna/do17287/ERR16020107_1.fastq.gz	fastq/rna/do17287/ERR16020107_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020107/ERR16020107	268711545	815d98ec7a856da77a3ed96bb23f4956-33
+rna	do17287	ERR16020108	fastq/rna/do17287/ERR16020108_1.fastq.gz	fastq/rna/do17287/ERR16020108_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020108/ERR16020108	226179679	2961c2878fe8f41abcec94d9d86f533c-27
+rna	do17287	ERR16020109	fastq/rna/do17287/ERR16020109_1.fastq.gz	fastq/rna/do17287/ERR16020109_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020109/ERR16020109	262011123	54cca7d3ac86d760bc09f9aa20b24115-32
+rna	do17287	ERR16020110	fastq/rna/do17287/ERR16020110_1.fastq.gz	fastq/rna/do17287/ERR16020110_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020110/ERR16020110	266279535	503f5b87a0fe978d45536b24fefb9193-32
+rna	do17287	ERR16020111	fastq/rna/do17287/ERR16020111_1.fastq.gz	fastq/rna/do17287/ERR16020111_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020111/ERR16020111	264912531	235f3ad79cdee6a6855e36a36a884237-32
+rna	do17287	ERR16020112	fastq/rna/do17287/ERR16020112_1.fastq.gz	fastq/rna/do17287/ERR16020112_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020112/ERR16020112	261014152	71edad8e94fe3a8c9e6caf45cdf3811c-32
+dna	do17287	ERR1987681	fastq/dna/do17287/ERR1987681_1.fastq.gz	fastq/dna/do17287/ERR1987681_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987681/ERR1987681	15479356900	43f1fad70e82f8e1eb02cc52cc41924b-1846
+dna	do17287	ERR1987682	fastq/dna/do17287/ERR1987682_1.fastq.gz	fastq/dna/do17287/ERR1987682_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987682/ERR1987682	15681112114	e45d63e1c0ff4f3e93a53a2fe690f35c-1870
+dna	do17287	ERR1987683	fastq/dna/do17287/ERR1987683_1.fastq.gz	fastq/dna/do17287/ERR1987683_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987683/ERR1987683	15615935039	707c178b5b93957e837082fe74f25c74-1862
+dna	do17287	ERR1987684	fastq/dna/do17287/ERR1987684_1.fastq.gz	fastq/dna/do17287/ERR1987684_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987684/ERR1987684	15521206290	dee8e2b6225d63629a874b69eeda9a9a-1851
+dna	do17287	ERR1987685	fastq/dna/do17287/ERR1987685_1.fastq.gz	fastq/dna/do17287/ERR1987685_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987685/ERR1987685	15617124169	bb6e680ef46969d1ac679fefe22509ee-1862
+dna	do17287	ERR1987686	fastq/dna/do17287/ERR1987686_1.fastq.gz	fastq/dna/do17287/ERR1987686_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987686/ERR1987686	15776777927	7ed84d2114f2ee46fda2b98033aaa220-1881
+dna	do17287	ERR1987687	fastq/dna/do17287/ERR1987687_1.fastq.gz	fastq/dna/do17287/ERR1987687_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987687/ERR1987687	15762944298	f5a9c324173dd9eb16bf37921b7b616f-1880
+dna	do17287	ERR1987688	fastq/dna/do17287/ERR1987688_1.fastq.gz	fastq/dna/do17287/ERR1987688_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987688/ERR1987688	15757871494	c5bd20eab1ed02300d25f9a71a180253-1879
+rna	do17280	ERR16020057	fastq/rna/do17280/ERR16020057_1.fastq.gz	fastq/rna/do17280/ERR16020057_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020057/ERR16020057	256793100	0708393abd483c56bb904baa01e77c2b-31
+rna	do17280	ERR16020058	fastq/rna/do17280/ERR16020058_1.fastq.gz	fastq/rna/do17280/ERR16020058_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020058/ERR16020058	254346776	3fde85744a13a0fe1f5b8a9a28372a7e-31
+rna	do17280	ERR16020059	fastq/rna/do17280/ERR16020059_1.fastq.gz	fastq/rna/do17280/ERR16020059_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020059/ERR16020059	256053203	a2faa2debb1c69e16b32b34e37b74f06-31
+rna	do17280	ERR16020060	fastq/rna/do17280/ERR16020060_1.fastq.gz	fastq/rna/do17280/ERR16020060_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020060/ERR16020060	215889733	4a74ecf753c2fc924366760b2177076a-26
+rna	do17280	ERR16020061	fastq/rna/do17280/ERR16020061_1.fastq.gz	fastq/rna/do17280/ERR16020061_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020061/ERR16020061	250930288	c174fe682509d775d130fd23bbee4dfc-30
+rna	do17280	ERR16020062	fastq/rna/do17280/ERR16020062_1.fastq.gz	fastq/rna/do17280/ERR16020062_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020062/ERR16020062	253582179	5f6aa0c646991d7ca986bdab064cb5c4-31
+rna	do17280	ERR16020063	fastq/rna/do17280/ERR16020063_1.fastq.gz	fastq/rna/do17280/ERR16020063_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020063/ERR16020063	254184315	423b7de4d428358b7ef4073d08a823e4-31
+rna	do17280	ERR16020064	fastq/rna/do17280/ERR16020064_1.fastq.gz	fastq/rna/do17280/ERR16020064_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020064/ERR16020064	249987193	bc02cd7f918be545cf381eefd0859932-30
+dna	do17280	ERR1987557	fastq/dna/do17280/ERR1987557_1.fastq.gz	fastq/dna/do17280/ERR1987557_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987557/ERR1987557	10748634798	e6ce2d890d70a496c80660803a919d6c-1282
+dna	do17280	ERR1987558	fastq/dna/do17280/ERR1987558_1.fastq.gz	fastq/dna/do17280/ERR1987558_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987558/ERR1987558	11450312072	bf674201e0a48a36af9a54d95ffbb6ce-1365
+dna	do17280	ERR1987559	fastq/dna/do17280/ERR1987559_1.fastq.gz	fastq/dna/do17280/ERR1987559_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987559/ERR1987559	11491685508	aa3f4c24b848a0312b73512b5e0fc8a6-1370
+dna	do17280	ERR1987560	fastq/dna/do17280/ERR1987560_1.fastq.gz	fastq/dna/do17280/ERR1987560_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987560/ERR1987560	11145231506	efd9f42a97ee89ec33edb9ed7d3c449c-1329
+dna	do17280	ERR1987561	fastq/dna/do17280/ERR1987561_1.fastq.gz	fastq/dna/do17280/ERR1987561_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987561/ERR1987561	11353308953	d0c5b3bb219571dcacdf500c42628da9-1354
+dna	do17280	ERR1987562	fastq/dna/do17280/ERR1987562_1.fastq.gz	fastq/dna/do17280/ERR1987562_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987562/ERR1987562	11016423591	591e082ab2e396460dbcd9e79501a32f-1314
+dna	do17280	ERR1987563	fastq/dna/do17280/ERR1987563_1.fastq.gz	fastq/dna/do17280/ERR1987563_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987563/ERR1987563	11214261721	4414b6bb3de604efbe7ad6cf668031ab-1337
+dna	do17280	ERR1987564	fastq/dna/do17280/ERR1987564_1.fastq.gz	fastq/dna/do17280/ERR1987564_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987564/ERR1987564	11498211344	8cda618b0eb6ebbc71ca7a9d735c976a-1371
+rna	do17292	ERR16020137	fastq/rna/do17292/ERR16020137_1.fastq.gz	fastq/rna/do17292/ERR16020137_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020137/ERR16020137	222277018	452a43ee9bc3f69fb0a378f0b4da5676-27
+rna	do17292	ERR16020138	fastq/rna/do17292/ERR16020138_1.fastq.gz	fastq/rna/do17292/ERR16020138_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020138/ERR16020138	218037877	88c266b3b90fa3f1796511b6d552a79f-26
+rna	do17292	ERR16020139	fastq/rna/do17292/ERR16020139_1.fastq.gz	fastq/rna/do17292/ERR16020139_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020139/ERR16020139	219691186	3294b65c29cb04b464d980c4ae192716-27
+rna	do17292	ERR16020140	fastq/rna/do17292/ERR16020140_1.fastq.gz	fastq/rna/do17292/ERR16020140_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020140/ERR16020140	182562800	0646446b9c7a52513f4e315227af22d9-22
+rna	do17292	ERR16020141	fastq/rna/do17292/ERR16020141_1.fastq.gz	fastq/rna/do17292/ERR16020141_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020141/ERR16020141	215280073	c81ee10bdb61dd9679ff9cdb5f54c916-26
+rna	do17292	ERR16020142	fastq/rna/do17292/ERR16020142_1.fastq.gz	fastq/rna/do17292/ERR16020142_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020142/ERR16020142	218199712	0ed437b3d39f2f9129e812bd829ac16b-27
+rna	do17292	ERR16020143	fastq/rna/do17292/ERR16020143_1.fastq.gz	fastq/rna/do17292/ERR16020143_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020143/ERR16020143	218397334	07145b61eb3d7c415afed8fe178bbe18-27
+rna	do17292	ERR16020144	fastq/rna/do17292/ERR16020144_1.fastq.gz	fastq/rna/do17292/ERR16020144_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16020144/ERR16020144	216023082	61b274ee376ff6e0a255b6b5f7fd479f-26
+dna	do17292	ERR1987621	fastq/dna/do17292/ERR1987621_1.fastq.gz	fastq/dna/do17292/ERR1987621_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987621/ERR1987621	12649184925	4cd298c9df457a6045e8490b24536b1f-1508
+dna	do17292	ERR1987622	fastq/dna/do17292/ERR1987622_1.fastq.gz	fastq/dna/do17292/ERR1987622_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987622/ERR1987622	12975300911	e31f8d30e87a0e1224173c4cdc1aff31-1547
+dna	do17292	ERR1987623	fastq/dna/do17292/ERR1987623_1.fastq.gz	fastq/dna/do17292/ERR1987623_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987623/ERR1987623	12909509208	0d83105f63522784c4a16117e3c0372f-1539
+dna	do17292	ERR1987624	fastq/dna/do17292/ERR1987624_1.fastq.gz	fastq/dna/do17292/ERR1987624_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987624/ERR1987624	12899792880	5e1af4336cd6792b8e6c60985ba26837-1538
+dna	do17292	ERR1987625	fastq/dna/do17292/ERR1987625_1.fastq.gz	fastq/dna/do17292/ERR1987625_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987625/ERR1987625	12969354850	773a5b90a7d668d86e44b07e7e35bd05-1547
+dna	do17292	ERR1987626	fastq/dna/do17292/ERR1987626_1.fastq.gz	fastq/dna/do17292/ERR1987626_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987626/ERR1987626	12895004405	879cc7dc6bb3e82e988f5f8f720d968d-1538
+dna	do17292	ERR1987627	fastq/dna/do17292/ERR1987627_1.fastq.gz	fastq/dna/do17292/ERR1987627_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987627/ERR1987627	12807512961	df5ee1f7d9f5eee965380acce7c9d6fc-1527
+dna	do17292	ERR1987628	fastq/dna/do17292/ERR1987628_1.fastq.gz	fastq/dna/do17292/ERR1987628_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987628/ERR1987628	13079501398	8d217f390228bb0b8b528c4f41b2e21d-1560
+rna	do17215	ERR16019593	fastq/rna/do17215/ERR16019593_1.fastq.gz	fastq/rna/do17215/ERR16019593_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019593/ERR16019593	265502885	d3d4a31ace604eb6e6d04e5121507e75-32
+rna	do17215	ERR16019594	fastq/rna/do17215/ERR16019594_1.fastq.gz	fastq/rna/do17215/ERR16019594_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019594/ERR16019594	261201459	057a1023d698f697c30717b573a69ad1-32
+rna	do17215	ERR16019595	fastq/rna/do17215/ERR16019595_1.fastq.gz	fastq/rna/do17215/ERR16019595_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019595/ERR16019595	264807258	ad58993652d8036f02a685009f6dac51-32
+rna	do17215	ERR16019596	fastq/rna/do17215/ERR16019596_1.fastq.gz	fastq/rna/do17215/ERR16019596_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019596/ERR16019596	219138427	8af218e4196454db102d3f456f5e4dc5-27
+rna	do17215	ERR16019597	fastq/rna/do17215/ERR16019597_1.fastq.gz	fastq/rna/do17215/ERR16019597_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019597/ERR16019597	259003527	31260d055063600d9ce933713abb96b3-31
+rna	do17215	ERR16019598	fastq/rna/do17215/ERR16019598_1.fastq.gz	fastq/rna/do17215/ERR16019598_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019598/ERR16019598	262531256	0181291c1064764f779826a81a2d9f88-32
+rna	do17215	ERR16019599	fastq/rna/do17215/ERR16019599_1.fastq.gz	fastq/rna/do17215/ERR16019599_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019599/ERR16019599	260764145	42ff78b0a14c415ac22005ceaa2f1ad0-32
+rna	do17215	ERR16019600	fastq/rna/do17215/ERR16019600_1.fastq.gz	fastq/rna/do17215/ERR16019600_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019600/ERR16019600	258256733	c1ad754eef235100a4762aa0ae2f9d23-31
+dna	do17215	ERR1987597	fastq/dna/do17215/ERR1987597_1.fastq.gz	fastq/dna/do17215/ERR1987597_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987597/ERR1987597	11933406501	a62641a9ef8d321ca5e20ce0b3fb45a9-1423
+dna	do17215	ERR1987598	fastq/dna/do17215/ERR1987598_1.fastq.gz	fastq/dna/do17215/ERR1987598_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987598/ERR1987598	11829231527	7912973c7d09612654480a2be40b968a-1411
+dna	do17215	ERR1987599	fastq/dna/do17215/ERR1987599_1.fastq.gz	fastq/dna/do17215/ERR1987599_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987599/ERR1987599	11803235977	936fa3e470f83c667d455f1e35e7ce81-1408
+dna	do17215	ERR1987600	fastq/dna/do17215/ERR1987600_1.fastq.gz	fastq/dna/do17215/ERR1987600_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987600/ERR1987600	11949155481	2421b13b88bed2ac082b94487252973a-1425
+dna	do17215	ERR1987601	fastq/dna/do17215/ERR1987601_1.fastq.gz	fastq/dna/do17215/ERR1987601_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987601/ERR1987601	11894478762	0e2b27a4deef33085da40a543c2fe215-1418
+dna	do17215	ERR1987602	fastq/dna/do17215/ERR1987602_1.fastq.gz	fastq/dna/do17215/ERR1987602_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987602/ERR1987602	12104068902	d03e34fcbe8c7b0c9c31638e367e032a-1443
+dna	do17215	ERR1987603	fastq/dna/do17215/ERR1987603_1.fastq.gz	fastq/dna/do17215/ERR1987603_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987603/ERR1987603	12030947270	a9cea7763deb4eb35f1b734c5d6f5cf5-1435
+dna	do17215	ERR1987604	fastq/dna/do17215/ERR1987604_1.fastq.gz	fastq/dna/do17215/ERR1987604_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987604/ERR1987604	11840857269	3c7d6d03901e9594b083257d55c46f58-1412
+rna	do17254	ERR16019889	fastq/rna/do17254/ERR16019889_1.fastq.gz	fastq/rna/do17254/ERR16019889_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019889/ERR16019889	248305549	577b8d5822d577b09264a087b3972429-30
+rna	do17254	ERR16019890	fastq/rna/do17254/ERR16019890_1.fastq.gz	fastq/rna/do17254/ERR16019890_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019890/ERR16019890	243238452	68dd66463cd04ce69d397f8e5ff916c2-29
+rna	do17254	ERR16019891	fastq/rna/do17254/ERR16019891_1.fastq.gz	fastq/rna/do17254/ERR16019891_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019891/ERR16019891	246607136	5036e1e617ea09867a2ae91ec6efdf74-30
+rna	do17254	ERR16019892	fastq/rna/do17254/ERR16019892_1.fastq.gz	fastq/rna/do17254/ERR16019892_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019892/ERR16019892	198478873	f7e3273d968116b90207b20e699a2ef3-24
+rna	do17254	ERR16019893	fastq/rna/do17254/ERR16019893_1.fastq.gz	fastq/rna/do17254/ERR16019893_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019893/ERR16019893	244757180	b28c48e50f27273ac2f05e686da8b415-30
+rna	do17254	ERR16019894	fastq/rna/do17254/ERR16019894_1.fastq.gz	fastq/rna/do17254/ERR16019894_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019894/ERR16019894	245582416	2c7a8968b6af1ad6b97f7b47df22c8c0-30
+rna	do17254	ERR16019895	fastq/rna/do17254/ERR16019895_1.fastq.gz	fastq/rna/do17254/ERR16019895_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019895/ERR16019895	242159502	73e344ff020061f9b89916d23b2c6883-29
+rna	do17254	ERR16019896	fastq/rna/do17254/ERR16019896_1.fastq.gz	fastq/rna/do17254/ERR16019896_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019896/ERR16019896	242398074	cce214e73b036bd568b471c6772b806a-29
+dna	do17254	ERR1987661	fastq/dna/do17254/ERR1987661_1.fastq.gz	fastq/dna/do17254/ERR1987661_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987661/ERR1987661	11867620063	c9f35bb4f97bdef43058a77ac16c413a-1415
+dna	do17254	ERR1987662	fastq/dna/do17254/ERR1987662_1.fastq.gz	fastq/dna/do17254/ERR1987662_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987662/ERR1987662	11887053697	3c37beed5cd2ef801216166eb8edccee-1418
+dna	do17254	ERR1987663	fastq/dna/do17254/ERR1987663_1.fastq.gz	fastq/dna/do17254/ERR1987663_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987663/ERR1987663	11892552640	a216b8d1f764759bc613ba17bd083475-1418
+dna	do17254	ERR1987664	fastq/dna/do17254/ERR1987664_1.fastq.gz	fastq/dna/do17254/ERR1987664_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987664/ERR1987664	11818008930	0a4e18fb02f9e38757d7e68038d6c7e9-1409
+dna	do17254	ERR1987665	fastq/dna/do17254/ERR1987665_1.fastq.gz	fastq/dna/do17254/ERR1987665_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987665/ERR1987665	11791818899	f5d3f245049fb6b5b25b0e84223d0603-1406
+dna	do17254	ERR1987666	fastq/dna/do17254/ERR1987666_1.fastq.gz	fastq/dna/do17254/ERR1987666_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987666/ERR1987666	11787299019	02e5436eb9d6ed7f79ec2a6c3468d8aa-1406
+dna	do17254	ERR1987667	fastq/dna/do17254/ERR1987667_1.fastq.gz	fastq/dna/do17254/ERR1987667_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987667/ERR1987667	10901811769	490005abec5324866e6731a1b7753560-1300
+dna	do17254	ERR1987668	fastq/dna/do17254/ERR1987668_1.fastq.gz	fastq/dna/do17254/ERR1987668_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987668/ERR1987668	11253662249	47da5706f781fc515ecbfd6ca56ecb92-1342
+rna	do17263	ERR16019953	fastq/rna/do17263/ERR16019953_1.fastq.gz	fastq/rna/do17263/ERR16019953_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019953/ERR16019953	253692676	8fd07a406c611de5011ae0a2da61b182-31
+rna	do17263	ERR16019954	fastq/rna/do17263/ERR16019954_1.fastq.gz	fastq/rna/do17263/ERR16019954_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019954/ERR16019954	250734078	45bcba5f74d4191e9bf0a5b6ee0ef530-30
+rna	do17263	ERR16019955	fastq/rna/do17263/ERR16019955_1.fastq.gz	fastq/rna/do17263/ERR16019955_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019955/ERR16019955	254214261	f8f10b69baa434709e676523ff38a475-31
+rna	do17263	ERR16019956	fastq/rna/do17263/ERR16019956_1.fastq.gz	fastq/rna/do17263/ERR16019956_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019956/ERR16019956	214220940	aac68e7d98b19877b4e1b8fde94b7304-26
+rna	do17263	ERR16019957	fastq/rna/do17263/ERR16019957_1.fastq.gz	fastq/rna/do17263/ERR16019957_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019957/ERR16019957	248194518	5af8550fe1ab62d1f963ebc34625f0a3-30
+rna	do17263	ERR16019958	fastq/rna/do17263/ERR16019958_1.fastq.gz	fastq/rna/do17263/ERR16019958_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019958/ERR16019958	251935421	d07b765d2ed0427bfc27d295f858ea7e-31
+rna	do17263	ERR16019959	fastq/rna/do17263/ERR16019959_1.fastq.gz	fastq/rna/do17263/ERR16019959_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019959/ERR16019959	251198844	9d3c51356fdb12e01e828371c447c7a2-30
+rna	do17263	ERR16019960	fastq/rna/do17263/ERR16019960_1.fastq.gz	fastq/rna/do17263/ERR16019960_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019960/ERR16019960	246993516	cf7c9079885642cc64fdb15f1d600bd6-30
+dna	do17263	ERR1987637	fastq/dna/do17263/ERR1987637_1.fastq.gz	fastq/dna/do17263/ERR1987637_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987637/ERR1987637	11732911621	ecd72c94850cba22b0b2acd4f5fd61ca-1399
+dna	do17263	ERR1987638	fastq/dna/do17263/ERR1987638_1.fastq.gz	fastq/dna/do17263/ERR1987638_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987638/ERR1987638	11287584146	2b59a8bad11eead27d1ece83b241944f-1346
+dna	do17263	ERR1987639	fastq/dna/do17263/ERR1987639_1.fastq.gz	fastq/dna/do17263/ERR1987639_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987639/ERR1987639	11668131217	bc8ff6d2a24d50a99fc485f67663f821-1391
+dna	do17263	ERR1987640	fastq/dna/do17263/ERR1987640_1.fastq.gz	fastq/dna/do17263/ERR1987640_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987640/ERR1987640	11640419792	50c7ac851177f793fca4fc4d808f3e29-1388
+dna	do17263	ERR1987641	fastq/dna/do17263/ERR1987641_1.fastq.gz	fastq/dna/do17263/ERR1987641_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987641/ERR1987641	11782914821	67a1d1cb79e5a39485958bd49e52ab48-1405
+dna	do17263	ERR1987642	fastq/dna/do17263/ERR1987642_1.fastq.gz	fastq/dna/do17263/ERR1987642_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987642/ERR1987642	11727389184	174efcb068dc5fc4253218f4164d2231-1399
+dna	do17263	ERR1987643	fastq/dna/do17263/ERR1987643_1.fastq.gz	fastq/dna/do17263/ERR1987643_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987643/ERR1987643	11568859623	38e438950b12dc917199b38b07ff3cd2-1380
+dna	do17263	ERR1987644	fastq/dna/do17263/ERR1987644_1.fastq.gz	fastq/dna/do17263/ERR1987644_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987644/ERR1987644	11693247249	933af251875a5f6d79b5f251178da536-1394
+rna	do17205	ERR16019545	fastq/rna/do17205/ERR16019545_1.fastq.gz	fastq/rna/do17205/ERR16019545_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019545/ERR16019545	249713623	edb2c7457b01e042b89a7ad43fdfe5cc-30
+rna	do17205	ERR16019546	fastq/rna/do17205/ERR16019546_1.fastq.gz	fastq/rna/do17205/ERR16019546_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019546/ERR16019546	247284661	68bfbdbf0f3b296360dc6917159c7fc3-30
+rna	do17205	ERR16019547	fastq/rna/do17205/ERR16019547_1.fastq.gz	fastq/rna/do17205/ERR16019547_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019547/ERR16019547	250313294	7b4d77ec1934c96f255caca8917fb4e5-30
+rna	do17205	ERR16019548	fastq/rna/do17205/ERR16019548_1.fastq.gz	fastq/rna/do17205/ERR16019548_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019548/ERR16019548	212761035	ba0ca6d9f20c2e0a5c4ee75db8da2941-26
+rna	do17205	ERR16019549	fastq/rna/do17205/ERR16019549_1.fastq.gz	fastq/rna/do17205/ERR16019549_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019549/ERR16019549	244484454	f38b35d15ac931c89583ae7ad0106a04-30
+rna	do17205	ERR16019550	fastq/rna/do17205/ERR16019550_1.fastq.gz	fastq/rna/do17205/ERR16019550_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019550/ERR16019550	247993106	cc37a9de24474dd954404833eee52036-30
+rna	do17205	ERR16019551	fastq/rna/do17205/ERR16019551_1.fastq.gz	fastq/rna/do17205/ERR16019551_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019551/ERR16019551	247865443	d9e9aa7e72dfa546750ab48e3d05ddc1-30
+rna	do17205	ERR16019552	fastq/rna/do17205/ERR16019552_1.fastq.gz	fastq/rna/do17205/ERR16019552_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019552/ERR16019552	244161359	947a4ae653ef8f6051f4bd732b17336c-30
+dna	do17205	ERR1987573	fastq/dna/do17205/ERR1987573_1.fastq.gz	fastq/dna/do17205/ERR1987573_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987573/ERR1987573	9713738104	f09b10c5a1f98224f2c57166d4889a1c-1158
+dna	do17205	ERR1987574	fastq/dna/do17205/ERR1987574_1.fastq.gz	fastq/dna/do17205/ERR1987574_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987574/ERR1987574	10175456171	4921251f8c16b17cdeccf22616ae7b2f-1214
+dna	do17205	ERR1987575	fastq/dna/do17205/ERR1987575_1.fastq.gz	fastq/dna/do17205/ERR1987575_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987575/ERR1987575	9952646849	ce009c9968dc06055b1f5c3c9f0281d4-1187
+dna	do17205	ERR1987576	fastq/dna/do17205/ERR1987576_1.fastq.gz	fastq/dna/do17205/ERR1987576_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987576/ERR1987576	10382250796	407efe5d91bbd533e4c6324066d1e759-1238
+dna	do17205	ERR1987577	fastq/dna/do17205/ERR1987577_1.fastq.gz	fastq/dna/do17205/ERR1987577_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987577/ERR1987577	9880130245	137846e0d5c65f518ba0f12d04d95a0d-1178
+dna	do17205	ERR1987578	fastq/dna/do17205/ERR1987578_1.fastq.gz	fastq/dna/do17205/ERR1987578_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987578/ERR1987578	10150047416	30367cf8cf2a5eaf5f2b40a12ae83836-1210
+dna	do17205	ERR1987579	fastq/dna/do17205/ERR1987579_1.fastq.gz	fastq/dna/do17205/ERR1987579_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987579/ERR1987579	9412689449	44bd6a47a819f7bd2b883e4c256140e1-1123
+dna	do17205	ERR1987580	fastq/dna/do17205/ERR1987580_1.fastq.gz	fastq/dna/do17205/ERR1987580_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987580/ERR1987580	9917195467	fc4b860f5096fcf5a17030d0bdc821fe-1183
+rna	do17204	ERR16019537	fastq/rna/do17204/ERR16019537_1.fastq.gz	fastq/rna/do17204/ERR16019537_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019537/ERR16019537	192554034	0c9e62ba9ed8e7289b268354b36df67c-23
+rna	do17204	ERR16019538	fastq/rna/do17204/ERR16019538_1.fastq.gz	fastq/rna/do17204/ERR16019538_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019538/ERR16019538	188494582	19972fcc021fe916a6b14a25ad9dcfdb-23
+rna	do17204	ERR16019539	fastq/rna/do17204/ERR16019539_1.fastq.gz	fastq/rna/do17204/ERR16019539_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019539/ERR16019539	189288128	3232e4a99f1bc1b3f7240cab2325d87a-23
+rna	do17204	ERR16019540	fastq/rna/do17204/ERR16019540_1.fastq.gz	fastq/rna/do17204/ERR16019540_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019540/ERR16019540	162895374	239f72a97a4258cdd6ab0163fb14ffc1-20
+rna	do17204	ERR16019541	fastq/rna/do17204/ERR16019541_1.fastq.gz	fastq/rna/do17204/ERR16019541_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019541/ERR16019541	184927526	6e377c54277000936db523b965d1448f-23
+rna	do17204	ERR16019542	fastq/rna/do17204/ERR16019542_1.fastq.gz	fastq/rna/do17204/ERR16019542_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019542/ERR16019542	188214439	b1bcc0cbde84c02b0d2127eaef913b55-23
+rna	do17204	ERR16019543	fastq/rna/do17204/ERR16019543_1.fastq.gz	fastq/rna/do17204/ERR16019543_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019543/ERR16019543	189954170	f0decb973f106bee5179f96047b7b396-23
+rna	do17204	ERR16019544	fastq/rna/do17204/ERR16019544_1.fastq.gz	fastq/rna/do17204/ERR16019544_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019544/ERR16019544	186971566	e2b7384f492d62e42337eaf528bab27e-23
+dna	do17204	ERR1987565	fastq/dna/do17204/ERR1987565_1.fastq.gz	fastq/dna/do17204/ERR1987565_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987565/ERR1987565	11311349980	b82fcf08be08c29e464a24c32c4d6282-1349
+dna	do17204	ERR1987566	fastq/dna/do17204/ERR1987566_1.fastq.gz	fastq/dna/do17204/ERR1987566_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987566/ERR1987566	11241681992	ba04ce5d66399727412bc20e5a3feb40-1341
+dna	do17204	ERR1987567	fastq/dna/do17204/ERR1987567_1.fastq.gz	fastq/dna/do17204/ERR1987567_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987567/ERR1987567	11009654140	2b9e9ebf722be52a92142b049e8c0062-1313
+dna	do17204	ERR1987568	fastq/dna/do17204/ERR1987568_1.fastq.gz	fastq/dna/do17204/ERR1987568_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987568/ERR1987568	10928037492	6f1811c21ad838923fb483ed5b2f4fb8-1303
+dna	do17204	ERR1987569	fastq/dna/do17204/ERR1987569_1.fastq.gz	fastq/dna/do17204/ERR1987569_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987569/ERR1987569	11164514920	427e44e427754fb359827e492486f14b-1331
+dna	do17204	ERR1987570	fastq/dna/do17204/ERR1987570_1.fastq.gz	fastq/dna/do17204/ERR1987570_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987570/ERR1987570	11185441376	01b16037819e6339d700e6b018750e2e-1334
+dna	do17204	ERR1987571	fastq/dna/do17204/ERR1987571_1.fastq.gz	fastq/dna/do17204/ERR1987571_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987571/ERR1987571	11218153666	f1cb03a30c06140b1c8c83141ad2c670-1338
+dna	do17204	ERR1987572	fastq/dna/do17204/ERR1987572_1.fastq.gz	fastq/dna/do17204/ERR1987572_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987572/ERR1987572	11438203464	23ca4d355b6c91f4e323a0a109372d29-1364
+rna	do17213	ERR16019585	fastq/rna/do17213/ERR16019585_1.fastq.gz	fastq/rna/do17213/ERR16019585_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019585/ERR16019585	247183422	e23ff407394c5ac00687a357f132b888-30
+rna	do17213	ERR16019586	fastq/rna/do17213/ERR16019586_1.fastq.gz	fastq/rna/do17213/ERR16019586_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019586/ERR16019586	243722731	91ca4ea877fcf696e1ee8e0dc06e2b7a-30
+rna	do17213	ERR16019587	fastq/rna/do17213/ERR16019587_1.fastq.gz	fastq/rna/do17213/ERR16019587_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019587/ERR16019587	246941562	760c8f6aa0856fd4412986bdc272b7fb-30
+rna	do17213	ERR16019588	fastq/rna/do17213/ERR16019588_1.fastq.gz	fastq/rna/do17213/ERR16019588_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019588/ERR16019588	202138854	da2470d967236ef89ef63464378ec28d-25
+rna	do17213	ERR16019589	fastq/rna/do17213/ERR16019589_1.fastq.gz	fastq/rna/do17213/ERR16019589_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019589/ERR16019589	242797921	cb710b63ccff924891053a5d0d26c074-29
+rna	do17213	ERR16019590	fastq/rna/do17213/ERR16019590_1.fastq.gz	fastq/rna/do17213/ERR16019590_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019590/ERR16019590	244971276	814c60f19a83ac321dbdde7f97a48aa7-30
+rna	do17213	ERR16019591	fastq/rna/do17213/ERR16019591_1.fastq.gz	fastq/rna/do17213/ERR16019591_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019591/ERR16019591	243167271	f36972b54fbc23ee213a3793d312a253-29
+rna	do17213	ERR16019592	fastq/rna/do17213/ERR16019592_1.fastq.gz	fastq/rna/do17213/ERR16019592_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019592/ERR16019592	241195330	70c03d2d5e0827eaa92140bf47748387-29
+dna	do17213	ERR1987613	fastq/dna/do17213/ERR1987613_1.fastq.gz	fastq/dna/do17213/ERR1987613_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987613/ERR1987613	11403307674	9151c224d528d6b7dce1272496ac0552-1360
+dna	do17213	ERR1987614	fastq/dna/do17213/ERR1987614_1.fastq.gz	fastq/dna/do17213/ERR1987614_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987614/ERR1987614	10393602634	1bddb4fe51bfcc176dfc929308401a6c-1240
+dna	do17213	ERR1987615	fastq/dna/do17213/ERR1987615_1.fastq.gz	fastq/dna/do17213/ERR1987615_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987615/ERR1987615	10961992282	ae941558cb29453d8431cdecec5613f9-1307
+dna	do17213	ERR1987616	fastq/dna/do17213/ERR1987616_1.fastq.gz	fastq/dna/do17213/ERR1987616_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987616/ERR1987616	11446171596	aeda5b675a61c7d15b9a91550c401026-1365
+dna	do17213	ERR1987617	fastq/dna/do17213/ERR1987617_1.fastq.gz	fastq/dna/do17213/ERR1987617_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987617/ERR1987617	11612801467	541b906f17b2b76e0d55300a03739bb9-1385
+dna	do17213	ERR1987618	fastq/dna/do17213/ERR1987618_1.fastq.gz	fastq/dna/do17213/ERR1987618_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987618/ERR1987618	11593801223	f796f1f3adb008a70a5da25d37735212-1383
+dna	do17213	ERR1987619	fastq/dna/do17213/ERR1987619_1.fastq.gz	fastq/dna/do17213/ERR1987619_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987619/ERR1987619	11144132558	7f3b0af4237da2fe794b8dbaf8892fbe-1329
+dna	do17213	ERR1987620	fastq/dna/do17213/ERR1987620_1.fastq.gz	fastq/dna/do17213/ERR1987620_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987620/ERR1987620	11029594307	564bce73f048f942f16cfa2ef06c45a0-1315
+rna	do17224	ERR16019665	fastq/rna/do17224/ERR16019665_1.fastq.gz	fastq/rna/do17224/ERR16019665_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019665/ERR16019665	241103166	1f009eff4b23e244865e02098618de95-29
+rna	do17224	ERR16019666	fastq/rna/do17224/ERR16019666_1.fastq.gz	fastq/rna/do17224/ERR16019666_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019666/ERR16019666	237416003	a3178e9b21ecca2580fd7b9e8e8ab4f4-29
+rna	do17224	ERR16019667	fastq/rna/do17224/ERR16019667_1.fastq.gz	fastq/rna/do17224/ERR16019667_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019667/ERR16019667	239977623	74a4aceb586f8e5e17298be10273e5ee-29
+rna	do17224	ERR16019668	fastq/rna/do17224/ERR16019668_1.fastq.gz	fastq/rna/do17224/ERR16019668_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019668/ERR16019668	198311327	9efc7a9917ccf68edbb4946203a8e5b4-24
+rna	do17224	ERR16019669	fastq/rna/do17224/ERR16019669_1.fastq.gz	fastq/rna/do17224/ERR16019669_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019669/ERR16019669	236806708	443a0510351acfa54c9cd2942ca9fd59-29
+rna	do17224	ERR16019670	fastq/rna/do17224/ERR16019670_1.fastq.gz	fastq/rna/do17224/ERR16019670_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019670/ERR16019670	239072024	955f8306e73144ca5b077a1d36f2d4ab-29
+rna	do17224	ERR16019671	fastq/rna/do17224/ERR16019671_1.fastq.gz	fastq/rna/do17224/ERR16019671_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019671/ERR16019671	237795900	b4866f133c0197d27d8dedee54e12adf-29
+rna	do17224	ERR16019672	fastq/rna/do17224/ERR16019672_1.fastq.gz	fastq/rna/do17224/ERR16019672_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019672/ERR16019672	235941428	c2f45a2abef1139a9704a0fb44209979-29
+dna	do17224	ERR1987581	fastq/dna/do17224/ERR1987581_1.fastq.gz	fastq/dna/do17224/ERR1987581_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987581/ERR1987581	10394340267	335ac8772f7e600f8f09401c041e69dd-1240
+dna	do17224	ERR1987582	fastq/dna/do17224/ERR1987582_1.fastq.gz	fastq/dna/do17224/ERR1987582_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987582/ERR1987582	10115377700	eacd57b5c42fc05e935a43e492ae5563-1206
+dna	do17224	ERR1987583	fastq/dna/do17224/ERR1987583_1.fastq.gz	fastq/dna/do17224/ERR1987583_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987583/ERR1987583	9931608687	adee0fd48bccefd400fc4f1e628a6c8b-1184
+dna	do17224	ERR1987584	fastq/dna/do17224/ERR1987584_1.fastq.gz	fastq/dna/do17224/ERR1987584_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987584/ERR1987584	10231343739	a3ef1871ef1ac4c519d40bdbaab6aec2-1220
+dna	do17224	ERR1987585	fastq/dna/do17224/ERR1987585_1.fastq.gz	fastq/dna/do17224/ERR1987585_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987585/ERR1987585	9599835555	6f82527fc7acc13997490a5a809c3bc0-1145
+dna	do17224	ERR1987586	fastq/dna/do17224/ERR1987586_1.fastq.gz	fastq/dna/do17224/ERR1987586_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987586/ERR1987586	10162380054	75345d34ac1bdc1e500f0953ba4725b1-1212
+dna	do17224	ERR1987587	fastq/dna/do17224/ERR1987587_1.fastq.gz	fastq/dna/do17224/ERR1987587_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987587/ERR1987587	10619085601	c6d9726a866821a39d9d1b2ae90f611f-1266
+dna	do17224	ERR1987588	fastq/dna/do17224/ERR1987588_1.fastq.gz	fastq/dna/do17224/ERR1987588_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1987588/ERR1987588	10492240124	8b84f5fb0b642a0e30980bf583e5554b-1251
+rna	do17217	ERR16019609	fastq/rna/do17217/ERR16019609_1.fastq.gz	fastq/rna/do17217/ERR16019609_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019609/ERR16019609	284804942	ac16e0fc760ef36ac69b6e81e834794a-34
+rna	do17217	ERR16019610	fastq/rna/do17217/ERR16019610_1.fastq.gz	fastq/rna/do17217/ERR16019610_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019610/ERR16019610	280561612	138abb97559822afb0644acccb8af6ed-34
+rna	do17217	ERR16019611	fastq/rna/do17217/ERR16019611_1.fastq.gz	fastq/rna/do17217/ERR16019611_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019611/ERR16019611	284797629	658acc9e1c890ddf5d1c5042f0f513f8-34
+rna	do17217	ERR16019612	fastq/rna/do17217/ERR16019612_1.fastq.gz	fastq/rna/do17217/ERR16019612_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019612/ERR16019612	232602361	5dd0298774ad84023fa7249002f07892-28
+rna	do17217	ERR16019613	fastq/rna/do17217/ERR16019613_1.fastq.gz	fastq/rna/do17217/ERR16019613_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019613/ERR16019613	278385626	3e01aef55ed74d866c4adc45e797a3d3-34
+rna	do17217	ERR16019614	fastq/rna/do17217/ERR16019614_1.fastq.gz	fastq/rna/do17217/ERR16019614_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019614/ERR16019614	281772692	849353fd6bc2c954ce16e41f4b962442-34
+rna	do17217	ERR16019615	fastq/rna/do17217/ERR16019615_1.fastq.gz	fastq/rna/do17217/ERR16019615_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019615/ERR16019615	279868457	c7a15ba7ed167c6cfcf259a7ff801062-34
+rna	do17217	ERR16019616	fastq/rna/do17217/ERR16019616_1.fastq.gz	fastq/rna/do17217/ERR16019616_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019616/ERR16019616	277684262	b4ef6895a0fb71d2421ef62101232c96-34
+dna	do17217	ERR1958704	fastq/dna/do17217/ERR1958704_1.fastq.gz	fastq/dna/do17217/ERR1958704_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958704/ERR1958704	11307572670	83ed44ba331b91889f0230834b09e14d-1348
+dna	do17217	ERR1958705	fastq/dna/do17217/ERR1958705_1.fastq.gz	fastq/dna/do17217/ERR1958705_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958705/ERR1958705	11368757872	6f2ad730f5f02f2f1af0754e3f9608d6-1356
+dna	do17217	ERR1958706	fastq/dna/do17217/ERR1958706_1.fastq.gz	fastq/dna/do17217/ERR1958706_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958706/ERR1958706	11337029444	fe44628f6e605bc8c3b4ad06845a9ecc-1352
+dna	do17217	ERR1958707	fastq/dna/do17217/ERR1958707_1.fastq.gz	fastq/dna/do17217/ERR1958707_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958707/ERR1958707	11367512497	d3fdcfc7b41fd2bf61129a6c4764b73d-1356
+dna	do17217	ERR1958708	fastq/dna/do17217/ERR1958708_1.fastq.gz	fastq/dna/do17217/ERR1958708_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958708/ERR1958708	11530272112	f1d3ae04c8da4f3acaa60327abc4a2eb-1375
+dna	do17217	ERR1958709	fastq/dna/do17217/ERR1958709_1.fastq.gz	fastq/dna/do17217/ERR1958709_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958709/ERR1958709	11194629294	3cc7ecbcc09532b99fb4de77ebe3019f-1335
+dna	do17217	ERR1958710	fastq/dna/do17217/ERR1958710_1.fastq.gz	fastq/dna/do17217/ERR1958710_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958710/ERR1958710	11389268153	bce43e017d6f3bdc3b309c7d7382a61e-1358
+dna	do17217	ERR1958711	fastq/dna/do17217/ERR1958711_1.fastq.gz	fastq/dna/do17217/ERR1958711_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958711/ERR1958711	11187321157	48d569123d1ca0bbd986ad1d468ddff7-1334
+rna	do17221	ERR16019641	fastq/rna/do17221/ERR16019641_1.fastq.gz	fastq/rna/do17221/ERR16019641_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019641/ERR16019641	259437796	0153102c4f3379dbeb03d772077c6528-31
+rna	do17221	ERR16019642	fastq/rna/do17221/ERR16019642_1.fastq.gz	fastq/rna/do17221/ERR16019642_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019642/ERR16019642	256565376	3cebec77d045fbee916cd25607fd9183-31
+rna	do17221	ERR16019643	fastq/rna/do17221/ERR16019643_1.fastq.gz	fastq/rna/do17221/ERR16019643_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019643/ERR16019643	260353085	cedae894cd750bf57b12316f21d25407-32
+rna	do17221	ERR16019644	fastq/rna/do17221/ERR16019644_1.fastq.gz	fastq/rna/do17221/ERR16019644_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019644/ERR16019644	214003709	f64a791a08d4f4ac0bdff07d29d1434b-26
+rna	do17221	ERR16019645	fastq/rna/do17221/ERR16019645_1.fastq.gz	fastq/rna/do17221/ERR16019645_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019645/ERR16019645	256383193	8ea42f52ea6d2203144d18a79f904110-31
+rna	do17221	ERR16019646	fastq/rna/do17221/ERR16019646_1.fastq.gz	fastq/rna/do17221/ERR16019646_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019646/ERR16019646	259566792	fc18f9b4b0344efb49d720ac6e7fe416-31
+rna	do17221	ERR16019647	fastq/rna/do17221/ERR16019647_1.fastq.gz	fastq/rna/do17221/ERR16019647_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019647/ERR16019647	256713380	90f8ab0ddc775fa878cbc49894e07f79-31
+rna	do17221	ERR16019648	fastq/rna/do17221/ERR16019648_1.fastq.gz	fastq/rna/do17221/ERR16019648_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019648/ERR16019648	254810646	36329282dc52941c2ef5fee339b0f2bc-31
+dna	do17221	ERR1977092	fastq/dna/do17221/ERR1977092_1.fastq.gz	fastq/dna/do17221/ERR1977092_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977092/ERR1977092	10493315017	30c3f1f63e99ed5eb61255f2e7fd1712-1251
+dna	do17221	ERR1977093	fastq/dna/do17221/ERR1977093_1.fastq.gz	fastq/dna/do17221/ERR1977093_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977093/ERR1977093	11283000304	a093f77cccbc8de93689b3fd4757c8bc-1346
+dna	do17221	ERR1977094	fastq/dna/do17221/ERR1977094_1.fastq.gz	fastq/dna/do17221/ERR1977094_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977094/ERR1977094	11216032719	d9a848881ef33abe0d56d2e3a9241a84-1338
+dna	do17221	ERR1977095	fastq/dna/do17221/ERR1977095_1.fastq.gz	fastq/dna/do17221/ERR1977095_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977095/ERR1977095	9917396381	eb730c88d763c43a01818986c63a0e4b-1183
+dna	do17221	ERR1977096	fastq/dna/do17221/ERR1977096_1.fastq.gz	fastq/dna/do17221/ERR1977096_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977096/ERR1977096	11123035290	112530693058e0316a9548a73815fbbf-1326
+dna	do17221	ERR1977097	fastq/dna/do17221/ERR1977097_1.fastq.gz	fastq/dna/do17221/ERR1977097_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977097/ERR1977097	10702339997	f968599a1808789935badf6798e88253-1276
+dna	do17221	ERR1977098	fastq/dna/do17221/ERR1977098_1.fastq.gz	fastq/dna/do17221/ERR1977098_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977098/ERR1977098	10595842206	10c999cccefb9aff96855c3370718770-1264
+dna	do17221	ERR1977099	fastq/dna/do17221/ERR1977099_1.fastq.gz	fastq/dna/do17221/ERR1977099_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1977099/ERR1977099	11016485323	f391955edf85c5e74c025495ed6768e6-1314
+rna	do17236	ERR16019761	fastq/rna/do17236/ERR16019761_1.fastq.gz	fastq/rna/do17236/ERR16019761_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019761/ERR16019761	237457506	4f2523fd203ecf2754451ec333b6d970-29
+rna	do17236	ERR16019762	fastq/rna/do17236/ERR16019762_1.fastq.gz	fastq/rna/do17236/ERR16019762_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019762/ERR16019762	235050493	4acf36100ba800a5fc06de862fb7b562-29
+rna	do17236	ERR16019763	fastq/rna/do17236/ERR16019763_1.fastq.gz	fastq/rna/do17236/ERR16019763_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019763/ERR16019763	237011980	edefb4f55cfb4be6540f3300b89bf88a-29
+rna	do17236	ERR16019764	fastq/rna/do17236/ERR16019764_1.fastq.gz	fastq/rna/do17236/ERR16019764_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019764/ERR16019764	197578415	0961b6fb195bb823080a79dc422be60e-24
+rna	do17236	ERR16019765	fastq/rna/do17236/ERR16019765_1.fastq.gz	fastq/rna/do17236/ERR16019765_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019765/ERR16019765	231076120	cd7581353d9920e8b850d17679f0212b-28
+rna	do17236	ERR16019766	fastq/rna/do17236/ERR16019766_1.fastq.gz	fastq/rna/do17236/ERR16019766_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019766/ERR16019766	234747871	5d2ba0eb035e661a14ea7de48e494272-28
+rna	do17236	ERR16019767	fastq/rna/do17236/ERR16019767_1.fastq.gz	fastq/rna/do17236/ERR16019767_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019767/ERR16019767	235479586	b6fcfa3cf2981e926d0afee301e65768-29
+rna	do17236	ERR16019768	fastq/rna/do17236/ERR16019768_1.fastq.gz	fastq/rna/do17236/ERR16019768_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019768/ERR16019768	231521139	faee54ff6a7c3abd8e7dbad66d4ea8af-28
+dna	do17236	ERR1972465	fastq/dna/do17236/ERR1972465_1.fastq.gz	fastq/dna/do17236/ERR1972465_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972465/ERR1972465	11148499113	13ca9d5eac18d8b26f51291469cdee09-1330
+dna	do17236	ERR1972466	fastq/dna/do17236/ERR1972466_1.fastq.gz	fastq/dna/do17236/ERR1972466_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972466/ERR1972466	10368361519	8a4ec13e01234f187aa697845bb20ca4-1237
+dna	do17236	ERR1972467	fastq/dna/do17236/ERR1972467_1.fastq.gz	fastq/dna/do17236/ERR1972467_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972467/ERR1972467	11151699063	c753c9f20ea0d31ea3f2d7d2bf924453-1330
+dna	do17236	ERR1972468	fastq/dna/do17236/ERR1972468_1.fastq.gz	fastq/dna/do17236/ERR1972468_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972468/ERR1972468	10933460258	70404c798503377b14a104e9e4168e19-1304
+dna	do17236	ERR1972469	fastq/dna/do17236/ERR1972469_1.fastq.gz	fastq/dna/do17236/ERR1972469_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972469/ERR1972469	10997166227	a5a9f66fbfa6b5e0b3392f30c53d2576-1311
+dna	do17236	ERR1972470	fastq/dna/do17236/ERR1972470_1.fastq.gz	fastq/dna/do17236/ERR1972470_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972470/ERR1972470	10942898979	e053daad771aa619f137d9a32a9fceb8-1305
+dna	do17236	ERR1972471	fastq/dna/do17236/ERR1972471_1.fastq.gz	fastq/dna/do17236/ERR1972471_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972471/ERR1972471	11233714778	6f03850cdf9a362fde6d82974b28e0a7-1340
+dna	do17236	ERR1972472	fastq/dna/do17236/ERR1972472_1.fastq.gz	fastq/dna/do17236/ERR1972472_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1972472/ERR1972472	11009584787	9656a4f3dad84b9c2a336f2e99dbeea0-1313
+rna	do17219	ERR16019625	fastq/rna/do17219/ERR16019625_1.fastq.gz	fastq/rna/do17219/ERR16019625_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019625/ERR16019625	235560064	329af402e20fcdc2e30416f65d1b8943-29
+rna	do17219	ERR16019626	fastq/rna/do17219/ERR16019626_1.fastq.gz	fastq/rna/do17219/ERR16019626_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019626/ERR16019626	232910656	1a168d91a5875c08624e213ea2ec8f18-28
+rna	do17219	ERR16019627	fastq/rna/do17219/ERR16019627_1.fastq.gz	fastq/rna/do17219/ERR16019627_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019627/ERR16019627	237212919	01d5c0c0f45792f742223f3058b6248d-29
+rna	do17219	ERR16019628	fastq/rna/do17219/ERR16019628_1.fastq.gz	fastq/rna/do17219/ERR16019628_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019628/ERR16019628	196460529	d76863c029173c710ebc62c7af9dfd3e-24
+rna	do17219	ERR16019629	fastq/rna/do17219/ERR16019629_1.fastq.gz	fastq/rna/do17219/ERR16019629_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019629/ERR16019629	231791568	e9cbc993bf06095bdf25e4f19b90ce12-28
+rna	do17219	ERR16019630	fastq/rna/do17219/ERR16019630_1.fastq.gz	fastq/rna/do17219/ERR16019630_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019630/ERR16019630	235729621	b2a4567ee2297c06b675e10fb4dad018-29
+rna	do17219	ERR16019631	fastq/rna/do17219/ERR16019631_1.fastq.gz	fastq/rna/do17219/ERR16019631_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019631/ERR16019631	233460797	7ef2c0ee07c6cb3ae62d96117dfad8bd-28
+rna	do17219	ERR16019632	fastq/rna/do17219/ERR16019632_1.fastq.gz	fastq/rna/do17219/ERR16019632_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019632/ERR16019632	231844754	b10bab7934e57085f5173a03552eef1b-28
+dna	do17219	ERR1976010	fastq/dna/do17219/ERR1976010_1.fastq.gz	fastq/dna/do17219/ERR1976010_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976010/ERR1976010	10677961308	a6afe2339ea8d3e8c5c3b010703079fd-1273
+dna	do17219	ERR1976011	fastq/dna/do17219/ERR1976011_1.fastq.gz	fastq/dna/do17219/ERR1976011_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976011/ERR1976011	11058050604	b39e8a98d10b6fced0df7c05afa81d53-1319
+dna	do17219	ERR1976012	fastq/dna/do17219/ERR1976012_1.fastq.gz	fastq/dna/do17219/ERR1976012_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976012/ERR1976012	10926703331	11f84c6548e256a3c8ef13e580f21463-1303
+dna	do17219	ERR1976013	fastq/dna/do17219/ERR1976013_1.fastq.gz	fastq/dna/do17219/ERR1976013_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976013/ERR1976013	11067422437	9cf2df21b3ff48f1f09e4a754887e32f-1320
+dna	do17219	ERR1976014	fastq/dna/do17219/ERR1976014_1.fastq.gz	fastq/dna/do17219/ERR1976014_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976014/ERR1976014	11019022342	b4482231b08ee8fe3efa6ce0da7a0e08-1314
+dna	do17219	ERR1976015	fastq/dna/do17219/ERR1976015_1.fastq.gz	fastq/dna/do17219/ERR1976015_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976015/ERR1976015	10902072862	577164c729ce5dbdc4f00bcdcd85fbd5-1300
+dna	do17219	ERR1976016	fastq/dna/do17219/ERR1976016_1.fastq.gz	fastq/dna/do17219/ERR1976016_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976016/ERR1976016	11079567475	4404e7c55610b0375ac5bb2efabd1404-1321
+dna	do17219	ERR1976017	fastq/dna/do17219/ERR1976017_1.fastq.gz	fastq/dna/do17219/ERR1976017_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976017/ERR1976017	11094583846	09d3b4580d39bf9d7a55dfa242c309a7-1323
+rna	do17228	ERR16019697	fastq/rna/do17228/ERR16019697_1.fastq.gz	fastq/rna/do17228/ERR16019697_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019697/ERR16019697	220169065	cd33837784903cd0a71e12c2163875d7-27
+rna	do17228	ERR16019698	fastq/rna/do17228/ERR16019698_1.fastq.gz	fastq/rna/do17228/ERR16019698_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019698/ERR16019698	218641042	d000f0bcbe0248310e65ded42b245669-27
+rna	do17228	ERR16019699	fastq/rna/do17228/ERR16019699_1.fastq.gz	fastq/rna/do17228/ERR16019699_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019699/ERR16019699	219607099	b14c074b0bd5444f0e0558889f4ba1c2-27
+rna	do17228	ERR16019700	fastq/rna/do17228/ERR16019700_1.fastq.gz	fastq/rna/do17228/ERR16019700_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019700/ERR16019700	182304808	9f8c0a369cb2c14db539cd0cd90ae66f-22
+rna	do17228	ERR16019701	fastq/rna/do17228/ERR16019701_1.fastq.gz	fastq/rna/do17228/ERR16019701_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019701/ERR16019701	214556750	806ab98c83dc24d75a6f83bceb26f405-26
+rna	do17228	ERR16019702	fastq/rna/do17228/ERR16019702_1.fastq.gz	fastq/rna/do17228/ERR16019702_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019702/ERR16019702	218622522	23ba293fde2dcd7318e2169225aeb74c-27
+rna	do17228	ERR16019703	fastq/rna/do17228/ERR16019703_1.fastq.gz	fastq/rna/do17228/ERR16019703_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019703/ERR16019703	219224058	deb701d82d0d5634d48cad7d56054297-27
+rna	do17228	ERR16019704	fastq/rna/do17228/ERR16019704_1.fastq.gz	fastq/rna/do17228/ERR16019704_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019704/ERR16019704	215604889	955a4bf0ffd9d4c601aa5e04df9c0c4a-26
+dna	do17228	ERR1958720	fastq/dna/do17228/ERR1958720_1.fastq.gz	fastq/dna/do17228/ERR1958720_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958720/ERR1958720	11831926788	9956b00711af481a83a3e26415c5a780-1411
+dna	do17228	ERR1958721	fastq/dna/do17228/ERR1958721_1.fastq.gz	fastq/dna/do17228/ERR1958721_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958721/ERR1958721	11900184490	1998db8327fd00be4ad8cfa305c40519-1419
+dna	do17228	ERR1958722	fastq/dna/do17228/ERR1958722_1.fastq.gz	fastq/dna/do17228/ERR1958722_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958722/ERR1958722	11907584099	457b652b05802376996b090fce087405-1420
+dna	do17228	ERR1958723	fastq/dna/do17228/ERR1958723_1.fastq.gz	fastq/dna/do17228/ERR1958723_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958723/ERR1958723	11208221590	73487923219c6d6d2644f9584b5fd0c6-1337
+dna	do17228	ERR1958724	fastq/dna/do17228/ERR1958724_1.fastq.gz	fastq/dna/do17228/ERR1958724_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958724/ERR1958724	11701536762	c8e4722bd3df1d9c94e1c45c33d1f354-1395
+dna	do17228	ERR1958725	fastq/dna/do17228/ERR1958725_1.fastq.gz	fastq/dna/do17228/ERR1958725_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958725/ERR1958725	12079725745	9331b1b9fe0753efb6fde7bfacf1657f-1441
+dna	do17228	ERR1958726	fastq/dna/do17228/ERR1958726_1.fastq.gz	fastq/dna/do17228/ERR1958726_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958726/ERR1958726	11822815273	d823e4afa2c7fe51d2550276dc691a98-1410
+dna	do17228	ERR1958727	fastq/dna/do17228/ERR1958727_1.fastq.gz	fastq/dna/do17228/ERR1958727_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1958727/ERR1958727	11752397600	4f5d4297c142714a835224bd68019b45-1401
+rna	do17218	ERR16019617	fastq/rna/do17218/ERR16019617_1.fastq.gz	fastq/rna/do17218/ERR16019617_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019617/ERR16019617	225843039	64f63df5b3b9bb5caa56f3714f272eb0-27
+rna	do17218	ERR16019618	fastq/rna/do17218/ERR16019618_1.fastq.gz	fastq/rna/do17218/ERR16019618_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019618/ERR16019618	224070817	c9b90c9bc66e8ba9a5bcddbb32222786-27
+rna	do17218	ERR16019619	fastq/rna/do17218/ERR16019619_1.fastq.gz	fastq/rna/do17218/ERR16019619_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019619/ERR16019619	227218706	d2acdd846326d3e6e5bb99804d7566d4-28
+rna	do17218	ERR16019620	fastq/rna/do17218/ERR16019620_1.fastq.gz	fastq/rna/do17218/ERR16019620_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019620/ERR16019620	187358890	14fc2b0271068eff39614b82595f6936-23
+rna	do17218	ERR16019621	fastq/rna/do17218/ERR16019621_1.fastq.gz	fastq/rna/do17218/ERR16019621_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019621/ERR16019621	223473505	4639cdcfc85a97fc30742df8557fbc1a-27
+rna	do17218	ERR16019622	fastq/rna/do17218/ERR16019622_1.fastq.gz	fastq/rna/do17218/ERR16019622_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019622/ERR16019622	226633651	4acee831dba9541e134f9bd4c5d8fb08-28
+rna	do17218	ERR16019623	fastq/rna/do17218/ERR16019623_1.fastq.gz	fastq/rna/do17218/ERR16019623_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019623/ERR16019623	224626337	78fea3f2b9eb2680dd1231f608f7f4b2-27
+rna	do17218	ERR16019624	fastq/rna/do17218/ERR16019624_1.fastq.gz	fastq/rna/do17218/ERR16019624_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR16019624/ERR16019624	222323206	91b30eadf1e8b877a382a409a8b5d57b-27
+dna	do17218	ERR1976159	fastq/dna/do17218/ERR1976159_1.fastq.gz	fastq/dna/do17218/ERR1976159_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976159/ERR1976159	11220158313	49c0ae60a5046c57146848901d171b59-1338
+dna	do17218	ERR1976160	fastq/dna/do17218/ERR1976160_1.fastq.gz	fastq/dna/do17218/ERR1976160_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976160/ERR1976160	12075022273	b4644656cc05aa21bb71e669a1ea554d-1440
+dna	do17218	ERR1976161	fastq/dna/do17218/ERR1976161_1.fastq.gz	fastq/dna/do17218/ERR1976161_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976161/ERR1976161	11659677325	9b70caa2fc5baafd7d3a0689afb8bb7b-1390
+dna	do17218	ERR1976162	fastq/dna/do17218/ERR1976162_1.fastq.gz	fastq/dna/do17218/ERR1976162_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976162/ERR1976162	12161989800	f68646789c7d96b5a208c4c954d0884d-1450
+dna	do17218	ERR1976163	fastq/dna/do17218/ERR1976163_1.fastq.gz	fastq/dna/do17218/ERR1976163_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976163/ERR1976163	11915754303	89535bf9113df2729d08386e0ec93640-1421
+dna	do17218	ERR1976164	fastq/dna/do17218/ERR1976164_1.fastq.gz	fastq/dna/do17218/ERR1976164_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976164/ERR1976164	12097401548	3d8421f463bcad2685cde2246134c849-1443
+dna	do17218	ERR1976165	fastq/dna/do17218/ERR1976165_1.fastq.gz	fastq/dna/do17218/ERR1976165_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976165/ERR1976165	11635078386	9acc952e483eed112a7daad193646926-1388
+dna	do17218	ERR1976166	fastq/dna/do17218/ERR1976166_1.fastq.gz	fastq/dna/do17218/ERR1976166_2.fastq.gz	https://sra-pub-run-odp.s3.amazonaws.com/sra/ERR1976166/ERR1976166	11785465429	4f737c7f3ef2e6df14069b98365f2182-1405
