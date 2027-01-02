@@ -12,6 +12,7 @@
 # sample sheet. Run from the root of the clone, with bwa and samtools in PATH:
 #   sbatch --array=1-18%6 scripts/chpc/dna_check_align.sh
 # The BWA index must exist: bwa index -p dna/index/genome results/refs/GRCm39/genome.fa
+# CRAM 3.0, because GATK cannot read the 3.1 that new samtools writes.
 # FASTQs are left in place; delete them once the CRAM has been checked.
 set -euo pipefail
 fa=results/refs/GRCm39/genome.fa
@@ -32,7 +33,7 @@ while IFS=$'\t' read -r sample _ _ _ run fq1 fq2; do
 done < config/dna_b6_dna_check.tsv
 [ "${#bams[@]}" -gt 0 ] || { echo "no DNA runs for $s"; exit 1; }
 samtools merge -u -@ 4 - "${bams[@]}" \
-    | samtools markdup -@ 8 -T "$tmp/markdup" -f "dna/$s.markdup.txt" --reference "$fa" -O cram - "$tmp/$s.cram"
+    | samtools markdup -@ 8 -T "$tmp/markdup" -f "dna/$s.markdup.txt" --reference "$fa" -O cram,version=3.0 - "$tmp/$s.cram"
 samtools quickcheck "$tmp/$s.cram"
 samtools index -@ 8 "$tmp/$s.cram" "$tmp/$s.cram.crai"
 mv "$tmp/$s.cram" "dna/$s.cram"
