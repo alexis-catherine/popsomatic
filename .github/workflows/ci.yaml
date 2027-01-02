@@ -209,6 +209,8 @@ jobs:
       - name: qtl2 combined scope, tissue effects and sex/age interaction (two-tissue variant of the toy BXD data)
         working-directory: .test
         run: Rscript ../tests/r/test_qtl2_scopes.R
+      - name: qtl2 with eight founders (CC/DO path, simulated)
+        run: Rscript tests/r/test_qtl2_cc.R
       - name: exclude_samples reruns only filtering and what follows, and drops the library there
         working-directory: .test
         run: |

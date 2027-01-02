@@ -18,6 +18,9 @@ source(file.path(snakemake@scriptdir, "_common.R"))
 source(file.path(snakemake@scriptdir, "..", "..", "R", "mapping.R"))
 log <- file(snakemake@log[[1]], open = "wt"); sink(log, type = "message"); sink(log)
 p <- snakemake@params
+# scan1 / scan1perm run in parallel over the job's threads (genome scans with
+# a LOCO kinship on an 8-founder grid take hours per phenotype single-threaded)
+cores <- max(1L, tryCatch(as.integer(snakemake@threads), error = function(e) 1L), na.rm = TRUE)
 set.seed(1)
 notes <- character()
 note <- function(...) { s <- sprintf(...); message(s); notes <<- c(notes, s) }
@@ -86,8 +89,9 @@ gene_table <- function(ch, lo, hi) {
   if (!is.null(gene_query)) return(gene_query(ch, lo, hi))
   g <- genes_bed[chr == ch & end / 1e6 >= lo & start / 1e6 <= hi]
   if (!nrow(g)) return(NULL)
-  data.frame(chr = g$chr, start = g$start / 1e6, end = g$end / 1e6, strand = g$strand,
-             Name = g$Name, stringsAsFactors = FALSE)
+  # qtl2's plot_genes() needs `stop`; `end` is kept for the BXD plot
+  data.frame(chr = g$chr, start = g$start / 1e6, end = g$end / 1e6, stop = g$end / 1e6,
+             strand = g$strand, Name = g$Name, stringsAsFactors = FALSE)
 }
 nz <- function(cv) if (ncol(cv)) cv else NULL
 plot_effects <- function(blup, chr, out = NULL, main = "") {
@@ -148,10 +152,15 @@ snp_assoc <- function(pr, y, k, cv, w, out, chr, lo, hi, stem, main) {
     f_snp <- file.path(outdir, paste0(stem, "_snps.png"))
     genes <- tryCatch(gene_table(chr, lo, hi), error = function(e) NULL)
     png(f_snp, width = 1800, height = 1400, res = 200)
-    if (!is.null(genes) && nrow(genes)) {
-      plot_snpasso(s_out$lod, s_out$snpinfo, genes = genes, drop_hilit = p$drop, main = main)
-    } else plot_snpasso(s_out$lod, s_out$snpinfo, drop_hilit = p$drop, main = main)
+    # a plotting error must not lose the scans before it (hours for DO / CC)
+    ok <- tryCatch({
+      if (!is.null(genes) && nrow(genes)) {
+        plot_snpasso(s_out$lod, s_out$snpinfo, genes = genes, drop_hilit = p$drop, main = main)
+      } else plot_snpasso(s_out$lod, s_out$snpinfo, drop_hilit = p$drop, main = main)
+      TRUE
+    }, error = function(e) { message("SNP association plot failed: ", conditionMessage(e)); FALSE })
     dev.off()
+    if (!ok) f_snp <- NA_character_
     j <- which.max(s_out$lod[, 1]); top_snp <- rownames(s_out$lod)[j]; top_lod <- s_out$lod[j, 1]
   }
   list(f = f_snp, top = top_snp, lod = top_lod)
@@ -251,18 +260,24 @@ for (scope in names(scopes)) {
     cvc <- cv[ids_c, , drop = FALSE]; prc <- subset(pr, ind = ids_c)
     kc <- lapply(k, function(m) m[ids_c, ids_c]); attributes(kc) <- attributes(k)
     wc <- if (is.null(w)) NULL else w[ids_c]
-    out <- scan1(prc, y, kc, addcovar = nz(cvc), weights = wc)
+    t0 <- Sys.time()
+    out <- scan1(prc, y, kc, addcovar = nz(cvc), weights = wc, cores = cores)
     perm <- scan1perm(prc, y, kc, addcovar = nz(cvc), weights = wc, n_perm = p$n_perm,
-                      perm_Xsp = xsp, chr_lengths = if (xsp) chr_lengths(gp$map) else NULL)
+                      perm_Xsp = xsp, chr_lengths = if (xsp) chr_lengths(gp$map) else NULL, cores = cores)
+    message(sprintf("%s %s: additive scan + %d permutations, n = %d, %.1f min", scope, col, p$n_perm,
+                    nrow(y), as.numeric(difftime(Sys.time(), t0, units = "mins"))))
     ts <- summary(perm, alpha = p$alpha)
     thr <- c(A = if (xsp) ts$A[1] else ts[1], X = if (xsp) ts$X[1] else ts[1])
     models <- list(additive = list(lod = out, thr = thr, int = NULL))
     for (m in c(if (sex_ok) "sex", if (age_ok) "age")) {
       icol <- if (m == "sex") sex_col else age_col
       intc <- cvc[, icol, drop = FALSE]
-      full <- scan1(prc, y, kc, addcovar = nz(cvc), intcovar = intc, weights = wc)
+      t0 <- Sys.time()
+      full <- scan1(prc, y, kc, addcovar = nz(cvc), intcovar = intc, weights = wc, cores = cores)
       d <- full - out
-      ti <- perm_interaction(prc, y, kc, cvc, intc, wc, p$n_perm_int, p$alpha, gp$map, xsp)
+      ti <- perm_interaction(prc, y, kc, cvc, intc, wc, p$n_perm_int, p$alpha, gp$map, xsp, cores = cores)
+      message(sprintf("%s %s: %s interaction + %d permutations, %.1f min", scope, col, m, p$n_perm_int,
+                      as.numeric(difftime(Sys.time(), t0, units = "mins"))))
       models[[paste0(m, "_interactive")]] <- list(lod = d, thr = ti, int = m, full = full)
     }
     for (mname in names(models)) {

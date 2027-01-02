@@ -162,6 +162,28 @@ check(nrow(het_fit_positions(germ, 100)) == 25, "all het positions under the cap
 check(nrow(het_fit_positions(germ, 10)) == 10 && identical(het_fit_positions(germ, 10), het_fit_positions(germ, 10)),
       "het positions subsampled, reproducibly")
 check(nrow(het_fit_positions(NULL)) == 0, "no germline table")
+# streaming readers: same rows as loading the whole table
+gdir <- tempfile(); dir.create(gdir)
+gs_tab <- data.table(genome = rep(c("g1", "g2"), each = 30), chrom = "1", pos = rep(1:30, 2),
+                     alt = "A", gt = rep(c("het", "het", "hom"), 20))
+gs_tab <- rbind(gs_tab, data.table(genome = "g1", chrom = "2", pos = 5L, alt = "T", gt = "hom"))
+gs_f <- file.path(gdir, "germline_sites.tsv.gz"); fwrite(gs_tab, gs_f, sep = "\t")
+gs <- read_germline_sites(gs_f, data.table(genome = c("g1", "g2", "g1"), chrom = c("2", "2", "1"), pos = c(5L, 5L, 3L)),
+                          max_het = 7)
+hp <- het_fit_positions(gs_tab, 7)
+check(identical(unique(gs$het[, .(chrom, pos)])[order(chrom, pos)], hp[order(chrom, pos)]) &&
+        all(gs$het$gt == "het") && nrow(gs$het) == 14, "germline reader: het rows at the same sampled positions")
+check(identical(gs$calls[order(genome, chrom, pos)], data.table(genome = c("g1", "g1"), chrom = c("1", "2"), pos = c(3L, 5L))),
+      "germline reader: rows at the calls' genome x position")
+check(nrow(read_germline_sites(file.path(gdir, "none.tsv.gz"))$het) == 0, "germline reader: no file")
+cov_tab <- data.table(chrom = c("1", "1", "1", "2", "2"), start = c(0L, 10L, 20L, 0L, 50L), end = c(10L, 20L, 40L, 50L, 60L),
+                      n = 1:5, names = c("a", "a,b", "b", "a,c", "c"))
+cov_f <- file.path(gdir, "cov.bed"); fwrite(cov_tab, cov_f, sep = "\t", col.names = FALSE)
+qc <- c("2", "1", "1", "1", "3"); qp <- c(50L, 10L, 11L, 21L, 5L)
+sub_cov <- read_coverage_at(cov_f, qc, qp)
+check(identical(sub_cov$n, c(1L, 2L, 3L, 4L)), "coverage reader keeps the intervals holding a position")
+check(identical(covered_others(qc, qp, rep("b", 5), sub_cov), covered_others(qc, qp, rep("b", 5), cov_tab)),
+      "covered_others is the same on the subset")
 # exclude_samples: the excluded library neither carries mosaics nor counts as a tissue
 mos_calls <- function(excluded) build_calls(mut[1], sw, counts2, recurrence_table(counts2[pos == 100], samples), support, samples,
   mode_cfg = list(pon_min_animals = 9L, max_vaf = 0.35), genes = genes,

@@ -4,7 +4,12 @@ samples <- read_samples(snakemake@input$samples)
 rec <- fread(snakemake@input$recurrence, sep = "\t", colClasses = list(character = c("chrom", "ref", "alt")))
 # shearwater.enabled: false -> no Shearwater table, Mutect2 calls only
 sw_path <- unlist(snakemake@input$shearwater)
-sw <- if (length(sw_path)) fread(sw_path[1], sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "sample"))) else data.table()
+# only the Shearwater calls are used here: read those rows, not every tested
+# site (1.1 GB compressed for the 376 DO libraries)
+sw <- if (length(sw_path)) fread(cmd = paste("gzip -cdf", shQuote(sw_path[1]),
+  "| awk -F'\\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == \"call\") c = i; print; next } $c == \"TRUE\"'"),
+  sep = "\t", colClasses = list(character = c("chrom", "ref", "alt", "sample"))) else data.table()
+if (nrow(sw) && !is.logical(sw$call)) sw[, call := as.logical(call)]
 if (!nrow(sw)) sw <- data.table(sample = character(), chrom = character(), pos = integer(),
                                 ref = character(), alt = character(), q = numeric(), call = logical())
 mutect <- rbindlist(lapply(snakemake@input$mutect, fread, sep = "\t",
@@ -29,11 +34,13 @@ bed_samples <- sub("\\.bed$", "", basename(unlist(snakemake@input$callable_beds)
 callable_beds <- setNames(lapply(unlist(snakemake@input$callable_beds), function(f) {
   b <- read_bed(f); if (is.null(b)) empty_bed else b
 }), bed_samples)
-cov_path <- snakemake@input$coverage
-coverage <- if (file.exists(cov_path) && file.size(cov_path) > 0)
-  fread(cov_path, sep = "\t", header = FALSE, col.names = c("chrom", "start", "end", "n", "names"),
-        colClasses = c("character", "integer", "integer", "integer", "character")) else
-  data.table(chrom = character(), start = integer(), end = integer(), n = integer(), names = character())
+# candidate calls: Mutect2 PASS and Shearwater calls (their positions are
+# all that the coverage and germline tables are looked up at)
+cand <- unique(rbindlist(list(mutect[, .(sample, chrom, pos = as.integer(pos))],
+                              sw[call == TRUE, .(sample, chrom, pos = as.integer(pos))])))
+# cohort coverage: only the intervals holding a candidate position
+coverage <- read_coverage_at(snakemake@input$coverage, cand$chrom, cand$pos, tmpdir = job_tmpdir())
+message(sprintf("cohort coverage: %d intervals at %d candidate positions", nrow(coverage), uniqueN(cand[, .(chrom, pos)])))
 c2u_path <- unlist(snakemake@input$c2u)
 foreign_path <- unlist(snakemake@input$foreign)
 foreign <- if (length(foreign_path)) fread(foreign_path[1], sep = "\t", colClasses = list(
@@ -43,18 +50,19 @@ foreign <- if (length(foreign_path)) fread(foreign_path[1], sep = "\t", colClass
 blocked_share <- function(path) if (length(path)) foreign_blocked_share(fread(path[1], sep = "\t")) else 0
 callable <- shrink_callable(callable, blocked_share(unlist(snakemake@input$foreign_opportunity)),
                             blocked_share(unlist(snakemake@input$homopolymer_opportunity)))
-germ_path <- unlist(snakemake@input$germline)
-germline <- if (length(germ_path) && file.exists(germ_path[1]) && file.size(germ_path[1]) > 0)
-  fread(germ_path[1], sep = "\t", colClasses = list(character = c("genome", "chrom"))) else NULL
+# known germline sites (GBRS / BXD haplotypes): het rows at a subsample of
+# het positions for the het model, and rows at the candidate calls
+germ <- read_germline_sites(unlist(snakemake@input$germline),
+                            if ("genome" %in% names(samples))
+                              merge(cand, samples[, .(sample, genome)], by = "sample")[, .(genome, chrom, pos)],
+                            het_cfg(p$het_test)$max_fit_positions, tmpdir = job_tmpdir())
+message(sprintf("known germline: %d het rows at %d het positions (model fit); %d rows at candidate calls",
+                nrow(germ$het), uniqueN(germ$het[, .(chrom, pos)]), nrow(germ$calls)))
 # Cohort counts only at the positions used below (Mutect2 calls, Shearwater
 # calls, known germline het sites): every use of the matrix in this script
 # is a merge on those positions, and the whole matrix of a large cohort
 # does not fit in memory.
-keep_pos <- unique(rbindlist(list(
-  mutect[, .(chrom, pos = as.integer(pos))],
-  sw[call == TRUE, .(chrom, pos = as.integer(pos))],
-  het_fit_positions(germline, het_cfg(p$het_test)$max_fit_positions)
-)))
+keep_pos <- unique(rbindlist(list(cand[, .(chrom, pos)], germ$het[, .(chrom, pos)])))
 counts <- read_counts(snakemake@input$counts, keep = keep_pos)
 message(sprintf("cohort counts: %d sample x site-allele rows at %d positions", nrow(counts), nrow(keep_pos)))
 mode_cfg <- p$mode_cfg
@@ -64,7 +72,7 @@ cohort_samples <- samples[sample %chin% callable$sample]
 # germline-het model per tissue (filters.germline_vaf_test, filters.het_test):
 # fitted on known het sites (GBRS / BXD haplotypes; the germline sites table
 # needs its gt column), else the configured defaults
-het_counts <- het_site_counts(counts, cohort_samples, germline)
+het_counts <- het_site_counts(counts, cohort_samples, germ$het)
 het_fit <- het_fit_table(het_counts, unique(cohort_samples$tissue), p$het_test)
 message(sprintf("germline-het model: %d known het site x sample rows; per tissue: %s", nrow(het_counts),
                 paste(sprintf("%s %s mu=%.3f rho=%.4f", het_fit$tissue, het_fit$source, het_fit$mu, het_fit$rho),
@@ -90,7 +98,7 @@ calls <- build_calls(
   genes = read_genes(snakemake@input$genes), editing = read_bed(snakemake@input$editing),
   repeats = read_bed(snakemake@input$repeats), exclude = rbindlist(lapply(unlist(snakemake@input$exclude), read_bed)),
   ibd = read_bed(snakemake@input$ibd), callable_beds = callable_beds,
-  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germline,
+  utr3 = read_bed(snakemake@input$utr3, ncol = 6), coverage = coverage, germline = germ$calls,
   c2u = if (length(c2u_path)) read_bed(c2u_path[1]) else NULL,
   het_fit = het_fit, foreign = foreign
 )

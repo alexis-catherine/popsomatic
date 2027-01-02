@@ -193,7 +193,7 @@ tissue_heterogeneity <- function(eff, se) {
 #' with `intcovar` minus additive model), by permuting individuals'
 #' phenotype, covariates and weights together. With perm_Xsp, separate
 #' autosome and X thresholds as in qtl2::scan1perm (alpha split by length).
-perm_interaction <- function(pr, y, k, cv, intc, w, n_perm, alpha, map, xsp) {
+perm_interaction <- function(pr, y, k, cv, intc, w, n_perm, alpha, map, xsp, cores = 1) {
   is_x <- attr(pr, "is_x_chr")
   chr_of <- rep(names(map), lengths(map))
   n <- nrow(y)
@@ -204,8 +204,8 @@ perm_interaction <- function(pr, y, k, cv, intc, w, n_perm, alpha, map, xsp) {
     cc <- cv[o, , drop = FALSE]; rownames(cc) <- rownames(cv)
     ii <- intc[o, , drop = FALSE]; rownames(ii) <- rownames(intc)
     ww <- if (is.null(w)) NULL else setNames(w[o], names(w))
-    a <- qtl2::scan1(pr, yy, k, addcovar = cc, weights = ww)
-    f <- qtl2::scan1(pr, yy, k, addcovar = cc, intcovar = ii, weights = ww)
+    a <- qtl2::scan1(pr, yy, k, addcovar = cc, weights = ww, cores = cores)
+    f <- qtl2::scan1(pr, yy, k, addcovar = cc, intcovar = ii, weights = ww, cores = cores)
     d <- f[, 1] - a[, 1]
     xm <- chr_of[match(names(d), unlist(lapply(map, names)))] %in% names(is_x)[is_x]
     mA[i] <- max(d[!xm], 0, na.rm = TRUE)
