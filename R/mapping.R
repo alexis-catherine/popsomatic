@@ -46,6 +46,11 @@ build_genoprobs <- function(ap, ind_unit) {
 build_phenotypes <- function(burden, sbs96 = NULL, exposures = NULL, primary, min_muts = 5,
                              count_col = "n_primary") {
   b <- copy(burden)
+  # the denominator of the primary rates: callable_bp_primary when the burden
+  # table has it (bases that the primary set leaves out, such as those beside
+  # a homopolymer run or, with primary_set rules on covered bases, those not
+  # covered in another tissue, are taken out), else callable_bp
+  if ("callable_bp_primary" %in% names(b)) b[, callable_bp := as.numeric(callable_bp_primary)]
   b[, n_used := get(count_col)]
   b[, log_burden := log10((n_used + 0.5) / pmax(callable_bp, 1))]
   b[, log10_callable := log10(pmax(callable_bp, 1))]
